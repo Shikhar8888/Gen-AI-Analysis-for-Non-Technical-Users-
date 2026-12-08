@@ -21,10 +21,6 @@ export async function getMe(token) {
     return res.data
 }
 
-export async function verifyEmail(challenge_id, code) {
-    const res = await axiosClient.post('/auth/verify', { challenge_id, code })
-    return res.data
-}
 
 /**
  * Exchange a refresh token for a new access + refresh token pair.

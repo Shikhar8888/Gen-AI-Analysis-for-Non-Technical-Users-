@@ -1,16 +1,15 @@
-"""Password authentication and mailbox verification."""
+"""Password authentication for Aether accounts."""
 import re
 
 import bcrypt
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, EmailStr, Field, field_validator
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from auth.jwt_handler import create_access_token, create_refresh_token, decode_refresh_token, get_current_user
-from auth.verification import consume_challenge, start_challenge
-from database.models import User, VerifiedMailbox
+from database.models import User
 from database.session import get_db
 
 router = APIRouter()
@@ -18,8 +17,18 @@ router = APIRouter()
 
 class RegisterRequest(BaseModel):
     username: str
-    email: EmailStr = Field(max_length=100)
+    email: str = Field(max_length=100)
     password: str = Field(min_length=12, max_length=72)
+
+    @field_validator("email")
+    @classmethod
+    def validate_gmail(cls, value):
+        address = value.strip().lower()
+        local, _, domain = address.partition("@")
+        if (domain != "gmail.com" or not 6 <= len(local) <= 30
+                or not re.fullmatch(r"[a-z0-9]+(?:\.[a-z0-9]+)*", local, re.ASCII)):
+            raise ValueError("Use a Gmail address with 6–30 letters, numbers or single periods before @gmail.com.")
+        return address
 
     @field_validator("username")
     @classmethod
@@ -42,16 +51,6 @@ class LoginRequest(BaseModel):
     password: str = Field(min_length=1, max_length=4096)
 
 
-class VerificationRequest(BaseModel):
-    challenge_id: str = Field(min_length=1, max_length=64)
-    code: str = Field(pattern=r"^[0-9]{8}$")
-
-
-class ChallengeResponse(BaseModel):
-    challenge_id: str
-    email: str
-
-
 class TokenResponse(BaseModel):
     access_token: str
     refresh_token: str
@@ -69,7 +68,7 @@ class UserResponse(BaseModel):
 
 
 def issue_tokens(user: User) -> TokenResponse:
-    claims = {"sub": user.username, "mailbox_verified": True}
+    claims = {"sub": user.username}
     return TokenResponse(access_token=create_access_token(claims), refresh_token=create_refresh_token(claims))
 
 
@@ -77,16 +76,23 @@ def email_matches(db: Session, email: str):
     return db.query(User).filter(func.lower(User.email) == email.lower())
 
 
-@router.post("/register", response_model=ChallengeResponse, status_code=202)
+@router.post("/register", response_model=TokenResponse, status_code=201)
 def register(req: RegisterRequest, db: Session = Depends(get_db)):
     email = str(req.email).lower()
     if db.query(User).filter_by(username=req.username).first() or email_matches(db, email).first():
         raise HTTPException(409, "That username or email is already registered. Try signing in.")
     hashed = bcrypt.hashpw(req.password.encode(), bcrypt.gensalt()).decode()
-    return start_challenge(db, email, req.username, hashed_password=hashed)
+    user = User(email=email, username=req.username, hashed_password=hashed)
+    db.add(user)
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "That username or email is already registered. Try signing in.")
+    return issue_tokens(user)
 
 
-@router.post("/login", response_model=TokenResponse | ChallengeResponse)
+@router.post("/login", response_model=TokenResponse)
 def login(req: LoginRequest, db: Session = Depends(get_db)):
     identifier = req.username.strip()
     if "@" in identifier:
@@ -98,28 +104,6 @@ def login(req: LoginRequest, db: Session = Depends(get_db)):
     password = req.password.encode()
     if not user or len(password) > 72 or not bcrypt.checkpw(password, user.hashed_password.encode()):
         raise HTTPException(401, "The email, username or password is incorrect.")
-    if db.get(VerifiedMailbox, user.id) is None:
-        return start_challenge(db, user.email.lower(), user.username, user_id=user.id)
-    return issue_tokens(user)
-
-
-@router.post("/verify", response_model=TokenResponse)
-def verify(req: VerificationRequest, db: Session = Depends(get_db)):
-    pending = consume_challenge(db, req.challenge_id, req.code)
-    if pending.user_id is None:
-        user = User(username=pending.username, email=pending.email, hashed_password=pending.hashed_password)
-        db.add(user)
-    else:
-        user = db.get(User, pending.user_id)
-        if user is None or user.email.lower() != pending.email:
-            raise HTTPException(409, "Your account details changed. Please sign in again.")
-    try:
-        db.flush()
-        db.add(VerifiedMailbox(user_id=user.id))
-        db.commit()
-    except IntegrityError:
-        db.rollback()
-        raise HTTPException(409, "That account already exists. Please sign in.")
     return issue_tokens(user)
 
 
@@ -127,7 +111,7 @@ def verify(req: VerificationRequest, db: Session = Depends(get_db)):
 def refresh_token(req: RefreshRequest, db: Session = Depends(get_db)):
     username = decode_refresh_token(req.refresh_token)
     user = db.query(User).filter_by(username=username).first() if username else None
-    if user is None or db.get(VerifiedMailbox, user.id) is None:
+    if user is None:
         raise HTTPException(401, "Your session expired. Please sign in again.")
     return issue_tokens(user)
 

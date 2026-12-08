@@ -360,14 +360,6 @@ BACKEND_HOST=0.0.0.0
 BACKEND_PORT=8000
 FRONTEND_URL=http://localhost:5173
 
-# Verification mail (use your provider's STARTTLS settings)
-SMTP_HOST=smtp.example.com
-SMTP_PORT=587
-SMTP_USE_TLS=true
-SMTP_USER=
-SMTP_PASSWORD=
-SMTP_FROM_EMAIL=accounts@example.com
-
 # File Upload
 UPLOAD_DIR=../datasets
 MAX_FILE_SIZE_MB=50
@@ -448,12 +440,8 @@ docker compose down -v
 | `MAX_FILE_SIZE_MB` | No | `50` | Max upload size |
 | `ALGORITHM` | No | `HS256` | JWT algorithm |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | No | `60` | JWT token TTL |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USE_TLS` | For verification | Empty host, 587, true | SMTP relay and STARTTLS settings |
-| `SMTP_FROM_EMAIL`, `SMTP_USER`, `SMTP_PASSWORD` | For verification | Empty | Authorized sender and relay credentials. The sender defaults to the SMTP username. |
 
-Configure the mail relay before rolling out this version. New accounts and existing accounts on their first sign-in receive an 8-digit code. It expires after 10 minutes or five incorrect attempts. A new code can be requested after one minute. If delivery fails, the account stays locked. Existing users keep their usernames, passwords and server-side data. They must sign in again to verify the address on their account. Users who have lost access to that inbox need administrator assistance.
-
-For local development, point `SMTP_HOST` and `SMTP_PORT` at a local test inbox, set `SMTP_FROM_EMAIL`, and match `SMTP_USE_TLS` to that relay. Use a stable, randomly generated `SECRET_KEY` across backend workers. Dashboard pins now belong to the signed-in account on that browser. Re-pin charts saved by older versions because those entries have no recorded owner.
+New accounts use a standard Gmail address and an Aether password of at least 12 characters. Registration validates the Gmail format and signs the user in immediately. Mailbox ownership is unchecked. Existing users can keep signing in with their original email or username and password.
 
 ---
 
@@ -462,9 +450,8 @@ For local development, point `SMTP_HOST` and `SMTP_PORT` at a local test inbox, 
 ### Authentication
 | Method | Endpoint | Description |
 |---|---|---|
-| `POST` | `/api/auth/register` | Send a mailbox verification code and return a challenge ID |
-| `POST` | `/api/auth/login` | Sign in with an email or username and the Aether password. Unverified accounts receive a challenge. |
-| `POST` | `/api/auth/verify` | Submit `challenge_id` and `code` to complete verification and receive tokens |
+| `POST` | `/api/auth/register` | Register a Gmail address, username and Aether password |
+| `POST` | `/api/auth/login` | Sign in with the registered email or username and password |
 | `POST` | `/api/auth/refresh` | Refresh access token |
 | `GET` | `/api/auth/me` | Get current user info |
 
@@ -574,34 +561,11 @@ User Input (NL Query)
 
 ## Deployment Guide
 
-### Deploying to Render.com (Free)
+### Render and Neon
 
-#### Backend (Web Service)
-1. Push code to GitHub
-2. Go to [render.com](https://render.com) → New Web Service
-3. Connect your repo, set **Root Directory** = `backend`, **Runtime** = Docker
-4. Add environment variables (DATABASE_URL, GEMINI_API_KEY, SECRET_KEY, FRONTEND_URL)
-5. Deploy
+The root Dockerfile builds the React frontend and serves it alongside FastAPI. Deploy the repository's `render.yaml` in Render and supply a pooled Neon PostgreSQL connection string with TLS as the secret `DATABASE_URL`. The Blueprint generates a persistent signing key. The free Render service sleeps when idle. Neon Free has usage limits and no fixed expiry.
 
-#### Frontend (Static Site)
-1. New Static Site on Render
-2. **Root Directory** = `frontend`
-3. **Build Command** = `npm ci && npm run build`
-4. **Publish Directory** = `dist`
-5. Add env var: `VITE_API_URL` = your backend URL
-6. Add Rewrite Rule: `/*` → `/index.html` (for SPA routing)
-
-### Other Options
-- **Railway.app** — Supports `docker-compose.yml` natively, $5/mo free credits
-- **Vercel** (frontend) + **Render** (backend) — Best frontend performance
-
-### Cost: $0/month
-| Service | Free Tier |
-|---|---|
-| Render Backend | 750 hrs/month |
-| Render Frontend | Unlimited (CDN) |
-| Neon PostgreSQL | 0.5 GB storage |
-| Gemini API | 1,500 requests/day |
+Visit `/health` to check database connectivity and the active analysis mode. Set `GEMINI_API_KEY` and `GEMINI_MODEL` in the service environment to enable Gemini-backed queries. Without credentials, the application uses its built-in analysis fallback.
 
 ---
 
@@ -640,7 +604,7 @@ npm run build    # Verifies the frontend compiles without errors
 | **Graceful Degradation** | If Gemini API is unavailable/exhausted, the keyword-based stub engine handles 15+ common query patterns |
 | **Read-Only by Default** | All queries execute on in-memory DataFrame copies — original data is never mutated |
 | **Modular Architecture** | Each service is independently testable and replaceable without affecting others |
-| **Local development** | SQLite fallback and a local SMTP test inbox support the complete sign-in flow |
+| **Local development** | SQLite supports local registration and sign-in |
 
 ---
 
