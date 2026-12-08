@@ -27,6 +27,26 @@ class User(Base):
     created_at     = Column(DateTime, server_default=func.now())
 
 
+class VerifiedMailbox(Base):
+    __tablename__ = "verified_mailboxes"
+
+    user_id = Column(Integer, ForeignKey("users.id"), primary_key=True)
+
+
+class EmailChallenge(Base):
+    __tablename__ = "email_challenges"
+
+    email = Column(String(100), primary_key=True)
+    challenge_id = Column(String(64), unique=True, nullable=False)
+    code_digest = Column(String(64), nullable=False)
+    username = Column(String(50), nullable=False)
+    # A pending registration holds a bcrypt hash. A legacy login holds a user ID.
+    hashed_password = Column(String(255))
+    user_id = Column(Integer, ForeignKey("users.id"))
+    issued_at = Column(Integer, nullable=False)
+    attempts = Column(Integer, nullable=False, default=0)
+
+
 class QueryLog(Base):
     """Log of every query executed by a user."""
     __tablename__ = "query_logs"

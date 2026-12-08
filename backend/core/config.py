@@ -59,7 +59,7 @@ class Settings(BaseSettings):
 settings = Settings()
 
 # ── Safety: auto-generate a real secret if default is present ──
-if settings.SECRET_KEY == "change-me-in-production":
+if not settings.SECRET_KEY.strip() or settings.SECRET_KEY in {"change-me-in-production", "your-secret-key-here"}:
     _generated = secrets.token_urlsafe(48)
     settings.SECRET_KEY = _generated
     logger.warning(

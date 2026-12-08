@@ -39,9 +39,9 @@ const FILTER_OPTIONS = [
 ]
 
 const QUICK_ACTIONS = [
-    { to: '/upload', icon: '📁', label: 'Upload Dataset', desc: 'Import CSV or Excel files' },
-    { to: '/query', icon: '🔍', label: 'Ask a Question', desc: 'Natural language analysis' },
-    { to: '/history', icon: '📜', label: 'Query History', desc: 'Review past analyses' },
+    { to: '/upload', label: 'Upload a dataset', desc: 'Import a CSV or Excel file.' },
+    { to: '/query', label: 'Ask a question', desc: 'Explore your data in plain English.' },
+    { to: '/history', label: 'Query history', desc: 'Revisit a previous analysis.' },
 ]
 
 function Dashboard() {
@@ -123,16 +123,22 @@ function Dashboard() {
 
     return (
         <div>
-            {/* ── Page Header ──────────────────────────────── */}
-            <div style={{ marginBottom: 'var(--space-xl)' }}>
-                <h1 className="page-title" style={{ animation: 'fadeIn 0.4s ease' }}>Dashboard</h1>
-                <p className="page-subtitle" style={{ animation: 'fadeIn 0.6s ease' }}>
-                    Welcome back, <strong style={{ color: '#D2BBFF', fontWeight: 700 }}>{user?.username}</strong>. Your analytics workspace.
-                </p>
-            </div>
+            <header className="dashboard-heading">
+                <h1 className="page-title">Dashboard</h1>
+                <p className="page-subtitle">{user.username}’s analysis workspace</p>
+            </header>
+
+            <nav className="dashboard-actions" aria-label="Workspace actions">
+                {QUICK_ACTIONS.map(action => (
+                    <Link key={action.to} to={action.to}>
+                        <strong>{action.label}</strong><span aria-hidden="true">↗</span>
+                        <small>{action.desc}</small>
+                    </Link>
+                ))}
+            </nav>
 
             {/* ── KPI Cards ───────────────────────────────────── */}
-            <div className="grid-4" style={{ animation: 'fadeIn 0.5s ease' }}>
+            {panels.length > 0 && <div className="grid-4" style={{ animation: 'fadeIn 0.5s ease' }}>
                 {[
                     { value: kpis.totalPanels, label: 'Pinned Charts', icon: '📊' },
                     { value: Object.keys(kpis.chartTypes).length, label: 'Chart Types', icon: '📈' },
@@ -151,47 +157,7 @@ function Dashboard() {
                         <div className="kpi-label">{kpi.label}</div>
                     </div>
                 ))}
-            </div>
-
-            {/* ── Quick Actions ────────────────────────────────── */}
-            <div className="grid-3" style={{ marginTop: 'var(--space-xl)', animation: 'fadeIn 0.7s ease' }}>
-                {QUICK_ACTIONS.map((action) => (
-                    <Link key={action.to} to={action.to} style={{ textDecoration: 'none' }}>
-                        <div className="card stat-card" style={{
-                            display: 'flex',
-                            flexDirection: 'column',
-                            alignItems: 'center',
-                            gap: '0.5rem',
-                        }}>
-                            <div style={{
-                                fontSize: '2rem',
-                                width: '52px',
-                                height: '52px',
-                                borderRadius: '14px',
-                                background: 'rgba(124,58,237,0.10)',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                            }}>
-                                {action.icon}
-                            </div>
-                            <div className="stat-label" style={{
-                                color: '#E4E1E9',
-                                fontWeight: 600,
-                                fontSize: '0.9rem',
-                            }}>
-                                {action.label}
-                            </div>
-                            <div style={{
-                                color: '#958DA1',
-                                fontSize: '0.75rem',
-                            }}>
-                                {action.desc}
-                            </div>
-                        </div>
-                    </Link>
-                ))}
-            </div>
+            </div>}
 
             {/* ── Filter & Controls Bar ───────────────────────── */}
             {panels.length > 0 && (
@@ -367,41 +333,11 @@ function Dashboard() {
                     </ResponsiveGridLayout>
                 </div>
             ) : panels.length === 0 ? (
-                <div className="card" style={{
-                    marginTop: 'var(--space-xl)',
-                    textAlign: 'center',
-                    padding: '4rem 2rem',
-                    animation: 'fadeIn 0.6s ease',
-                    background: 'linear-gradient(135deg, rgba(124,58,237,0.04), rgba(219,39,119,0.02))',
-                }}>
-                    <div style={{
-                        fontSize: '3.5rem',
-                        marginBottom: '1rem',
-                        filter: 'drop-shadow(0 0 20px rgba(124,58,237,0.3))',
-                    }}>
-                        📊
-                    </div>
-                    <h3 style={{
-                        color: '#E4E1E9',
-                        marginBottom: '0.75rem',
-                        fontWeight: 700,
-                        fontSize: '1.1rem',
-                    }}>
-                        No charts pinned yet
-                    </h3>
-                    <p style={{
-                        color: '#958DA1',
-                        maxWidth: '400px',
-                        margin: '0 auto',
-                        lineHeight: 1.6,
-                    }}>
-                        Go to the{' '}
-                        <Link to="/query" style={{ color: '#D2BBFF', fontWeight: 600 }}>
-                            Query page
-                        </Link>,
-                        run an analysis, and click "Add to Dashboard" to pin results here.
-                    </p>
-                </div>
+                <section className="dashboard-empty">
+                    <h2>Your pinned charts</h2>
+                    <p>Ask a question about a dataset, then choose “Add to Dashboard” to keep the chart here.</p>
+                    <Link to="/query">Ask a question <span aria-hidden="true">→</span></Link>
+                </section>
             ) : (
                 <div className="card" style={{
                     marginTop: 'var(--space-lg)',

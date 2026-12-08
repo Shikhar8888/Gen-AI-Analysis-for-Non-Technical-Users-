@@ -15,11 +15,9 @@
  */
 
 import React, { createContext, useState, useEffect, useCallback } from 'react'
+import { useAuth } from '../hooks/useAuth'
 
 export const DashboardContext = createContext(null)
-
-const STORAGE_KEY = 'dashboard_panels'
-const LAYOUT_KEY = 'dashboard_layouts'
 
 /** Default grid position for a newly added panel */
 const defaultLayoutItem = (id, index) => ({
@@ -33,10 +31,18 @@ const defaultLayoutItem = (id, index) => ({
 })
 
 export function DashboardProvider({ children }) {
+    const { user } = useAuth()
+    if (!user) return children
+    return <UserDashboard key={user.id} userId={user.id}>{children}</UserDashboard>
+}
+
+function UserDashboard({ children, userId }) {
+    const panelsKey = `dashboard_panels:${userId}`
+    const layoutsKey = `dashboard_layouts:${userId}`
     const [panels, setPanels] = useState(() => {
         // Load from localStorage on mount
         try {
-            const stored = localStorage.getItem(STORAGE_KEY)
+            const stored = localStorage.getItem(panelsKey)
             return stored ? JSON.parse(stored) : []
         } catch {
             return []
@@ -45,7 +51,7 @@ export function DashboardProvider({ children }) {
 
     const [layouts, setLayouts] = useState(() => {
         try {
-            const stored = localStorage.getItem(LAYOUT_KEY)
+            const stored = localStorage.getItem(layoutsKey)
             return stored ? JSON.parse(stored) : {}
         } catch {
             return {}
@@ -54,13 +60,13 @@ export function DashboardProvider({ children }) {
 
     // Persist panels to localStorage on every change
     useEffect(() => {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(panels))
-    }, [panels])
+        localStorage.setItem(panelsKey, JSON.stringify(panels))
+    }, [panels, panelsKey])
 
     // Persist layouts to localStorage on every change
     useEffect(() => {
-        localStorage.setItem(LAYOUT_KEY, JSON.stringify(layouts))
-    }, [layouts])
+        localStorage.setItem(layoutsKey, JSON.stringify(layouts))
+    }, [layouts, layoutsKey])
 
     /**
      * Build the react-grid-layout array from panels + saved layouts.

@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 
 from core.config import settings
 from database.session import get_db
-from database.models import User
+from database.models import User, VerifiedMailbox
 
 # ── OAuth2 scheme (reads token from Authorization header) ─
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login")
@@ -63,13 +63,13 @@ def get_current_user(
     try:
         payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
         username: str = payload.get("sub")
-        if username is None:
+        if username is None or payload.get("type") != "access" or payload.get("mailbox_verified") is not True:
             raise credentials_exception
     except JWTError:
         raise credentials_exception
 
     user = db.query(User).filter(User.username == username).first()
-    if user is None:
+    if user is None or db.get(VerifiedMailbox, user.id) is None:
         raise credentials_exception
     return user
 
@@ -81,7 +81,7 @@ def decode_refresh_token(token: str) -> Optional[str]:
     """
     try:
         payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
-        if payload.get("type") != "refresh":
+        if payload.get("type") != "refresh" or payload.get("mailbox_verified") is not True:
             return None
         return payload.get("sub")
     except JWTError:
