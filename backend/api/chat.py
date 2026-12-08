@@ -58,7 +58,7 @@ def send_chat_message(
     Auto-detects user's datasets if none specified.
     """
     # Build context from chat history
-    history = get_context(req.session_id, dataset_id=req.dataset_id or "", db=db)
+    history = get_context(req.session_id, dataset_id=req.dataset_id or "", db=db, user_id=current_user.id)
 
     # ── Collect ALL user datasets for context ──────────────
     user_datasets = {}
@@ -142,11 +142,12 @@ def send_chat_message(
 @router.get("/history/{session_id}")
 def get_chat_history(
     session_id: str,
+    dataset_id: str = "",
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """Get chat history for a session."""
-    history = get_context(session_id, db=db)
+    """Get chat history for a session and dataset."""
+    history = get_context(session_id, dataset_id=dataset_id, db=db, user_id=current_user.id)
     return {
         "session_id": session_id,
         "messages": [

@@ -8,6 +8,7 @@
  */
 
 import React, { useState, useCallback } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { getFullProfile } from '../api/datasets'
 import {
     BarChart, Bar, PieChart, Pie, Cell,
@@ -18,7 +19,8 @@ const COLORS = ['#6c63ff', '#a855f7', '#3498db', '#2ecc71', '#f1c40f', '#e74c3c'
 const tooltipStyle = { background: '#1a1a2e', border: '1px solid #2a2a40', borderRadius: 8, color: '#e0e0e0' }
 
 function DataProfile() {
-    const [datasetId, setDatasetId] = useState('')
+    const [params] = useSearchParams()
+    const [datasetId, setDatasetId] = useState(() => params.get('dataset') || '')
     const [loading, setLoading] = useState(false)
     const [profile, setProfile] = useState(null)
     const [error, setError] = useState('')

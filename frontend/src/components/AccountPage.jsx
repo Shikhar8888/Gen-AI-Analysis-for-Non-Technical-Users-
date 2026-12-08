@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { loginUser, registerUser } from '../api/auth'
 import { useAuth } from '../hooks/useAuth'
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import '../styles/account.css'
 
 const sales = [
@@ -10,21 +11,24 @@ const sales = [
 
 function WorkspacePreview() {
     return (
-        <aside className="workspace-preview" aria-label="Example analysis">
+        <aside className="workspace-preview" aria-label="Sample analysis">
             <div className="preview-heading">
-                <span className="preview-caption">Workspace preview</span>
+                <span className="preview-caption">Sample analysis</span>
                 <h2>How did sales change this year?</h2>
             </div>
             <figure className="sample-report">
-                <figcaption>Monthly sales <span>Sample data</span></figcaption>
-                <p className="report-total">$42,000 <span>in June</span></p>
-                <div className="sample-plot" role="img" aria-label="Monthly sales in thousands of dollars, January 24, February 28, March 26, April 34, May 38, June 42">
-                    {sales.map(([month, amount]) => (
-                        <div className="sample-column" key={month}>
-                            <div className="bar-track"><i style={{ height: (amount / 46 * 100) + '%' }} /></div>
-                            <span>{month}</span>
-                        </div>
-                    ))}
+                <figcaption>Monthly sales <span>January – June</span></figcaption>
+                <p className="report-total">$42,000 <span>June sales</span></p>
+                <div className="sales-trend" role="img" aria-label="Monthly sales in thousands: January 24, February 28, March 26, April 34, May 38, June 42.">
+                    <ResponsiveContainer width="100%" height="100%">
+                        <AreaChart data={sales.map(([month, value]) => ({ month, value }))} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
+                            <CartesianGrid stroke="#424f3e" vertical={false} strokeDasharray="3 5" />
+                            <XAxis dataKey="month" tickLine={false} axisLine={false} tick={{ fill: '#d3dbcc', fontSize: 11 }} />
+                            <YAxis width={44} ticks={[0, 15, 30, 45]} domain={[0, 45]} tickFormatter={v => '$' + v + 'k'} tickLine={false} axisLine={false} tick={{ fill: '#b4c2af', fontSize: 10 }} />
+                            <Tooltip formatter={v => ['$' + (v * 1000).toLocaleString(), 'Sales']} contentStyle={{ color: '#16251d' }} />
+                            <Area dataKey="value" type="linear" stroke="#d1f081" strokeWidth={3} fill="#9aba69" fillOpacity={0.18} isAnimationActive={false} />
+                        </AreaChart>
+                    </ResponsiveContainer>
                 </div>
                 <p className="sample-insight">Sales grew <strong>75%</strong> from January to June.</p>
             </figure>

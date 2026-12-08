@@ -13,7 +13,7 @@ export async function sendChatMessage(message, sessionId, datasetId = null) {
     return res.data
 }
 
-export async function getChatHistory(sessionId) {
-    const res = await axiosClient.get(`/chat/history/${sessionId}`)
+export async function getChatHistory(sessionId, datasetId = '') {
+    const res = await axiosClient.get(`/chat/history/${sessionId}`, { params: { dataset_id: datasetId } })
     return res.data
 }

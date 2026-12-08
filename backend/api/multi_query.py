@@ -136,9 +136,10 @@ def multi_query_ask(
     cols = merged_df.columns.tolist()
 
     # ── 4. LLM code generation ────────────────────────────
+    dataset_scope = f"join:{req.dataset_id_1}:{req.dataset_id_2}"
     context_str = None
     if req.session_id:
-        context_str = build_context_string(req.session_id, db=db)
+        context_str = build_context_string(req.session_id, dataset_id=dataset_scope, db=db, user_id=current_user.id)
 
     llm_result     = llm_engine.generate_code(req.query, schema_summary, context_str)
     generated_code = llm_result["code"]
@@ -181,7 +182,7 @@ def multi_query_ask(
     if req.session_id:
         add_to_context(session_id=req.session_id, query=req.query,
                        code=generated_code, explanation=explanation,
-                       user_id=current_user.id, db=db)
+                       user_id=current_user.id, db=db, dataset_id=dataset_scope)
 
     return {
         "success": True,

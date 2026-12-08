@@ -29,6 +29,7 @@ from auth.jwt_handler import get_current_user
 from database.session import get_db
 from database.models import User, DatasetFile, DatasetRecord
 from services.data_validator import load_dataframe, create_data_profile
+from services.cleaning import preset_expression
 from services.query_validator import validate_query
 from services.query_executor import execute_query
 from services.viz_selector import select_visualization
@@ -131,7 +132,7 @@ def ask_query(
     context_str = None
     if req.session_id:
         context_str = build_context_string(
-            req.session_id, dataset_id=req.dataset_id, db=db
+            req.session_id, dataset_id=req.dataset_id, db=db, user_id=current_user.id
         )
 
     llm_result = llm_engine.generate_code(req.query, schema_summary, context_str)
@@ -292,8 +293,14 @@ def clean_dataset(
         f"Only return the code, no explanation."
     )
 
-    llm_result = llm_engine.generate_code(cleaning_prompt, schema_summary)
-    generated_code = llm_result["code"]
+    generated_code = preset_expression(req.instruction, df)
+    if generated_code is None:
+        if llm_engine.is_stub:
+            return {"success": False, "errors": ["Choose a cleaning action from the list. Custom instructions require Gemini."]}
+        try:
+            generated_code = llm_engine.generate_custom_code(cleaning_prompt, schema_summary)["code"]
+        except Exception:
+            return {"success": False, "errors": ["The model could not complete this instruction. Your dataset is unchanged."]}
 
     # Validate
     validation = validate_query(generated_code, column_names)
@@ -337,6 +344,8 @@ def clean_dataset(
             "generated_code": generated_code,
         }
 
+    if cleaned_df.shape[1] == 0:
+        return {"success": False, "errors": ["This operation would remove every column. Choose another action."]}
     after_rows = len(cleaned_df)
 
     # ── Persist cleaned data back to disk ──────────────────
@@ -371,7 +380,7 @@ def clean_dataset(
     # Build a small preview from the cleaned data
     import json as _json
     preview_data = _json.loads(
-        cleaned_df.head(10).fillna("").to_json(orient="records", date_format="iso")
+        cleaned_df.head(10).to_json(orient="records", date_format="iso")
     )
 
     return {

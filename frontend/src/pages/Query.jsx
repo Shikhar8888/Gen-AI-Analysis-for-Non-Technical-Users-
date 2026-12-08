@@ -67,7 +67,7 @@ function Query() {
         if (urlDataset) setDatasetId(urlDataset)
         // Support re-run from History page
         const rerunQuery = searchParams.get('rerun')
-        if (rerunQuery) setQuery(decodeURIComponent(rerunQuery))
+        if (rerunQuery) setQuery(rerunQuery)
     }, [])
 
     // Data preview state
@@ -77,11 +77,14 @@ function Query() {
     // Load schema preview when dataset changes
     useEffect(() => {
         if (!datasetId.trim()) { setPreviewData(null); return }
+        let active = true
+        setPreviewData(null)
         setPreviewLoading(true)
         getSchema(datasetId)
-            .then((schema) => setPreviewData(schema))
-            .catch(() => setPreviewData(null))
-            .finally(() => setPreviewLoading(false))
+            .then((schema) => { if (active) setPreviewData(schema) })
+            .catch(() => { if (active) setPreviewData(null) })
+            .finally(() => { if (active) setPreviewLoading(false) })
+        return () => { active = false }
     }, [datasetId])
 
 
@@ -271,11 +274,11 @@ function Query() {
             {/* Dataset Picker + Chart Type */}
             <div className="grid-2" style={{ marginBottom: 'var(--space-md)' }}>
                 <div className="input-group">
-                    <label>Dataset</label>
+                    <label htmlFor={myDatasets.length ? "dataset-picker" : "dataset-id-input"}>Dataset</label>
                     {myDatasets.length > 0 ? (
                         <>
                             <select
-                                id="dataset-picker"
+                                id="dataset-picker" disabled={loading}
                                 className="input-field"
                                 value={datasetId}
                                 onChange={(e) => setDatasetId(e.target.value)}
@@ -285,7 +288,7 @@ function Query() {
                                     <option key={d.dataset_id} value={d.dataset_id}
                                         disabled={!d.in_memory}
                                     >
-                                        #{d.dataset_id} · {d.filename}
+                                        {d.filename}
                                         {d.row_count ? ` (${d.row_count.toLocaleString()} rows)` : ''}
                                         {!d.in_memory ? ' [re-upload needed]' : ''}
                                     </option>
@@ -307,15 +310,15 @@ function Query() {
                             type="text"
                             value={datasetId}
                             onChange={(e) => setDatasetId(e.target.value)}
-                            placeholder="Enter dataset ID (e.g. 1)"
+                            placeholder="Enter a dataset ID"
                         />
                     )}
                 </div>
                 <div className="input-group">
-                    <label>Chart Type</label>
+                    <label htmlFor="chart-type">Chart type</label>
                     <select
                         className="input-field"
-                        value={graphType}
+                        id="chart-type" value={graphType}
                         onChange={(e) => setGraphType(e.target.value)}
                     >
                         {CHART_OPTIONS.map((opt) => (

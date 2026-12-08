@@ -72,7 +72,7 @@ class LLMEngine:
             return self._stub_generate(natural_query, schema_summary)
 
         try:
-            return self._gemini_generate(natural_query, schema_summary, context_string)
+            return self.generate_custom_code(natural_query, schema_summary, context_string)
         except Exception as e:
             err_str = str(e)
             if "429" in err_str or "RESOURCE_EXHAUSTED" in err_str:
@@ -174,7 +174,7 @@ class LLMEngine:
     # Gemini (real LLM) path
     # ────────────────────────────────────────────────────────
 
-    def _gemini_generate(self, query: str, schema: str, context_string: str = None) -> Dict[str, Any]:
+    def generate_custom_code(self, query: str, schema: str, context_string: str = None) -> Dict[str, Any]:
         """Call Google Gemini API and parse the response."""
         if context_string:
             prompt = build_contextual_prompt(query, schema, context_string)
@@ -342,10 +342,39 @@ class LLMEngine:
             "wise", "-wise", "across", "compare", "versus", "vs",
             "city", "state", "region", "country", "category",
         ]
-        wants_groupby = any(kw in query_lower for kw in _groupby_kws)
+        wants_groupby = any(re.search(rf"\b{re.escape(kw)}\b", query_lower) for kw in _groupby_kws)
+        ranking = re.search(r"\b(top|bottom)\s+(\d{1,6})\b", query_lower)
+        count_requested = re.search(r"\b(count|how many|number of|frequency)\b", query_lower)
+        dimension = mentioned_categorical or mentioned_numeric
 
         # ── Keyword-based code generation ──────────────────
-        if any(kw in query_lower for kw in ["compare", "versus", "vs", "rank", "ranking", "top", "bottom"]):
+        if ranking and num:
+            direction, limit = ranking[1], int(ranking[2])
+            ascending = direction == "bottom"
+            if mentioned_categorical:
+                agg = "sum" if re.search(r"\b(total|sum)\b", query_lower) else "mean"
+                code = (f"df.groupby({cat!r})[{num!r}].{agg}().dropna().reset_index()"
+                        f".sort_values({num!r}, ascending={ascending}, kind='stable').head({limit})")
+                explanation = f"{direction.title()} {limit} groups of {cat} by {agg} of {num}."
+            else:
+                method = "nsmallest" if ascending else "nlargest"
+                code = f"df.dropna(subset=[{num!r}]).{method}({limit}, {num!r})"
+                explanation = f"{direction.title()} {limit} rows by {num}."
+        elif count_requested and dimension and re.search(r"\b(unique|distinct|different)\b", query_lower) and not re.search(r"\b(by|per|each)\b", query_lower):
+            code = f"df[{dimension!r}].nunique()"
+            explanation = f"Number of distinct non-empty values in {dimension}."
+        elif count_requested and re.search(r"\b(rows?|records?|entries|observations?)\b", query_lower) and not re.search(r"\b(by|per|each|where|with|for|above|below)\b", query_lower):
+            code = "df.shape[0]"
+            explanation = "Number of rows in the dataset."
+        elif num and re.search(r"\b(median|minimum|maximum|min|max)\b", query_lower):
+            operation = re.search(r"\b(median|minimum|maximum|min|max)\b", query_lower)[1]
+            operation = {"minimum": "min", "maximum": "max"}.get(operation, operation)
+            if wants_groupby and mentioned_categorical:
+                code = f"df.groupby({cat!r})[{num!r}].{operation}().reset_index()"
+            else:
+                code = f"df[{num!r}].{operation}()"
+            explanation = f"Calculated the {operation} of {num}" + (f" per {cat}." if wants_groupby and mentioned_categorical else ".")
+        elif any(kw in query_lower for kw in ["compare", "versus", "vs", "rank", "ranking", "top", "bottom"]):
             # Compare / rank always implies grouped aggregation
             if cat and num:
                 agg = "mean"
@@ -386,7 +415,7 @@ class LLMEngine:
                 code = "df.describe()"
                 explanation = "Shows descriptive statistics (no numeric column identified)"
 
-        elif any(kw in query_lower for kw in ["count", "how many", "frequency"]):
+        elif count_requested:
             if wants_groupby and cat:
                 code = f"df['{cat}'].value_counts().reset_index().rename(columns={{'count': 'count'}})"
                 explanation = f"Counts occurrences of each '{cat}'"
@@ -592,7 +621,10 @@ class LLMEngine:
         for col in sorted_cols:
             col_lower = col.lower()
             col_space = col_lower.replace("_", " ")
-            if col_lower in query or col_space in query:
+            variants = {col_lower, col_space, col_space + "s"}
+            if col_space.endswith("y"):
+                variants.add(col_space[:-1] + "ies")
+            if any(re.search(rf"(?<!\w){re.escape(label)}(?!\w)", query) for label in variants):
                 return col
         return None
 
@@ -608,20 +640,9 @@ class LLMEngine:
                 continue
 
             content = line[2:]
-            paren_idx = content.find("(")
-            if paren_idx == -1:
-                continue
-
-            col_name = content[:paren_idx].strip()
-            rest = content[paren_idx + 1:]
-            close_paren = rest.find(")")
-            if close_paren == -1:
-                continue
-
-            col_type = rest[:close_paren].strip().lower()
-
-            if col_type in columns:
-                columns[col_type].append(col_name)
+            match = re.match(r"(.+?) \((numeric|categorical|datetime|boolean)\):", content)
+            if match:
+                columns[match[2]].append(match[1])
 
         return columns
 

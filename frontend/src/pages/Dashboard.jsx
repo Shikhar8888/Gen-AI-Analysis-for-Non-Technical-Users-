@@ -14,14 +14,14 @@
  * ============================================================
  */
 
-import React, { useState, useMemo, useCallback, useRef } from 'react'
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { ResponsiveGridLayout } from 'react-grid-layout'
 import 'react-grid-layout/css/styles.css'
 import 'react-resizable/css/styles.css'
 import { useAuth } from '../hooks/useAuth'
 import { useDashboard } from '../hooks/useDashboard'
-import { exportExcel } from '../api/datasets'
+import { exportExcel, getMyDatasets } from '../api/datasets'
 import ChartRenderer from '../components/ChartRenderer'
 import InsightDisplay from '../components/InsightDisplay'
 import ConfirmModal from '../components/ConfirmModal'
@@ -38,11 +38,34 @@ const FILTER_OPTIONS = [
     { value: 'table',     label: 'Table' },
 ]
 
-const QUICK_ACTIONS = [
-    { to: '/upload', label: 'Upload a dataset', desc: 'Import a CSV or Excel file.' },
-    { to: '/query', label: 'Ask a question', desc: 'Explore your data in plain English.' },
-    { to: '/history', label: 'Query history', desc: 'Revisit a previous analysis.' },
-]
+function RecentDatasets() {
+    const [datasets, setDatasets] = useState(null)
+    const [failed, setFailed] = useState(false)
+    const [attempt, setAttempt] = useState(0)
+
+    useEffect(() => {
+        let active = true
+        setFailed(false)
+        getMyDatasets().then(rows => {
+            if (active) setDatasets(rows.slice(0, 5))
+        }).catch(() => { if (active) setFailed(true) })
+        return () => { active = false }
+    }, [attempt])
+
+    return (
+        <section className="dataset-library" aria-labelledby="recent-files">
+            <header><h2 id="recent-files">Recent datasets</h2><Link to="/history">Query history ↗</Link></header>
+            {failed ? <p role="alert">Your datasets couldn’t load. <button onClick={() => setAttempt(n => n + 1)}>Retry</button></p>
+                : !datasets ? <p role="status">Loading datasets…</p>
+                : !datasets.length ? <p>Upload your first CSV or Excel file to start exploring it.</p>
+                : <div className="dataset-table-wrap"><table><thead><tr><th>Dataset</th><th>Rows</th><th>Columns</th></tr></thead>
+                    <tbody>{datasets.map(file => <tr key={file.dataset_id}>
+                        <td><Link to={'/query?dataset=' + encodeURIComponent(file.dataset_id)}>{file.filename}</Link></td>
+                        <td>{file.row_count?.toLocaleString() ?? '—'}</td><td>{file.column_count ?? '—'}</td>
+                    </tr>)}</tbody></table></div>}
+        </section>
+    )
+}
 
 function Dashboard() {
     const { user } = useAuth()
@@ -124,18 +147,12 @@ function Dashboard() {
     return (
         <div>
             <header className="dashboard-heading">
-                <h1 className="page-title">Dashboard</h1>
-                <p className="page-subtitle">{user.username}’s analysis workspace</p>
+                <div><h1 className="page-title">Dashboard</h1>
+                    <p className="page-subtitle">{user.username}’s analysis workspace</p></div>
+                <Link className="workspace-upload" to="/upload">Upload a dataset <span aria-hidden="true">↑</span></Link>
             </header>
 
-            <nav className="dashboard-actions" aria-label="Workspace actions">
-                {QUICK_ACTIONS.map(action => (
-                    <Link key={action.to} to={action.to}>
-                        <strong>{action.label}</strong><span aria-hidden="true">↗</span>
-                        <small>{action.desc}</small>
-                    </Link>
-                ))}
-            </nav>
+            <RecentDatasets />
 
             {/* ── KPI Cards ───────────────────────────────────── */}
             {panels.length > 0 && <div className="grid-4" style={{ animation: 'fadeIn 0.5s ease' }}>
@@ -167,7 +184,7 @@ function Dashboard() {
                             margin: 0,
                             fontSize: '0.95rem',
                             fontWeight: 700,
-                            background: 'linear-gradient(135deg, #7C3AED, #A855F7)',
+                            background: 'var(--gradient-primary)',
                             WebkitBackgroundClip: 'text',
                             WebkitTextFillColor: 'transparent',
                             backgroundClip: 'text',
@@ -178,7 +195,7 @@ function Dashboard() {
                         {/* Drag hint */}
                         <span style={{
                             fontSize: '0.7rem',
-                            color: '#958DA1',
+                            color: 'var(--color-text-muted)',
                             background: 'rgba(124,58,237,0.08)',
                             padding: '3px 10px',
                             borderRadius: '20px',
@@ -277,7 +294,7 @@ function Dashboard() {
                                             <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', marginTop: '4px' }}>
                                                 <span className="badge badge-success" style={{
                                                     background: 'rgba(124,58,237,0.12)',
-                                                    color: '#D2BBFF',
+                                                    color: 'var(--color-accent)',
                                                     fontSize: '0.65rem',
                                                 }}>
                                                     {panel.visualization?.chart_type}
@@ -344,7 +361,7 @@ function Dashboard() {
                     textAlign: 'center',
                     padding: '2.5rem',
                 }}>
-                    <p style={{ color: '#958DA1' }}>
+                    <p style={{ color: 'var(--color-text-muted)' }}>
                         No "{filterType}" charts found. Try a different filter.
                     </p>
                 </div>

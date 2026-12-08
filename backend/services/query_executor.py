@@ -13,6 +13,8 @@ Key safety measures:
 """
 
 import ast
+import math
+from numbers import Integral, Real
 import pandas as pd
 import json
 import signal
@@ -165,7 +167,7 @@ def execute_query(df: pd.DataFrame, code: str) -> Dict[str, Any]:
                 "error": None,
             }
         elif isinstance(result, pd.Series):
-            result_df = result.reset_index()
+            result_df = result.head(500).reset_index()
             # Preserve real column names: index.name = group key, series.name = metric
             idx_name   = result.index.name or "index"
             val_name   = result.name or "value"
@@ -178,10 +180,13 @@ def execute_query(df: pd.DataFrame, code: str) -> Dict[str, Any]:
                 "row_count": int(len(result)),
                 "error": None,
             }
-        elif isinstance(result, (int, float)):
+        elif isinstance(result, Real):
+            value = int(result) if isinstance(result, Integral) else float(result)
+            if isinstance(value, float) and not math.isfinite(value):
+                value = None
             return {
                 "success": True,
-                "data": [{"value": result}],
+                "data": [{"value": value}],
                 "columns": ["value"],
                 "row_count": 1,
                 "error": None,

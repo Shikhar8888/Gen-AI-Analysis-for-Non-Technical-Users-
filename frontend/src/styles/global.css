@@ -1888,3 +1888,57 @@ select.input-field option {
 .clean-action-btn:active {
     transform: translateY(0);
 }
+/* Aether workspace */
+:root {
+    --color-bg-primary: #16221b; --color-bg-secondary: #1b2920; --color-bg-card: #213128;
+    --color-bg-card-high: #2b3c31; --color-bg-card-highest: #34473a; --color-bg-input: #1b2920;
+    --color-bg-surface: #1a2820; --color-bg-hover: #34473a; --color-accent: #c8e4a4;
+    --color-accent-container: #52774b; --color-text-primary: #f3f2e7; --color-text-secondary: #d3dacd;
+    --color-text-muted: #b1bda9; --color-border: #465848; --color-border-focus: #86a573;
+    --color-accent-hover: #deefc2; --color-tertiary: #e3bb84;
+    --gradient-primary: linear-gradient(120deg,#456846,#5a8255);
+    --gradient-card: linear-gradient(120deg,#334b351c,transparent);
+    --glass-bg: #213128; --glass-border: #485a47; --shadow-card: none; --shadow-glow: none;
+}
+[data-theme="light"] {
+    --color-bg-primary: #f6f3e9; --color-bg-secondary: #fffef8; --color-bg-card: #fffef8;
+    --color-bg-card-high: #eeeee2; --color-bg-card-highest: #e3e6d9; --color-bg-input: #fffefc;
+    --color-bg-surface: #fffef8; --color-bg-hover: #e9eddf; --color-accent: #345c39;
+    --color-text-primary: #203325; --color-text-secondary: #415346; --color-text-muted: #5a685a;
+    --color-border: #c4caba; --glass-bg: #fffef8; --glass-border: #ccd1bd; --color-tertiary: #81532d;
+}
+.mesh-bg { display: none; }
+.sidebar, [data-theme="light"] .sidebar { background: #20382a; color: #f5f4e9; }
+.sidebar .sidebar-brand-text { background: none; -webkit-text-fill-color: #fffbed; font: 2rem Georgia,serif; }
+.sidebar .sidebar-item, .sidebar .sidebar-item-icon, .sidebar .sidebar-group-title, .sidebar .sidebar-logout { color: #d3ddc8; }
+.sidebar .sidebar-user-name { color: #fffbee; }
+.sidebar .sidebar-item.active { background: #cde3a9; color: #203624; border-radius: 5px; }
+.sidebar .sidebar-item.active .sidebar-item-icon { color: inherit; }
+.sidebar .sidebar-active-dot { display: none; }
+.page-title, .dataset-library h2, .dashboard-empty h2 {
+    font-family: Georgia,serif; font-weight: 400; color: var(--color-text-primary);
+    background: none; -webkit-text-fill-color: currentColor; letter-spacing: -.045em;
+}
+.page-title { font-size: clamp(2.4rem,5vw,4rem); line-height: 1.08; }
+.dashboard-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 32px; }
+.dashboard-heading .page-subtitle { margin: 6px 0 0; }
+.workspace-upload { display: inline-flex; gap: 20px; background: #cce5a7; color: #203623; padding: 12px 18px; border-radius: 5px; font-weight: 650; }
+.workspace-upload:hover { background: #ddedc3; color: #192d1b; }
+.dataset-library, .dashboard-empty { margin-bottom: 24px; padding: clamp(18px,3vw,34px); border: 1px solid var(--color-border); background: var(--color-bg-card); border-radius: 6px; }
+.dataset-library header { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--color-border); }
+.dataset-library h2, .dashboard-empty h2 { font-size: 1.9rem; }
+.dataset-library p, .dashboard-empty p { color: var(--color-text-secondary); margin: 16px 0; }
+.dataset-library button { cursor: pointer; color: inherit; background: none; border: none; text-decoration: underline; }
+.dataset-table-wrap { overflow-x: auto; }
+.dataset-library table { width: 100%; border-collapse: collapse; text-align: left; }
+.dataset-library th { font: .75rem var(--font-mono); color: var(--color-text-muted); }
+.dataset-library :is(td,th) { border-bottom: 1px solid var(--color-border); padding: 12px 6px; }
+.dataset-library td:first-child { overflow-wrap: anywhere; }
+.dataset-library :is(td,th):not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+
+@media (prefers-reduced-motion: reduce) {
+    .app-container *, .app-container *::before, .app-container *::after {
+        animation-duration: .01ms !important; animation-delay: 0s !important;
+        transition-duration: .01ms !important;
+    }
+}

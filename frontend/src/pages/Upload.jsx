@@ -19,11 +19,23 @@ function Upload() {
     const [error, setError] = useState('')
     const fileInput = useRef(null)
 
+    const chooseFile = (next) => {
+        if (!next) return
+        setResult(null)
+        setError('')
+        if (!/\.(csv|xlsx|xls)$/i.test(next.name)) {
+            setFile(null)
+            setError('Choose a CSV or Excel file.')
+            return
+        }
+        setFile(next)
+    }
+
     const handleDrop = (e) => {
         e.preventDefault()
         setDragOver(false)
         const droppedFile = e.dataTransfer.files[0]
-        if (droppedFile) setFile(droppedFile)
+        if (droppedFile && !uploading) chooseFile(droppedFile)
     }
 
     const handleUpload = async () => {
@@ -63,27 +75,34 @@ function Upload() {
                 onDragOver={(e) => { e.preventDefault(); setDragOver(true) }}
                 onDragLeave={() => setDragOver(false)}
                 onDrop={handleDrop}
-                onClick={() => fileInput.current?.click()}
+                role="button" tabIndex={uploading ? -1 : 0} aria-disabled={uploading} aria-label="Choose dataset file"
+                onKeyDown={e => {
+                    if (!uploading && (e.key === 'Enter' || e.key === ' ')) {
+                        e.preventDefault()
+                        fileInput.current?.click()
+                    }
+                }}
+                onClick={() => !uploading && fileInput.current?.click()}
                 style={{ animation: 'fadeIn 0.5s ease' }}
             >
                 <div className="upload-icon">
-                    {file ? '📄' : '📂'}
+                    {file ? '✓' : '↑'}
                 </div>
                 <p style={{
                     fontSize: '1.1rem',
                     marginBottom: '0.5rem',
                     fontWeight: 600,
-                    color: file ? '#D2BBFF' : '#E4E1E9',
+                    color: file ? 'var(--color-accent)' : 'var(--color-text-primary)',
                 }}>
                     {file ? file.name : 'Drag & drop your file here'}
                 </p>
                 {file ? (
-                    <p style={{ color: '#958DA1', fontSize: '0.85rem' }}>
+                    <p style={{ color: 'var(--color-text-muted)', fontSize: '0.85rem' }}>
                         {formatFileSize(file.size)} • Click to change
                     </p>
                 ) : (
-                    <p style={{ color: '#958DA1', fontSize: '0.85rem' }}>
-                        or click to browse — supports <span style={{ color: '#D2BBFF' }}>.csv</span>, <span style={{ color: '#D2BBFF' }}>.xlsx</span>, <span style={{ color: '#D2BBFF' }}>.xls</span>
+                    <p style={{ color: 'var(--color-text-muted)', fontSize: '0.85rem' }}>
+                        or click to browse — supports <span style={{ color: 'var(--color-accent)' }}>.csv</span>, <span style={{ color: 'var(--color-accent)' }}>.xlsx</span>, <span style={{ color: 'var(--color-accent)' }}>.xls</span>
                     </p>
                 )}
                 <input
@@ -91,7 +110,7 @@ function Upload() {
                     type="file"
                     accept=".csv,.xlsx,.xls"
                     style={{ display: 'none' }}
-                    onChange={(e) => setFile(e.target.files[0])}
+                    onChange={(e) => chooseFile(e.target.files[0])}
                 />
             </div>
 
@@ -117,7 +136,7 @@ function Upload() {
                                 <span className="spinner" style={{ width: 18, height: 18 }} />
                                 Uploading & Validating...
                             </span>
-                        ) : '🚀 Upload & Validate'}
+                        ) : 'Upload dataset'}
                     </button>
                 </div>
             )}
@@ -133,7 +152,7 @@ function Upload() {
             {result && (
                 <div style={{ marginTop: 'var(--space-xl)', animation: 'fadeIn 0.4s ease' }}>
                     <div className="alert alert-success">
-                        ✅ {result.message} — Dataset ID: <strong style={{ color: '#10B981' }}>{result.dataset_id}</strong>
+                        <strong>{result.filename}</strong> is ready to analyze.
                     </div>
 
                     {/* Quick action buttons */}
@@ -151,10 +170,10 @@ function Upload() {
                                 textDecoration: 'none',
                             }}
                         >
-                            🔍 Query This Dataset
+                            Ask about this dataset
                         </Link>
                         <Link
-                            to="/profile"
+                            to={`/profile?dataset=${result.dataset_id}`}
                             className="btn btn-secondary"
                             style={{
                                 padding: '0.65rem 1.5rem',
@@ -163,7 +182,7 @@ function Upload() {
                                 textDecoration: 'none',
                             }}
                         >
-                            📊 View Data Profile
+                            View data profile
                         </Link>
                         <Link
                             to={`/cleaning?dataset=${result.dataset_id}`}
@@ -175,7 +194,7 @@ function Upload() {
                                 textDecoration: 'none',
                             }}
                         >
-                            🧹 Clean Data
+                            Clean data
                         </Link>
                         <button
                             className="btn btn-secondary"
@@ -186,7 +205,7 @@ function Upload() {
                                 borderRadius: '10px',
                             }}
                         >
-                            📁 Upload Another
+                            Upload another file
                         </button>
                     </div>
 
@@ -194,7 +213,7 @@ function Upload() {
                         {/* Data Profile */}
                         <div className="card">
                             <h3 style={{
-                                background: 'linear-gradient(135deg, #7C3AED, #A855F7)',
+                                background: 'var(--gradient-primary)',
                                 WebkitBackgroundClip: 'text',
                                 WebkitTextFillColor: 'transparent',
                                 backgroundClip: 'text',
@@ -219,7 +238,7 @@ function Upload() {
                                 fontWeight: 600,
                                 textTransform: 'uppercase',
                                 letterSpacing: '0.06em',
-                                color: '#958DA1',
+                                color: 'var(--color-text-muted)',
                             }}>
                                 Missing Values
                             </h4>
@@ -240,7 +259,7 @@ function Upload() {
                         {/* Schema */}
                         <div className="card">
                             <h3 style={{
-                                background: 'linear-gradient(135deg, #7C3AED, #A855F7)',
+                                background: 'var(--gradient-primary)',
                                 WebkitBackgroundClip: 'text',
                                 WebkitTextFillColor: 'transparent',
                                 backgroundClip: 'text',
@@ -260,16 +279,16 @@ function Upload() {
                                     alignItems: 'center',
                                     gap: '0.5rem',
                                 }}>
-                                    <strong style={{ color: '#E4E1E9' }}>{col.name}</strong>
+                                    <strong style={{ color: 'var(--color-text-primary)' }}>{col.name}</strong>
                                     <span className="badge" style={{
                                         background: 'rgba(124,58,237,0.12)',
-                                        color: '#D2BBFF',
+                                        color: 'var(--color-accent)',
                                         fontSize: '0.65rem',
                                     }}>
                                         {col.semantic_type}
                                     </span>
                                     <span style={{
-                                        color: '#958DA1',
+                                        color: 'var(--color-text-muted)',
                                         marginLeft: 'auto',
                                         fontSize: '0.75rem',
                                     }}>

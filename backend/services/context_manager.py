@@ -1,19 +1,7 @@
-"""
-============================================================
-Context Manager — Conversational query memory (DB-backed)
-============================================================
-Hybrid strategy:
-  • Fast path: in-memory dict for hot sessions (current server)
-  • Persist:   writes to conversation_ctx table in Neon/PostgreSQL
-  • Load:      on miss, reads from DB (survives server restarts)
+"""Keep the latest query turns per user, session and dataset."""
 
-Sessions older than SESSION_TTL_HOURS are not loaded from DB.
-
-Gap 14: Context is now scoped by (session_id, dataset_id) to
-prevent cross-dataset column hallucinations.
-============================================================
-"""
-
+import hashlib
+import json
 import time
 import logging
 from typing import Dict, Any, List, Optional
@@ -27,11 +15,9 @@ MAX_HISTORY = 6
 _cache: Dict[str, list] = {}
 
 
-def _cache_key(session_id: str, dataset_id: str = "") -> str:
-    """Build a cache key scoped by session and optionally dataset."""
-    if dataset_id:
-        return f"{session_id}::{dataset_id}"
-    return session_id
+def _cache_key(session_id: str, dataset_id: str, user_id: int) -> str:
+    scope = json.dumps([user_id, session_id, dataset_id], separators=(",", ":"))
+    return hashlib.sha256(scope.encode()).hexdigest()
 
 
 # --------------------------------------------------------------------------- #
@@ -47,7 +33,7 @@ def add_to_context(
     dataset_id: str = "",
     db=None,          # SQLAlchemy Session — optional for DB persist
 ) -> None:
-    """Record a successful query turn in both memory and DB."""
+    """Record a successful turn for the supplied conversation."""
     entry = {
         "query":       query,
         "code":        code,
@@ -56,12 +42,12 @@ def add_to_context(
         "timestamp":   time.time(),
     }
 
-    key = _cache_key(session_id, dataset_id)
+    key = _cache_key(session_id, dataset_id, user_id)
 
     # ── Memory cache ─────────────────────────────────────
-    _cache.setdefault(key, []).append(entry)
-    if len(_cache[key]) > MAX_HISTORY:
-        _cache[key] = _cache[key][-MAX_HISTORY:]
+    if db is None:
+        _cache[key] = (_cache.get(key, []) + [entry])[-MAX_HISTORY:]
+        return
 
     # ── DB persist (best-effort) ──────────────────────────
     if db is not None and user_id:
@@ -70,11 +56,11 @@ def add_to_context(
             # Count existing turns
             existing = (
                 db.query(ConversationContext)
-                .filter(ConversationContext.session_id == session_id)
+                .filter(ConversationContext.session_id == key, ConversationContext.user_id == user_id)
                 .count()
             )
             row = ConversationContext(
-                session_id  = session_id,
+                session_id  = key,
                 user_id     = user_id,
                 turn_index  = existing,
                 query       = query,
@@ -87,8 +73,8 @@ def add_to_context(
             # Trim old turns — keep only last MAX_HISTORY
             all_turns = (
                 db.query(ConversationContext)
-                .filter(ConversationContext.session_id == session_id)
-                .order_by(ConversationContext.turn_index.asc())
+                .filter(ConversationContext.session_id == key, ConversationContext.user_id == user_id)
+                .order_by(ConversationContext.id.asc())
                 .all()
             )
             if len(all_turns) > MAX_HISTORY:
@@ -97,6 +83,7 @@ def add_to_context(
                 db.commit()
 
         except Exception as exc:
+            db.rollback()
             logger.warning("Failed to persist conversation context: %s", exc)
 
 
@@ -104,15 +91,15 @@ def add_to_context(
 # Public read API                                                              #
 # --------------------------------------------------------------------------- #
 
-def get_context(session_id: str, dataset_id: str = "", db=None) -> List[Dict[str, Any]]:
+def get_context(session_id: str, dataset_id: str = "", db=None, user_id: int = 0) -> List[Dict[str, Any]]:
     """
     Return conversation history for a session.
-    Reads from memory cache first; falls back to DB on cache miss.
+    Database-backed requests read committed turns; offline calls use memory.
     """
-    key = _cache_key(session_id, dataset_id)
+    key = _cache_key(session_id, dataset_id, user_id)
 
-    if key in _cache and _cache[key]:
-        return _cache[key]
+    if db is None:
+        return _cache.get(key, [])
 
     # Cache miss — try DB
     if db is not None:
@@ -120,8 +107,8 @@ def get_context(session_id: str, dataset_id: str = "", db=None) -> List[Dict[str
             from database.models import ConversationContext
             rows = (
                 db.query(ConversationContext)
-                .filter(ConversationContext.session_id == session_id)
-                .order_by(ConversationContext.turn_index.asc())
+                .filter(ConversationContext.session_id == key, ConversationContext.user_id == user_id)
+                .order_by(ConversationContext.id.desc())
                 .limit(MAX_HISTORY)
                 .all()
             )
@@ -131,12 +118,11 @@ def get_context(session_id: str, dataset_id: str = "", db=None) -> List[Dict[str
                         "query":       r.query,
                         "code":        r.code,
                         "explanation": r.explanation,
-                        "dataset_id":  "",
+                        "dataset_id":  dataset_id,
                         "timestamp":   r.created_at.timestamp() if r.created_at else 0,
                     }
-                    for r in rows
+                    for r in reversed(rows)
                 ]
-                _cache[key] = history   # warm the cache
                 return history
         except Exception as exc:
             logger.warning("Failed to load conversation context from DB: %s", exc)
@@ -144,12 +130,12 @@ def get_context(session_id: str, dataset_id: str = "", db=None) -> List[Dict[str
     return []
 
 
-def build_context_string(session_id: str, dataset_id: str = "", db=None) -> Optional[str]:
+def build_context_string(session_id: str, dataset_id: str = "", db=None, user_id: int = 0) -> Optional[str]:
     """
     Build a formatted context string for the LLM prompt.
     Returns None if no history exists.
     """
-    history = get_context(session_id, dataset_id=dataset_id, db=db)
+    history = get_context(session_id, dataset_id=dataset_id, db=db, user_id=user_id)
     if not history:
         return None
 
@@ -165,16 +151,16 @@ def build_context_string(session_id: str, dataset_id: str = "", db=None) -> Opti
     return "\n".join(lines)
 
 
-def clear_context(session_id: str, dataset_id: str = "", db=None) -> None:
+def clear_context(session_id: str, dataset_id: str = "", db=None, user_id: int = 0) -> None:
     """Clear conversation history for a session (memory + DB)."""
-    key = _cache_key(session_id, dataset_id)
+    key = _cache_key(session_id, dataset_id, user_id)
     _cache.pop(key, None)
 
     if db is not None:
         try:
             from database.models import ConversationContext
             db.query(ConversationContext).filter(
-                ConversationContext.session_id == session_id
+                ConversationContext.session_id == key, ConversationContext.user_id == user_id
             ).delete()
             db.commit()
         except Exception as exc:
