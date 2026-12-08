@@ -347,7 +347,7 @@ DATABASE_URL=sqlite:///./database.db
 # DATABASE_URL=postgresql+psycopg2://user:pass@host/dbname?sslmode=require
 
 # Security (generate a strong key for production)
-SECRET_KEY=your-secret-key-here
+# Set SECRET_KEY to the output of python -c "import secrets; print(secrets.token_urlsafe(48))"
 ALGORITHM=HS256
 ACCESS_TOKEN_EXPIRE_MINUTES=60
 
@@ -359,6 +359,14 @@ GEMINI_MODEL=gemini-2.0-flash
 BACKEND_HOST=0.0.0.0
 BACKEND_PORT=8000
 FRONTEND_URL=http://localhost:5173
+
+# Verification mail (use your provider's STARTTLS settings)
+SMTP_HOST=smtp.example.com
+SMTP_PORT=587
+SMTP_USE_TLS=true
+SMTP_USER=
+SMTP_PASSWORD=
+SMTP_FROM_EMAIL=accounts@example.com
 
 # File Upload
 UPLOAD_DIR=../datasets
@@ -440,6 +448,12 @@ docker compose down -v
 | `MAX_FILE_SIZE_MB` | No | `50` | Max upload size |
 | `ALGORITHM` | No | `HS256` | JWT algorithm |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | No | `60` | JWT token TTL |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USE_TLS` | For verification | Empty host, 587, true | SMTP relay and STARTTLS settings |
+| `SMTP_FROM_EMAIL`, `SMTP_USER`, `SMTP_PASSWORD` | For verification | Empty | Authorized sender and relay credentials. The sender defaults to the SMTP username. |
+
+Configure the mail relay before rolling out this version. New accounts and existing accounts on their first sign-in receive an 8-digit code. It expires after 10 minutes or five incorrect attempts. A new code can be requested after one minute. If delivery fails, the account stays locked. Existing users keep their usernames, passwords and server-side data. They must sign in again to verify the address on their account. Users who have lost access to that inbox need administrator assistance.
+
+For local development, point `SMTP_HOST` and `SMTP_PORT` at a local test inbox, set `SMTP_FROM_EMAIL`, and match `SMTP_USE_TLS` to that relay. Use a stable, randomly generated `SECRET_KEY` across backend workers. Dashboard pins now belong to the signed-in account on that browser. Re-pin charts saved by older versions because those entries have no recorded owner.
 
 ---
 
@@ -448,8 +462,9 @@ docker compose down -v
 ### Authentication
 | Method | Endpoint | Description |
 |---|---|---|
-| `POST` | `/api/auth/register` | Create new account |
-| `POST` | `/api/auth/login` | Login and get JWT tokens |
+| `POST` | `/api/auth/register` | Send a mailbox verification code and return a challenge ID |
+| `POST` | `/api/auth/login` | Sign in with an email or username and the Aether password. Unverified accounts receive a challenge. |
+| `POST` | `/api/auth/verify` | Submit `challenge_id` and `code` to complete verification and receive tokens |
 | `POST` | `/api/auth/refresh` | Refresh access token |
 | `GET` | `/api/auth/me` | Get current user info |
 
@@ -625,7 +640,7 @@ npm run build    # Verifies the frontend compiles without errors
 | **Graceful Degradation** | If Gemini API is unavailable/exhausted, the keyword-based stub engine handles 15+ common query patterns |
 | **Read-Only by Default** | All queries execute on in-memory DataFrame copies — original data is never mutated |
 | **Modular Architecture** | Each service is independently testable and replaceable without affecting others |
-| **Zero-Config Local Dev** | SQLite fallback + auto-generated SECRET_KEY means the app works without any configuration |
+| **Local development** | SQLite fallback and a local SMTP test inbox support the complete sign-in flow |
 
 ---
 

@@ -79,12 +79,11 @@ function Navbar() {
     // Non-authenticated: show minimal top bar
     if (!user) {
         return (
-            <nav className="topbar-auth">
-                <Link to="/login" className="navbar-brand">🧠 AI Analysis Platform</Link>
-                <div className="topbar-auth-links">
-                    <Link to="/login" className={`btn ${location.pathname === '/login' ? 'btn-primary' : 'btn-secondary'}`} style={{ padding: '0.4rem 1.2rem', fontSize: '0.85rem' }}>Login</Link>
-                    <Link to="/register" className={`btn ${location.pathname === '/register' ? 'btn-primary' : 'btn-secondary'}`} style={{ padding: '0.4rem 1.2rem', fontSize: '0.85rem' }}>Register</Link>
-                </div>
+            <nav className="account-nav" aria-label="Account">
+                <Link to="/login" className="aether-wordmark">
+                    <span className="aether-mark" aria-hidden="true"><i /><i /><i /></span> Aether
+                </Link>
+                <span>Analysis workspace</span>
             </nav>
         )
     }
@@ -105,9 +104,9 @@ function Navbar() {
             <aside className={`sidebar ${collapsed ? 'collapsed' : ''} ${mobileOpen ? 'mobile-open' : ''}`}>
                 {/* Brand */}
                 <div className="sidebar-brand">
-                    <Link to="/dashboard" style={{ textDecoration: 'none' }}>
-                        <span className="sidebar-brand-icon">🧠</span>
-                        {!collapsed && <span className="sidebar-brand-text">Aether AI</span>}
+                    <Link to="/dashboard" aria-label="Aether dashboard" style={{ textDecoration: 'none' }}>
+                        <span className="aether-mark" aria-hidden="true"><i /><i /><i /></span>
+                        {!collapsed && <span className="sidebar-brand-text">Aether</span>}
                     </Link>
                 </div>
 
@@ -125,6 +124,8 @@ function Navbar() {
                                 <Link
                                     key={item.to}
                                     to={item.to}
+                                    aria-label={item.label}
+                                    aria-current={isActive(item.to) ? 'page' : undefined}
                                     className={`sidebar-item ${isActive(item.to) ? 'active' : ''}`}
                                     title={collapsed ? item.label : undefined}
                                 >
