@@ -17,6 +17,8 @@ state or caching. Every call creates fresh local variables.
 
 import json
 import os
+from pathlib import Path
+from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
@@ -25,7 +27,7 @@ from sqlalchemy.orm import Session
 
 from auth.jwt_handler import get_current_user
 from database.session import get_db
-from database.models import User
+from database.models import User, DatasetFile, DatasetRecord
 from services.data_validator import load_dataframe, create_data_profile
 from services.query_validator import validate_query
 from services.query_executor import execute_query
@@ -339,25 +341,32 @@ def clean_dataset(
 
     # ── Persist cleaned data back to disk ──────────────────
     if req.persist:
+        original = Path(dataset["filepath"])
+        updated = original.with_name(uuid4().hex + (".csv" if original.suffix.lower() == ".csv" else ".xlsx"))
         try:
-            filepath = dataset["filepath"]
-
-            # Write back to the same file format
-            if filepath.endswith(".csv"):
-                cleaned_df.to_csv(filepath, index=False)
-            elif filepath.endswith((".xlsx", ".xls")):
-                cleaned_df.to_excel(filepath, index=False)
+            if updated.suffix == ".csv":
+                cleaned_df.to_csv(updated, index=False)
+            else:
+                cleaned_df.to_excel(updated, index=False)
 
             # Update in-memory schema and profile
             new_schema = extract_schema(cleaned_df)
             new_summary = generate_schema_summary(new_schema)
             new_profile = create_data_profile(cleaned_df)
-
+            record = db.query(DatasetRecord).filter_by(dataset_id=req.dataset_id, is_active=True).one()
+            record.filepath = str(updated)
+            record.schema_summary = new_summary
+            record.row_count, record.column_count = cleaned_df.shape
+            db.merge(DatasetFile(dataset_id=req.dataset_id, contents=updated.read_bytes()))
+            db.commit()
+            datasets[req.dataset_id]["filepath"] = str(updated)
             datasets[req.dataset_id]["schema"] = new_schema
             datasets[req.dataset_id]["schema_summary"] = new_summary
             datasets[req.dataset_id]["profile"] = new_profile
         except Exception:
-            pass  # Non-fatal: cleaning result is still returned
+            db.rollback()
+            updated.unlink(missing_ok=True)
+            raise HTTPException(503, "Could not save the cleaned dataset. Please try again.")
 
     # Build a small preview from the cleaned data
     import json as _json

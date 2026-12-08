@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: aether-analysis-workspace
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: aether-analysis-db
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+      - key: SMTP_PORT
+        value: "2525"
+
+databases:
+  - name: aether-analysis-db
+    plan: free
+    region: singapore
+    ipAllowList: []

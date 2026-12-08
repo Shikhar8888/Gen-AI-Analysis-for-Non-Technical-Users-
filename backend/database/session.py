@@ -11,6 +11,7 @@ The DATABASE_URL in .env controls which is used:
 """
 
 from sqlalchemy import create_engine
+from sqlalchemy.engine import make_url
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker
 
@@ -37,8 +38,12 @@ else:
     }
 
 # ── Engine & Session ──────────────────────────────────────
+_database_url = make_url(settings.DATABASE_URL)
+if _database_url.drivername in {"postgres", "postgresql"}:
+    _database_url = _database_url.set(drivername="postgresql+psycopg2")
+
 engine = create_engine(
-    settings.DATABASE_URL,
+    _database_url,
     connect_args=_connect_args,
     **_engine_kwargs,
 )

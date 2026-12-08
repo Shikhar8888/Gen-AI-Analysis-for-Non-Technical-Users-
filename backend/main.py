@@ -5,8 +5,14 @@ Generative AI Analysis Platform — FastAPI Entry Point
 """
 
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+import os
+from pathlib import Path
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 
 from core.config import settings
 from database.session import engine, Base
@@ -80,7 +86,6 @@ app.include_router(scenario_router,       prefix="/api/scenario",       tags=["S
 
 
 @app.get("/health", tags=["Root"])
-@app.get("/", tags=["Root"])
 def root():
     """
     Health-check endpoint.
@@ -89,6 +94,12 @@ def root():
     from llm.llm_engine import llm_engine
     from database.session import _is_sqlite
 
+    try:
+        with engine.connect() as connection:
+            connection.execute(text("SELECT 1"))
+    except SQLAlchemyError:
+        raise HTTPException(503, "Database unavailable")
+
     return {
         "status":    "ok",
         "message":   "Generative AI Analysis Platform is running",
@@ -96,3 +107,17 @@ def root():
         "llm_model": getattr(llm_engine, "model_name", None),
         "db_mode":   "sqlite" if _is_sqlite else "postgresql",
     }
+
+
+if os.environ.get("FRONTEND_DIST"):
+    site = Path(os.environ["FRONTEND_DIST"])
+    app.mount("/assets", StaticFiles(directory=site / "assets"), name="assets")
+
+    @app.get("/", include_in_schema=False)
+    @app.get("/{page}", include_in_schema=False)
+    def frontend(page: str = ""):
+        if page in {"api", "assets"} or "." in page:
+            raise HTTPException(404)
+        return FileResponse(site / "index.html", headers={"Cache-Control": "no-cache"})
+else:
+    app.add_api_route("/", root, methods=["GET"], tags=["Root"])

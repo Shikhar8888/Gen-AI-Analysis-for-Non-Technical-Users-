@@ -10,7 +10,7 @@ Tables:
 ============================================================
 """
 
-from sqlalchemy import Column, Integer, String, Text, DateTime, Float, ForeignKey, Boolean
+from sqlalchemy import Column, Integer, String, Text, DateTime, Float, ForeignKey, Boolean, LargeBinary
 from sqlalchemy.sql import func
 
 from database.session import Base
@@ -97,6 +97,14 @@ class DatasetRecord(Base):
     schema_summary = Column(Text, nullable=True)
     uploaded_at    = Column(DateTime, server_default=func.now())
     is_active      = Column(Boolean, default=True)   # False = deleted/expired
+
+
+class DatasetFile(Base):
+    """Durable copy of a dataset on hosts with ephemeral filesystems."""
+    __tablename__ = "dataset_files"
+
+    dataset_id = Column(String(64), ForeignKey("dataset_records.dataset_id"), primary_key=True)
+    contents = Column(LargeBinary, nullable=False)
 
 
 class SavedQuery(Base):

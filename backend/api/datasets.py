@@ -11,7 +11,8 @@ Endpoints:
 
 import os
 import json
-import threading
+from pathlib import Path
+from uuid import uuid4
 
 from fastapi import APIRouter, UploadFile, File, Depends, HTTPException
 from pydantic import BaseModel
@@ -20,9 +21,9 @@ from sqlalchemy.orm import Session
 
 from auth.jwt_handler import get_current_user
 from database.session import get_db
-from database.models import User, DatasetRecord
+from database.models import User, DatasetRecord, DatasetFile
 from core.config import settings
-from utils.helpers import ensure_directory, generate_filename
+from utils.helpers import ensure_directory
 from services.data_validator import (
     validate_file_format, load_dataframe, create_data_profile,
 )
@@ -33,8 +34,6 @@ router = APIRouter()
 
 # ── In-memory dataset storage ─────────────────────────────
 _datasets: dict = {}
-_dataset_counter = 0
-_counter_lock = threading.Lock()  # Gap 8: prevents race condition
 
 
 # ── Dataset ownership verification ────────────────────────
@@ -61,7 +60,6 @@ def restore_datasets_from_db():
     from Neon DB back into the in-memory store so that previously
     uploaded datasets survive server restarts without re-uploading.
     """
-    global _dataset_counter
     from database.session import SessionLocal
     import logging
     log = logging.getLogger(__name__)
@@ -70,10 +68,15 @@ def restore_datasets_from_db():
         records = db.query(DatasetRecord).filter(DatasetRecord.is_active == True).all()
         restored = 0
         for r in records:
-            if not os.path.exists(r.filepath):
-                log.warning("Dataset file missing, skipping: %s", r.filepath)
-                continue
             try:
+                if not os.path.exists(r.filepath):
+                    stored = db.get(DatasetFile, r.dataset_id)
+                    if stored is None:
+                        log.warning("No stored file for dataset %s", r.dataset_id)
+                        continue
+                    path = Path(r.filepath)
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_bytes(stored.contents)
                 df = load_dataframe(r.filepath)
                 schema = extract_schema(df)
                 schema_summary = r.schema_summary or generate_schema_summary(schema)
@@ -82,16 +85,9 @@ def restore_datasets_from_db():
                     "filename":       r.filename,
                     "schema":         schema,
                     "schema_summary": schema_summary,
-                    "profile":        {},
+                    "profile":        create_data_profile(df),
                     "user_id":        r.user_id,
                 }
-                # Keep counter in sync
-                try:
-                    num = int(r.dataset_id)
-                    if num > _dataset_counter:
-                        _dataset_counter = num
-                except ValueError:
-                    pass
                 restored += 1
             except Exception as exc:
                 log.warning("Could not restore dataset %s: %s", r.dataset_id, exc)
@@ -99,10 +95,6 @@ def restore_datasets_from_db():
         log.info("Restored %d/%d datasets from DB into memory", restored, len(records))
     except Exception as exc:
         log.warning("Dataset restore failed (non-fatal): %s", exc)
-
-
-# ── Lazy restore flag ─────────────────────────────────────
-_restored = False
 
 
 @router.post("/upload")
@@ -115,7 +107,6 @@ async def upload_dataset(
     Upload a CSV or Excel file.
     Validates format, creates data profile, extracts schema.
     """
-    global _dataset_counter
 
     # ── Validate file format ──────────────────────────────
     if not validate_file_format(file.filename):
@@ -126,10 +117,11 @@ async def upload_dataset(
 
     # ── Save file to datasets/ directory ──────────────────
     upload_dir = ensure_directory(settings.UPLOAD_DIR)
-    safe_name = generate_filename(file.filename, prefix=f"user{current_user.id}_")
+    dataset_id = uuid4().hex
+    safe_name = dataset_id + Path(file.filename).suffix.lower()
     filepath = os.path.join(upload_dir, safe_name)
 
-    contents = await file.read()
+    contents = await file.read(settings.MAX_FILE_SIZE_MB * 1024 * 1024 + 1)
     # Check file size
     if len(contents) > settings.MAX_FILE_SIZE_MB * 1024 * 1024:
         raise HTTPException(status_code=400, detail=f"File exceeds {settings.MAX_FILE_SIZE_MB}MB limit")
@@ -149,12 +141,7 @@ async def upload_dataset(
     schema = extract_schema(df)
     schema_summary = generate_schema_summary(schema)
 
-    # ── Thread-safe counter increment ─────────────────────
-    with _counter_lock:
-        _dataset_counter += 1
-        dataset_id = str(_dataset_counter)
-
-    _datasets[dataset_id] = {
+    dataset = {
         "filepath":       filepath,
         "filename":       file.filename,
         "schema":         schema,
@@ -175,9 +162,14 @@ async def upload_dataset(
             schema_summary = schema_summary,
         )
         db.add(record)
+        db.flush()
+        db.add(DatasetFile(dataset_id=dataset_id, contents=contents))
         db.commit()
     except Exception:
-        pass  # Non-fatal: in-memory store still works
+        db.rollback()
+        Path(filepath).unlink(missing_ok=True)
+        raise HTTPException(503, "Could not save the dataset. Please try again.")
+    _datasets[dataset_id] = dataset
 
     return {
         "dataset_id":   dataset_id,
@@ -213,13 +205,8 @@ def get_profile(
 def get_dataset_store():
     """
     Expose dataset store for use by other modules.
-    Performs a one-time lazy restore from Neon DB on first call
-    so datasets survive server restarts without re-uploading.
+    The application lifespan restores this store before serving requests.
     """
-    global _restored
-    if not _restored:
-        _restored = True
-        restore_datasets_from_db()
     return _datasets
 
 
@@ -282,6 +269,7 @@ def delete_dataset(
 
     # Soft-delete in DB
     record.is_active = False
+    db.query(DatasetFile).filter_by(dataset_id=dataset_id).delete()
     db.commit()
 
     # Remove from in-memory store
