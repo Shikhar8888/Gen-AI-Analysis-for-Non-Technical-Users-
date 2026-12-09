@@ -12,7 +12,7 @@ import {
 } from 'recharts'
 
 const COLORS = ['#7C3AED','#A855F7','#3498db','#2ecc71','#f1c40f','#e74c3c','#1abc9c','#e67e22']
-const tipStyle = { background: '#1a1a2e', border: '1px solid #2a2a40', borderRadius: 8, color: '#e0e0e0' }
+const tipStyle = { background: 'var(--color-bg-card)', border: '1px solid var(--color-border)', borderRadius: 8, color: 'var(--color-text-primary)' }
 
 const QUICK_ACTIONS = [
     { label: 'Remove Duplicates',       icon: '🔁', instruction: 'remove duplicate rows' },
@@ -206,9 +206,9 @@ function DataCleaning() {
                                     {profile.missing_values?.some(m => m.missing_count > 0) ? (
                                         <ResponsiveContainer width="100%" height={280}>
                                             <BarChart data={profile.missing_values.filter(m => m.missing_count > 0)}>
-                                                <CartesianGrid strokeDasharray="3 3" stroke="#2a2a40" />
-                                                <XAxis dataKey="column" tick={{ fill: '#a0a0b0', fontSize: 11 }} angle={-25} textAnchor="end" height={70} />
-                                                <YAxis tick={{ fill: '#a0a0b0', fontSize: 12 }} />
+                                                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
+                                                <XAxis dataKey="column" tick={{ fill: 'var(--color-text-muted)', fontSize: 11 }} angle={-25} textAnchor="end" height={70} />
+                                                <YAxis tick={{ fill: 'var(--color-text-muted)', fontSize: 12 }} />
                                                 <Tooltip contentStyle={tipStyle} />
                                                 <Bar dataKey="missing_count" fill="#e74c3c" radius={[4,4,0,0]} name="Missing" />
                                             </BarChart>
@@ -254,7 +254,7 @@ function DataCleaning() {
                                                             <span style={{
                                                                 padding: '2px 8px', borderRadius: 12, fontSize: '0.75rem',
                                                                 background: col.semantic_type === 'numeric' ? 'rgba(108,99,255,0.2)' : col.semantic_type === 'datetime' ? 'rgba(52,152,219,0.2)' : 'rgba(46,204,113,0.2)',
-                                                                color: col.semantic_type === 'numeric' ? '#6c63ff' : col.semantic_type === 'datetime' ? '#3498db' : '#2ecc71',
+                                                                color: col.semantic_type === 'numeric' ? '#1878d3' : col.semantic_type === 'datetime' ? '#3498db' : '#2ecc71',
                                                             }}>{col.semantic_type}</span>
                                                         </td>
                                                         <td>{m?.missing_count || 0}</td>
@@ -388,7 +388,7 @@ function DataCleaning() {
                                     <div style={{ fontSize: '3rem', marginBottom: '1rem', opacity: 0.5 }}>📜</div>
                                     <h3 style={{ color: 'var(--color-text-secondary)', marginBottom: '0.5rem', fontSize: '1rem' }}>No Steps Applied Yet</h3>
                                     <p style={{ color: 'var(--color-text-muted)', fontSize: '0.85rem' }}>
-                                        Go to the <button onClick={() => setActiveTab('clean')} style={{ color: '#D2BBFF', background: 'none', border: 'none', cursor: 'pointer', fontWeight: 600, textDecoration: 'underline' }}>Clean Data</button> tab and apply some operations.
+                                        Go to the <button onClick={() => setActiveTab('clean')} style={{ color: 'var(--color-accent)', background: 'none', border: 'none', cursor: 'pointer', fontWeight: 600, textDecoration: 'underline' }}>Clean Data</button> tab and apply some operations.
                                     </p>
                                 </div>
                             ) : (
@@ -437,9 +437,9 @@ function DataCleaning() {
                 <div className="card" style={{ textAlign: 'center', padding: '4rem 2rem', animation: 'fadeIn 0.5s ease',
                     background: 'linear-gradient(135deg, rgba(124,58,237,0.04), rgba(219,39,119,0.02))' }}>
                     <div style={{ fontSize: '3.5rem', marginBottom: '1rem', filter: 'drop-shadow(0 0 20px rgba(124,58,237,0.3))' }}>🧹</div>
-                    <h3 style={{ color: '#E4E1E9', marginBottom: '0.75rem', fontWeight: 700, fontSize: '1.1rem' }}>Select a Dataset to Start Cleaning</h3>
-                    <p style={{ color: '#958DA1', maxWidth: 400, margin: '0 auto', lineHeight: 1.6 }}>
-                        Choose a dataset from the dropdown above, or <Link to="/upload" style={{ color: '#D2BBFF', fontWeight: 600 }}>upload a new one</Link> first.
+                    <h3 style={{ color: 'var(--color-text-primary)', marginBottom: '0.75rem', fontWeight: 700, fontSize: '1.1rem' }}>Select a Dataset to Start Cleaning</h3>
+                    <p style={{ color: 'var(--color-text-muted)', maxWidth: 400, margin: '0 auto', lineHeight: 1.6 }}>
+                        Choose a dataset from the dropdown above, or <Link to="/upload" style={{ color: 'var(--color-accent)', fontWeight: 600 }}>upload a new one</Link> first.
                     </p>
                 </div>
             )}

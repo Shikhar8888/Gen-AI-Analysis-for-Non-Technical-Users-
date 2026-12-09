@@ -116,7 +116,7 @@ function Dashboard() {
         const element = dashboardRef.current
         if (!element) return
 
-        const canvas = await html2canvas(element, { backgroundColor: '#0E0E13', scale: 2 })
+        const canvas = await html2canvas(element, { backgroundColor: getComputedStyle(document.body).backgroundColor, scale: 2 })
         const imgData = canvas.toDataURL('image/png')
         const pdf = new jsPDF('l', 'mm', 'a4')
         const pdfWidth = pdf.internal.pageSize.getWidth()
@@ -137,7 +137,7 @@ function Dashboard() {
         const html2canvas = (await import('html2canvas')).default
         const element = document.getElementById(`panel-${panelId}`)
         if (!element) return
-        const canvas = await html2canvas(element, { backgroundColor: '#0E0E13', scale: 2 })
+        const canvas = await html2canvas(element, { backgroundColor: getComputedStyle(document.body).backgroundColor, scale: 2 })
         const link = document.createElement('a')
         link.download = `chart-${panelId}.png`
         link.href = canvas.toDataURL('image/png')

@@ -15,8 +15,8 @@ import {
     XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend,
 } from 'recharts'
 
-const COLORS = ['#6c63ff', '#a855f7', '#3498db', '#2ecc71', '#f1c40f', '#e74c3c', '#1abc9c', '#e67e22']
-const tooltipStyle = { background: '#1a1a2e', border: '1px solid #2a2a40', borderRadius: 8, color: '#e0e0e0' }
+const COLORS = ['#1878d3', '#a855f7', '#3498db', '#2ecc71', '#f1c40f', '#e74c3c', '#1abc9c', '#e67e22']
+const tooltipStyle = { background: 'var(--color-bg-card)', border: '1px solid var(--color-border)', borderRadius: 8, color: 'var(--color-text-primary)' }
 
 function DataProfile() {
     const [params] = useSearchParams()
@@ -95,9 +95,9 @@ function DataProfile() {
                             {profile.missing_values.some(m => m.missing_count > 0) ? (
                                 <ResponsiveContainer width="100%" height={300}>
                                     <BarChart data={profile.missing_values.filter(m => m.missing_count > 0)}>
-                                        <CartesianGrid strokeDasharray="3 3" stroke="#2a2a40" />
-                                        <XAxis dataKey="column" tick={{ fill: '#a0a0b0', fontSize: 11 }} angle={-30} textAnchor="end" height={80} />
-                                        <YAxis tick={{ fill: '#a0a0b0', fontSize: 12 }} />
+                                        <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
+                                        <XAxis dataKey="column" tick={{ fill: 'var(--color-text-muted)', fontSize: 11 }} angle={-30} textAnchor="end" height={80} />
+                                        <YAxis tick={{ fill: 'var(--color-text-muted)', fontSize: 12 }} />
                                         <Tooltip contentStyle={tooltipStyle} />
                                         <Bar dataKey="missing_count" fill="#e74c3c" radius={[4, 4, 0, 0]} name="Missing Count" />
                                     </BarChart>
@@ -167,7 +167,7 @@ function DataProfile() {
                                                         background: col.semantic_type === 'numeric' ? 'rgba(108,99,255,0.2)' :
                                                             col.semantic_type === 'categorical' ? 'rgba(46,204,113,0.2)' :
                                                             col.semantic_type === 'datetime' ? 'rgba(52,152,219,0.2)' : 'rgba(241,196,15,0.2)',
-                                                        color: col.semantic_type === 'numeric' ? '#6c63ff' :
+                                                        color: col.semantic_type === 'numeric' ? '#1878d3' :
                                                             col.semantic_type === 'categorical' ? '#2ecc71' :
                                                             col.semantic_type === 'datetime' ? '#3498db' : '#f1c40f',
                                                     }}>

@@ -160,8 +160,8 @@ function ChatSidebar() {
                                     fontSize: '0.75rem',
                                     borderRadius: '6px',
                                     border: '1px solid var(--color-border, rgba(255,255,255,0.12))',
-                                    background: 'var(--color-surface, #1a1a2e)',
-                                    color: 'var(--color-text, #e0e0e0)',
+                                    background: 'var(--color-bg-card)',
+                                    color: 'var(--color-text-primary)',
                                     cursor: 'pointer',
                                 }}
                             >
@@ -193,7 +193,7 @@ function ChatSidebar() {
                                         borderRadius: '12px',
                                         border: '1px solid var(--color-border, rgba(255,255,255,0.12))',
                                         background: 'rgba(99, 102, 241, 0.1)',
-                                        color: 'var(--color-primary, #818cf8)',
+                                        color: 'var(--color-accent)',
                                         cursor: 'pointer',
                                         transition: 'all 0.2s',
                                     }}

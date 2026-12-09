@@ -16,8 +16,8 @@ import {
     ReferenceDot,
 } from 'recharts'
 
-const COLORS = ['#6c63ff', '#a855f7', '#3498db', '#2ecc71', '#f1c40f', '#e74c3c', '#1abc9c', '#e67e22']
-const tooltipStyle = { background: '#1a1a2e', border: '1px solid #2a2a40', borderRadius: 8, color: '#e0e0e0' }
+const COLORS = ['#1878d3', '#a855f7', '#3498db', '#2ecc71', '#f1c40f', '#e74c3c', '#1abc9c', '#e67e22']
+const tooltipStyle = { background: 'var(--color-bg-card)', border: '1px solid var(--color-border)', borderRadius: 8, color: 'var(--color-text-primary)' }
 
 // ── Histogram: bucket values into bins ─────────────────────
 function buildHistogramBins(data, column, binCount = 15) {
@@ -112,12 +112,12 @@ function ChartRenderer({ data, visualization, anomalies }) {
                 <ChartTitle icon="📊" label="Bar Chart" reason={reason} />
                 <ResponsiveContainer width="100%" height={400}>
                     <BarChart data={chartData}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#2a2a40" />
-                        <XAxis dataKey={x_axis} tick={{ fill: '#a0a0b0', fontSize: 12 }} />
-                        <YAxis tick={{ fill: '#a0a0b0', fontSize: 12 }} />
+                        <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
+                        <XAxis dataKey={x_axis} tick={{ fill: 'var(--color-text-muted)', fontSize: 12 }} />
+                        <YAxis tick={{ fill: 'var(--color-text-muted)', fontSize: 12 }} />
                         <Tooltip contentStyle={tooltipStyle} />
                         <Legend />
-                        <Bar dataKey={y_axis} fill="#6c63ff" radius={[4, 4, 0, 0]} />
+                        <Bar dataKey={y_axis} fill="#1878d3" radius={[4, 4, 0, 0]} />
                         {anomalyDots.map((d) => <ReferenceDot key={d.key} x={d.x} y={d.y} r={8} fill="#e74c3c" stroke="#fff" strokeWidth={2} />)}
                     </BarChart>
                 </ResponsiveContainer>
@@ -132,12 +132,12 @@ function ChartRenderer({ data, visualization, anomalies }) {
                 <ChartTitle icon="📈" label="Line Chart" reason={reason} />
                 <ResponsiveContainer width="100%" height={400}>
                     <LineChart data={chartData}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#2a2a40" />
-                        <XAxis dataKey={x_axis} tick={{ fill: '#a0a0b0', fontSize: 12 }} />
-                        <YAxis tick={{ fill: '#a0a0b0', fontSize: 12 }} />
+                        <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
+                        <XAxis dataKey={x_axis} tick={{ fill: 'var(--color-text-muted)', fontSize: 12 }} />
+                        <YAxis tick={{ fill: 'var(--color-text-muted)', fontSize: 12 }} />
                         <Tooltip contentStyle={tooltipStyle} />
                         <Legend />
-                        <Line type="monotone" dataKey={y_axis} stroke="#6c63ff" strokeWidth={2} dot={{ fill: '#6c63ff' }} />
+                        <Line type="monotone" dataKey={y_axis} stroke="#1878d3" strokeWidth={2} dot={{ fill: '#1878d3' }} />
                         {anomalyDots.map((d) => <ReferenceDot key={d.key} x={d.x} y={d.y} r={8} fill="#e74c3c" stroke="#fff" strokeWidth={2} />)}
                     </LineChart>
                 </ResponsiveContainer>
@@ -178,14 +178,14 @@ function ChartRenderer({ data, visualization, anomalies }) {
                 <ChartTitle icon="🔵" label="Scatter Plot" reason={reason} />
                 <ResponsiveContainer width="100%" height={400}>
                     <ScatterChart margin={{ bottom: 20, left: 10 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#2a2a40" />
-                        <XAxis dataKey="x" name={x_axis} tick={{ fill: '#a0a0b0', fontSize: 12 }}
-                            label={{ value: x_axis, position: 'insideBottom', offset: -10, fill: '#a0a0b0', fontSize: 12 }} />
-                        <YAxis dataKey="y" name={y_axis} tick={{ fill: '#a0a0b0', fontSize: 12 }}
-                            label={{ value: y_axis, angle: -90, position: 'insideLeft', fill: '#a0a0b0', fontSize: 12 }} />
+                        <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
+                        <XAxis dataKey="x" name={x_axis} tick={{ fill: 'var(--color-text-muted)', fontSize: 12 }}
+                            label={{ value: x_axis, position: 'insideBottom', offset: -10, fill: 'var(--color-text-muted)', fontSize: 12 }} />
+                        <YAxis dataKey="y" name={y_axis} tick={{ fill: 'var(--color-text-muted)', fontSize: 12 }}
+                            label={{ value: y_axis, angle: -90, position: 'insideLeft', fill: 'var(--color-text-muted)', fontSize: 12 }} />
                         <ZAxis range={[40, 40]} />
                         <Tooltip contentStyle={tooltipStyle} cursor={{ strokeDasharray: '3 3' }} />
-                        <Scatter data={scatterData} fill="#6c63ff" fillOpacity={0.75} />
+                        <Scatter data={scatterData} fill="#1878d3" fillOpacity={0.75} />
                     </ScatterChart>
                 </ResponsiveContainer>
             </div>
@@ -200,10 +200,10 @@ function ChartRenderer({ data, visualization, anomalies }) {
                 <ChartTitle icon="📉" label={`Histogram — ${x_axis}`} reason={reason} />
                 <ResponsiveContainer width="100%" height={400}>
                     <BarChart data={bins} barCategoryGap="2%">
-                        <CartesianGrid strokeDasharray="3 3" stroke="#2a2a40" />
-                        <XAxis dataKey="range" tick={{ fill: '#a0a0b0', fontSize: 10 }} interval={2} />
-                        <YAxis tick={{ fill: '#a0a0b0', fontSize: 12 }}
-                            label={{ value: 'Count', angle: -90, position: 'insideLeft', fill: '#a0a0b0' }} />
+                        <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
+                        <XAxis dataKey="range" tick={{ fill: 'var(--color-text-muted)', fontSize: 10 }} interval={2} />
+                        <YAxis tick={{ fill: 'var(--color-text-muted)', fontSize: 12 }}
+                            label={{ value: 'Count', angle: -90, position: 'insideLeft', fill: 'var(--color-text-muted)' }} />
                         <Tooltip contentStyle={tooltipStyle} formatter={(v) => [v, 'Count']} />
                         <Bar dataKey="count" fill="#a855f7" radius={[2, 2, 0, 0]} />
                     </BarChart>

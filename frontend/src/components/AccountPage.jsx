@@ -22,11 +22,17 @@ function WorkspacePreview() {
                 <div className="sales-trend" role="img" aria-label="Monthly sales in thousands: January 24, February 28, March 26, April 34, May 38, June 42.">
                     <ResponsiveContainer width="100%" height="100%">
                         <AreaChart data={sales.map(([month, value]) => ({ month, value }))} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
-                            <CartesianGrid stroke="#424f3e" vertical={false} strokeDasharray="3 5" />
-                            <XAxis dataKey="month" tickLine={false} axisLine={false} tick={{ fill: '#d3dbcc', fontSize: 11 }} />
-                            <YAxis width={44} ticks={[0, 15, 30, 45]} domain={[0, 45]} tickFormatter={v => '$' + v + 'k'} tickLine={false} axisLine={false} tick={{ fill: '#b4c2af', fontSize: 10 }} />
-                            <Tooltip formatter={v => ['$' + (v * 1000).toLocaleString(), 'Sales']} contentStyle={{ color: '#16251d' }} />
-                            <Area dataKey="value" type="linear" stroke="#d1f081" strokeWidth={3} fill="#9aba69" fillOpacity={0.18} isAnimationActive={false} />
+                            <defs>
+                                <linearGradient id="sales-fill" x1="0" y1="0" x2="0" y2="1">
+                                    <stop offset="0%" stopColor="#1683ff" stopOpacity={0.34} />
+                                    <stop offset="100%" stopColor="#1683ff" stopOpacity={0.02} />
+                                </linearGradient>
+                            </defs>
+                            <CartesianGrid stroke="#d6e1ee" vertical={false} strokeDasharray="3 5" />
+                            <XAxis dataKey="month" tickLine={false} axisLine={false} tick={{ fill: '#586577', fontSize: 11 }} />
+                            <YAxis width={44} ticks={[0, 15, 30, 45]} domain={[0, 45]} tickFormatter={v => '$' + v + 'k'} tickLine={false} axisLine={false} tick={{ fill: '#586577', fontSize: 10 }} />
+                            <Tooltip formatter={v => ['$' + (v * 1000).toLocaleString(), 'Sales']} contentStyle={{ color: '#1d1d1f' }} />
+                            <Area dataKey="value" type="linear" stroke="#0066cc" strokeWidth={3} fill="url(#sales-fill)" fillOpacity={1} dot={{ r: 3.5, fill: "white", strokeWidth: 2 }} isAnimationActive={false} />
                         </AreaChart>
                     </ResponsiveContainer>
                 </div>
