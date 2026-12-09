@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Link, Navigate } from 'react-router-dom'
+import { Link, Navigate, useLocation } from 'react-router-dom'
 import { loginUser, registerUser } from '../api/auth'
 import { useAuth } from '../hooks/useAuth'
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
@@ -51,6 +51,8 @@ function errorMessage(error) {
 
 export default function AccountPage({ registering = false }) {
     const { user, loading, openSession } = useAuth()
+    const { state } = useLocation()
+    const returnTo = state?.returnTo || '/dashboard'
     const [username, setUsername] = useState('')
     const [email, setEmail] = useState('')
     const [password, setPassword] = useState('')
@@ -58,7 +60,7 @@ export default function AccountPage({ registering = false }) {
     const [error, setError] = useState('')
     const [busy, setBusy] = useState(false)
 
-    if (user) return <Navigate to="/dashboard" replace />
+    if (user) return <Navigate to={returnTo} replace />
 
     async function submit(event) {
         event.preventDefault()
@@ -116,7 +118,7 @@ export default function AccountPage({ registering = false }) {
                     </form>
                     <p className="account-switch">
                         {registering ? 'Already have an account?' : 'New to Aether?'}{' '}
-                        <Link to={registering ? '/login' : '/register'}>{registering ? 'Sign in' : 'Create an account'}</Link>
+                        <Link state={state} to={registering ? '/login' : '/register'}>{registering ? 'Sign in' : 'Create an account'}</Link>
                     </p>
                 </div>
             </section>

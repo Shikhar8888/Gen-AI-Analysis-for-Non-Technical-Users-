@@ -16,7 +16,8 @@
 
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { Link } from 'react-router-dom'
-import { ResponsiveGridLayout } from 'react-grid-layout'
+import { Responsive, WidthProvider } from 'react-grid-layout/legacy'
+import WorkspaceGallery from '../components/WorkspaceGallery'
 import 'react-grid-layout/css/styles.css'
 import 'react-resizable/css/styles.css'
 import { useAuth } from '../hooks/useAuth'
@@ -25,6 +26,8 @@ import { exportExcel, getMyDatasets } from '../api/datasets'
 import ChartRenderer from '../components/ChartRenderer'
 import InsightDisplay from '../components/InsightDisplay'
 import ConfirmModal from '../components/ConfirmModal'
+
+const ResponsiveGridLayout = WidthProvider(Responsive)
 
 // Filter options for chart types
 const FILTER_OPTIONS = [
@@ -128,7 +131,7 @@ function Dashboard() {
     // ── Export: Excel ────────────────────────────────────
     const handleExportExcel = useCallback(async (panel) => {
         if (!panel?.data) return
-        const columns = panel.visualization ? [panel.visualization.x_axis, panel.visualization.y_axis].filter(Boolean) : Object.keys(panel.data[0] || {})
+        const columns = Object.keys(panel.data[0] || {})
         await exportExcel(panel.data, columns, `${panel.query?.slice(0, 30) || 'data'}.xlsx`)
     }, [])
 
@@ -152,6 +155,7 @@ function Dashboard() {
                 <Link className="workspace-upload" to="/upload">Upload a dataset <span aria-hidden="true">↑</span></Link>
             </header>
 
+            <WorkspaceGallery />
             <RecentDatasets />
 
             {/* ── KPI Cards ───────────────────────────────────── */}
@@ -226,6 +230,7 @@ function Dashboard() {
                         <button
                             className="btn btn-secondary"
                             onClick={handleExportPDF}
+                            disabled={filteredPanels.length === 0}
                             style={{ padding: '0.3rem 0.75rem', fontSize: '0.75rem', borderRadius: '6px' }}
                         >
                             📥 Export PDF
@@ -269,6 +274,7 @@ function Dashboard() {
                         onResizeStart={() => setIsDragging(true)}
                         onResizeStop={() => setIsDragging(false)}
                         draggableHandle=".panel-drag-handle"
+                        draggableCancel="button, a, input"
                         isResizable={true}
                         isDraggable={true}
                         useCSSTransforms={true}

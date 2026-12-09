@@ -64,7 +64,7 @@ function NotificationBell() {
             <button
                 className="notification-bell-btn"
                 onClick={() => setIsOpen(v => !v)}
-                title="Notifications"
+                title="Notifications" aria-label="Notifications" aria-expanded={isOpen}
             >
                 🔔
                 {unreadCount > 0 && (
@@ -104,7 +104,7 @@ function NotificationBell() {
                             </div>
                         ) : (
                             notifications.slice(0, 10).map(n => (
-                                <div
+                                <button type="button"
                                     key={n.id}
                                     className={`notification-item ${n.is_read ? '' : 'unread'}`}
                                     onClick={() => !n.is_read && handleMarkRead(n.id)}
@@ -113,7 +113,7 @@ function NotificationBell() {
                                     <div className="notification-time">
                                         {n.created_at ? new Date(n.created_at).toLocaleString() : ''}
                                     </div>
-                                </div>
+                                </button>
                             ))
                         )}
                     </div>

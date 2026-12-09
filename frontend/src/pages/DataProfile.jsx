@@ -7,9 +7,9 @@
  * ============================================================
  */
 
-import React, { useState, useCallback } from 'react'
-import { useSearchParams } from 'react-router-dom'
-import { getFullProfile } from '../api/datasets'
+import React, { useState, useEffect } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { getFullProfile, getMyDatasets } from '../api/datasets'
 import {
     BarChart, Bar, PieChart, Pie, Cell,
     XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend,
@@ -19,48 +19,57 @@ const COLORS = ['#1878d3', '#a855f7', '#3498db', '#2ecc71', '#f1c40f', '#e74c3c'
 const tooltipStyle = { background: 'var(--color-bg-card)', border: '1px solid var(--color-border)', borderRadius: 8, color: 'var(--color-text-primary)' }
 
 function DataProfile() {
-    const [params] = useSearchParams()
-    const [datasetId, setDatasetId] = useState(() => params.get('dataset') || '')
+    const [params, setParams] = useSearchParams()
+    const datasetId = params.get('dataset') || ''
+    const [datasets, setDatasets] = useState([])
+    const [listError, setListError] = useState(false)
     const [loading, setLoading] = useState(false)
     const [profile, setProfile] = useState(null)
     const [error, setError] = useState('')
+    const [attempt, setAttempt] = useState(0)
 
-    const handleFetch = useCallback(async () => {
-        if (!datasetId.trim()) return
-        setLoading(true)
-        setError('')
+    useEffect(() => {
+        let active = true
+        setListError(false)
+        getMyDatasets().then(data => { if (active) setDatasets(data) })
+            .catch(() => { if (active) setListError(true) })
+        return () => { active = false }
+    }, [attempt])
+
+    useEffect(() => {
+        let active = true
         setProfile(null)
-        try {
-            const data = await getFullProfile(datasetId)
-            setProfile(data)
-        } catch (err) {
-            setError(err.response?.data?.detail || 'Failed to load profile')
-        } finally {
-            setLoading(false)
+        setError('')
+        setLoading(Boolean(datasetId))
+        if (datasetId) {
+            getFullProfile(datasetId).then(data => { if (active) setProfile(data) })
+                .catch(err => { if (active) setError(err.response?.data?.detail || 'Could not load the data profile.') })
+                .finally(() => { if (active) setLoading(false) })
         }
-    }, [datasetId])
+        return () => { active = false }
+    }, [datasetId, attempt])
 
     return (
         <div>
             <h1 className="page-title">Data Profile</h1>
             <p className="page-subtitle">Explore your dataset's structure, quality, and statistics</p>
 
-            {/* Dataset ID Input */}
-            <div style={{ display: 'flex', gap: '1rem', marginBottom: 'var(--space-lg)' }}>
-                <input
-                    className="input-field"
-                    type="text"
-                    value={datasetId}
-                    onChange={(e) => setDatasetId(e.target.value)}
-                    placeholder="Enter dataset ID (e.g., 1)"
-                    style={{ flex: 1, maxWidth: '300px' }}
-                />
-                <button className="btn btn-primary" onClick={handleFetch} disabled={loading || !datasetId.trim()}>
-                    {loading ? '⏳ Loading...' : '📊 Load Profile'}
-                </button>
+            <div className="dataset-profile-controls">
+                <label htmlFor="profile-dataset">Dataset</label>
+                <select className="input-field" id="profile-dataset" value={datasetId}
+                    onChange={event => setParams(event.target.value ? { dataset: event.target.value } : {})}>
+                    <option value="">Choose a dataset</option>
+                    {datasetId && !datasets.some(item => String(item.dataset_id) === datasetId) &&
+                        <option value={datasetId}>Selected dataset</option>}
+                    {datasets.map(item => <option key={item.dataset_id} value={item.dataset_id}>{item.filename}</option>)}
+                </select>
+                <Link to="/upload">Upload a dataset</Link>
             </div>
-
-            {error && <div className="alert alert-error">{error}</div>}
+            {loading && <p role="status">Loading data profile…</p>}
+            {(error || listError) && <p className="alert alert-error" role="alert">
+                {error || 'Could not load your dataset list.'}{' '}
+                <button className="btn btn-secondary" onClick={() => setAttempt(value => value + 1)}>Retry</button>
+            </p>}
 
             {profile && (
                 <div style={{ marginTop: 'var(--space-lg)' }}>

@@ -13,6 +13,8 @@ import { DashboardProvider } from './context/DashboardContext'
 import ProtectedRoute from './components/ProtectedRoute'
 import Navbar from './components/Navbar'
 import ErrorBoundary from './components/ErrorBoundary'
+import AccountProfile from './pages/AccountProfile'
+import StoreHome from './pages/StoreHome'
 import Login from './pages/Login'
 import Register from './pages/Register'
 import Dashboard from './pages/Dashboard'
@@ -43,6 +45,8 @@ function App() {
                             <div className="page-animate">
                             <Routes>
                                 {/* Public routes */}
+                                <Route path="/" element={<StoreHome />} />
+                                <Route path="/account" element={<ProtectedRoute><AccountProfile /></ProtectedRoute>} />
                                 <Route path="/login" element={<Login />} />
                                 <Route path="/register" element={<Register />} />
 
