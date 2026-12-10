@@ -6,29 +6,30 @@
  * ============================================================
  */
 
-import React from 'react'
+import React, { lazy, Suspense } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
 import { DashboardProvider } from './context/DashboardContext'
 import ProtectedRoute from './components/ProtectedRoute'
 import Navbar from './components/Navbar'
 import ErrorBoundary from './components/ErrorBoundary'
-import AccountProfile from './pages/AccountProfile'
 import StoreHome from './pages/StoreHome'
 import Login from './pages/Login'
 import Register from './pages/Register'
-import Dashboard from './pages/Dashboard'
-import Upload from './pages/Upload'
-import DataCleaning from './pages/DataCleaning'
-import Query from './pages/Query'
-import History from './pages/History'
-import DataProfile from './pages/DataProfile'
-import MultiQuery from './pages/MultiQuery'
-import Forecast from './pages/Forecast'
-import Compare from './pages/Compare'
-import Alerts from './pages/Alerts'
-import WhatIf from './pages/WhatIf'
 import ChatSidebar from './components/ChatSidebar'
+
+const AccountProfile = lazy(() => import('./pages/AccountProfile'))
+const Dashboard = lazy(() => import('./pages/Dashboard'))
+const Upload = lazy(() => import('./pages/Upload'))
+const DataCleaning = lazy(() => import('./pages/DataCleaning'))
+const Query = lazy(() => import('./pages/Query'))
+const History = lazy(() => import('./pages/History'))
+const DataProfile = lazy(() => import('./pages/DataProfile'))
+const MultiQuery = lazy(() => import('./pages/MultiQuery'))
+const Forecast = lazy(() => import('./pages/Forecast'))
+const Compare = lazy(() => import('./pages/Compare'))
+const Alerts = lazy(() => import('./pages/Alerts'))
+const WhatIf = lazy(() => import('./pages/WhatIf'))
 
 function App() {
     return (
@@ -43,6 +44,7 @@ function App() {
                         <main className="main-content">
                           <ErrorBoundary>
                             <div className="page-animate">
+                            <Suspense fallback={<p role="status">Loading workspace…</p>}>
                             <Routes>
                                 {/* Public routes */}
                                 <Route path="/" element={<StoreHome />} />
@@ -88,6 +90,7 @@ function App() {
                                 {/* Default redirect */}
                                 <Route path="*" element={<Navigate to="/dashboard" replace />} />
                             </Routes>
+                            </Suspense>
                             </div>
                           </ErrorBoundary>
                         </main>

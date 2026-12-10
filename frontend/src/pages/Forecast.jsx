@@ -51,27 +51,33 @@ function Forecast() {
 
     // ── Load schema when dataset changes ─────────────────
     useEffect(() => {
-        if (!datasetId) { setColumns({ numeric: [], categorical: [], datetime: [] }); return }
+        if (!datasetId) {
+            setColumns({ numeric: [], categorical: [], datetime: [] })
+            setSchemaLoading(false)
+            setResult(null)
+            return
+        }
         setSchemaLoading(true)
         setXColumn('')
         setYColumn('')
         setResult(null)
         setError('')
-        import('../api/datasets').then(({ getSchema }) => {
-            getSchema(datasetId)
-                .then((schema) => {
-                    const numeric     = (schema.columns || []).filter(c => c.semantic_type === 'numeric').map(c => c.name)
-                    const categorical = (schema.columns || []).filter(c => c.semantic_type === 'categorical').map(c => c.name)
-                    const datetime    = (schema.columns || []).filter(c => c.semantic_type === 'datetime').map(c => c.name)
-                    setColumns({ numeric, categorical, datetime })
-                    // Auto-select sensible defaults
-                    const allX = [...datetime, ...categorical, ...numeric]
-                    if (allX.length > 0)   setXColumn(allX[0])
-                    if (numeric.length > 0) setYColumn(numeric[0])
-                })
-                .catch(() => setError('Failed to load dataset schema'))
-                .finally(() => setSchemaLoading(false))
-        })
+        let active = true
+        getSchema(datasetId)
+            .then((schema) => {
+                if (!active) return
+                const fields = schema.columns || []
+                const namesOfType = type => fields.filter(c => c.semantic_type === type).map(c => c.name)
+                const numeric = namesOfType('numeric')
+                const categorical = namesOfType('categorical')
+                const datetime = namesOfType('datetime')
+                setColumns({ numeric, categorical, datetime })
+                setXColumn(datetime[0] || categorical[0] || numeric[0] || '')
+                setYColumn(numeric[0] || '')
+            })
+            .catch(() => { if (active) setError('Failed to load dataset schema') })
+            .finally(() => { if (active) setSchemaLoading(false) })
+        return () => { active = false }
     }, [datasetId])
 
     // ── Run forecast ──────────────────────────────────────

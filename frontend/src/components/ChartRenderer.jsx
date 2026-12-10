@@ -25,13 +25,18 @@ function buildHistogramBins(data, column, binCount = 15) {
     if (values.length === 0) return []
     const min = Math.min(...values)
     const max = Math.max(...values)
-    const binWidth = (max - min) / binCount || 1
-    const bins = Array.from({ length: binCount }, (_, i) => ({
-        range: `${(min + i * binWidth).toFixed(1)}–${(min + (i + 1) * binWidth).toFixed(1)}`,
-        count: 0,
-    }))
+    if (min === max) return [{ range: String(min), count: values.length }]
+    const count = Math.min(binCount, Math.ceil(Math.sqrt(values.length)))
+    const binWidth = (max - min) / count
+    const digits = Math.min(15, Math.max(0, 1 - Math.floor(Math.log10(binWidth))))
+    const formatEdge = value => Number(value.toFixed(digits)).toString()
+    const bins = Array.from({ length: count }, (_, i) => {
+        const left = formatEdge(min + i * binWidth)
+        const right = formatEdge(i === count - 1 ? max : min + (i + 1) * binWidth)
+        return { range: `[${left}, ${right}${i === count - 1 ? ']' : ')'}`, count: 0 }
+    })
     values.forEach((v) => {
-        const idx = Math.min(Math.floor((v - min) / binWidth), binCount - 1)
+        const idx = Math.min(Math.floor((v - min) / binWidth), count - 1)
         bins[idx].count++
     })
     return bins
@@ -209,7 +214,7 @@ function ChartRenderer({ data, visualization, anomalies }) {
                 <ResponsiveContainer width="100%" height={400}>
                     <BarChart data={bins} barCategoryGap="2%">
                         <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
-                        <XAxis dataKey="range" tick={{ fill: 'var(--color-text-muted)', fontSize: 10 }} interval={2} />
+                        <XAxis dataKey="range" tick={{ fill: 'var(--color-text-muted)', fontSize: 10 }} interval="preserveStartEnd" />
                         <YAxis tick={{ fill: 'var(--color-text-muted)', fontSize: 12 }}
                             label={{ value: 'Count', angle: -90, position: 'insideLeft', fill: 'var(--color-text-muted)' }} />
                         <Tooltip contentStyle={tooltipStyle} formatter={(v) => [v, 'Count']} />
@@ -224,11 +229,9 @@ function ChartRenderer({ data, visualization, anomalies }) {
     if (chart_type === 'heatmap') {
         const colNames = Object.keys(chartData[0] || {}).filter((k) => k !== x_axis)
         const rowLabels = chartData.map((row) => String(row[x_axis] ?? ''))
-        const allVals = chartData.flatMap((row) =>
-            colNames.filter(c => row[c] != null).map(c => Number(row[c])).filter(Number.isFinite)
-        )
-        const minVal = Math.min(...allVals)
-        const maxVal = Math.max(...allVals)
+        // Correlation coefficients use one fixed scale across every result.
+        const minVal = -1
+        const maxVal = 1
 
         return (
             <div className="chart-container">

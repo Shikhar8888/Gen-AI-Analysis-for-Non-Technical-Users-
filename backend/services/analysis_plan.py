@@ -134,6 +134,18 @@ def numeric_measure(series):
         raise ValueError(f"{series.name} contains values that cannot be interpreted as numbers.") from None
 
 
+def measure_for_statistic(series, statistic):
+    if statistic in {"min", "max"} and not pd.api.types.is_numeric_dtype(series):
+        text = series.dropna().astype("string").str.strip()
+        # Compare formatted amounts numerically, while preserving text extrema
+        # for category columns and chronological values for datetime columns.
+        if not text.empty and text.str.fullmatch(r"\(?[+-]?[$£€₹]?\s*(?:[\d,]+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?\)?").all():
+            return numeric_measure(series)
+    if statistic in {"sum", "mean", "median"}:
+        return numeric_measure(series)
+    return series
+
+
 def run_plan(df, plan):
     if plan.operation == "unsupported":
         raise ValueError(plan.explanation)
@@ -207,9 +219,7 @@ def run_plan(df, plan):
     elif plan.operation == "aggregate":
         outputs = {}
         for measure in plan.measures:
-            series = data[measure.column]
-            if measure.statistic in {"sum", "mean", "median"}:
-                series = numeric_measure(series)
+            series = measure_for_statistic(data[measure.column], measure.statistic)
             target = series.groupby([data[key] for key in groups], dropna=False) if groups else series
             value = target.sum(min_count=1) if measure.statistic == "sum" else target.agg(measure.statistic)
             outputs[measure.label] = value if groups else [value]
@@ -232,8 +242,8 @@ def run_plan(df, plan):
     else:
         if not columns:
             raise ValueError("Select a measure for this calculation.")
-        if plan.operation in {"sum", "mean", "median"}:
-            data = data.assign(**{name: numeric_measure(data[name]) for name in columns})
+        if plan.operation in {"sum", "mean", "median", "min", "max"}:
+            data = data.assign(**{name: measure_for_statistic(data[name], plan.operation) for name in columns})
         if groups:
             grouped = data.groupby(groups, dropna=False)[columns]
             result = (grouped.sum(min_count=1) if plan.operation == "sum" else grouped.agg(plan.operation)).reset_index()

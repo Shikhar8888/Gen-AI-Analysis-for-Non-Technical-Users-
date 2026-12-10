@@ -102,3 +102,11 @@ def test_anomalies_respect_measure_selection_and_result_coverage():
     rows = [{"Group ID": x, "Revenue": x} for x in [1, 2, 3, 4, 5, 100]]
     assert set(detect_anomalies(rows, ["Revenue"])["anomaly_indices"]) == {"Revenue"}
     assert detect_anomalies(rows, ["Revenue"], row_count=5000)["anomaly_count"] == 0
+
+
+def test_formatted_amounts_use_numeric_extrema_in_individual_and_mixed_statistics():
+    rows = [{"Value": v} for v in ["$9", "$120.00", "($80)"]]
+    assert calculate(rows, operation="max", columns=["Value"])["data"] == [{"Value": 120}]
+    assert calculate(rows, operation="aggregate", measures=[
+        {"statistic": "min", "column": "Value", "label": "Low"},
+        {"statistic": "max", "column": "Value", "label": "High"}])["data"] == [{"Low": -80, "High": 120}]

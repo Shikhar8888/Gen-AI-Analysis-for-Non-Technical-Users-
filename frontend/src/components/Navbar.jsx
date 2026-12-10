@@ -19,7 +19,6 @@ export default function Navbar() {
     }, [isDark])
 
     useEffect(() => {
-        if (menu.current) menu.current.open = false
         window.scrollTo({ top: 0, behavior: 'instant' })
     }, [pathname, search])
 
@@ -32,9 +31,14 @@ export default function Navbar() {
             } else if (menu.current.contains(event.target)) return
             menu.current.open = false
         }
+        function closeOnHistoryNavigation() {
+            if (menu.current) menu.current.open = false
+        }
+        window.addEventListener('popstate', closeOnHistoryNavigation)
         document.addEventListener('pointerdown', dismiss)
         document.addEventListener('keydown', dismiss)
         return () => {
+            window.removeEventListener('popstate', closeOnHistoryNavigation)
             document.removeEventListener('pointerdown', dismiss)
             document.removeEventListener('keydown', dismiss)
         }
