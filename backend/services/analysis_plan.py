@@ -1,6 +1,7 @@
 """Translate a Gemini analysis plan into fixed operations on the selected dataset."""
 import json
 import operator
+import re
 from typing import Literal
 
 import pandas as pd
@@ -49,18 +50,41 @@ def request_plan(client, model, query, schema, context):
     contents = json.dumps({"question": query, "columns": schema, "prior_turns": context}, ensure_ascii=False)
     config = {"system_instruction": instructions, "response_mime_type": "application/json",
               "response_json_schema": schema_spec, "temperature": 0}
+    def generate(model_name):
+        try:
+            return client.models.generate_content(model=model_name, contents=contents, config=config)
+        except ClientError as exc:
+            reason = str(exc.message).lower()
+            if exc.code != 400 or not any(word in reason for word in ("schema", "generation_config", "generationconfig")):
+                raise
+            json_config = {k: v for k, v in config.items() if k != "response_json_schema"}
+            json_config["system_instruction"] += " Return a JSON object matching this schema: " + json.dumps(schema_spec)
+            return client.models.generate_content(model=model_name, contents=contents, config=json_config)
+
     try:
-        response = client.models.generate_content(model=model, contents=contents, config=config)
+        response = generate(model)
     except ClientError as exc:
-        reason = str(exc.message).lower()
-        if exc.code == 400 and any(word in reason for word in ("schema", "generation_config", "generationconfig")):
-            config.pop("response_json_schema")
-            config["system_instruction"] += " Return a JSON object matching this schema: " + json.dumps(schema_spec)
-        elif exc.code in (404, 429) and model == "gemini-flash-latest":
-            model = "gemini-flash-lite-latest"
-        else:
+        if exc.code not in (404, 429) or model != "gemini-flash-latest":
             raise
-        response = client.models.generate_content(model=model, contents=contents, config=config)
+        # Aliases may disappear before a pinned release does. Discover the Flash models
+        # Google actually advertises for generateContent with this project's credential.
+        available = []
+        for entry in client.models.list():
+            name = (entry.name or "").removeprefix("models/")
+            if ("generateContent" in (entry.supported_actions or [])
+                    and re.fullmatch(r"gemini-[0-9]+(?:\.[0-9]+)*-flash(?:-lite)?(?:-preview(?:-[0-9-]+)?)?", name)):
+                available.append(name)
+        preferred = ["gemini-2.5-flash", "gemini-2.5-flash-lite"]
+        candidates = sorted(available, key=lambda n: (preferred.index(n) if n in preferred else 2, "preview" in n, n))
+        if not candidates:
+            raise
+        for model in candidates[:3]:
+            try:
+                response = generate(model)
+                break
+            except ClientError as retry_error:
+                if retry_error.code not in (404, 429) or model == candidates[:3][-1]:
+                    raise
     return AnalysisPlan.model_validate_json(response.text), response.model_version or model
 
 

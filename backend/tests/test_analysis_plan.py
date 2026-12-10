@@ -46,3 +46,19 @@ def test_unknown_measure_is_rejected():
 ])
 def test_chart_uses_real_result_shape(rows,question,hint,kind):
     assert select_visualization(rows,list(rows[0]),len(rows),question=question,recommendation=hint)["chart_type"] == kind
+
+def test_model_discovery_after_alias_not_found():
+    calls = []
+    def respond(request):
+        path = request.url.path
+        calls.append(path)
+        if "gemini-flash-latest:generateContent" in path:
+            return httpx.Response(404, json={"error":{"code":404,"status":"NOT_FOUND","message":"Model not found"}})
+        if request.method == "GET":
+            return httpx.Response(200, json={"models":[{"name":"models/gemini-2.5-flash","supportedGenerationMethods":["generateContent"]}]})
+        assert "gemini-2.5-flash:generateContent" in path
+        return httpx.Response(200, json={"candidates":[{"content":{"role":"model","parts":[{"text":'{"operation":"count","explanation":"Count all rows."}'}]}}]})
+    with genai.Client(api_key="test-key", http_options={"client_args":{"transport":httpx.MockTransport(respond)}}) as client:
+        plan, model = request_plan(client,"gemini-flash-latest","Count rows",[],None)
+    assert model=="gemini-2.5-flash" and plan.operation=="count"
+    assert len(calls)==3
