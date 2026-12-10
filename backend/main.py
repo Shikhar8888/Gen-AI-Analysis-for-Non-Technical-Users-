@@ -5,6 +5,8 @@ Generative AI Analysis Platform — FastAPI Entry Point
 """
 
 from contextlib import asynccontextmanager
+import asyncio
+import logging
 import os
 from pathlib import Path
 from fastapi import FastAPI, HTTPException
@@ -12,16 +14,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import OperationalError, SQLAlchemyError
 
 from core.config import settings
 from database.session import engine, Base
 from database import models  # noqa: F401 — registers models with Base
 
-# ── Create tables before anything else ────────────────────
-Base.metadata.create_all(bind=engine)
-
-# ── Import routers (restore runs at import time in datasets.py) ──
 from api.datasets import router as datasets_router
 from api.queries import router as queries_router
 from api.voice import router as voice_router
@@ -40,6 +38,15 @@ from api.scenario import router as scenario_router
 async def lifespan(app: FastAPI):
     # Startup — restore datasets from Neon into memory
     from api.datasets import restore_datasets_from_db
+    for attempt in range(4):
+        try:
+            Base.metadata.create_all(bind=engine)
+            break
+        except OperationalError:
+            if attempt == 3 or engine.dialect.name != "postgresql":
+                raise
+            logging.getLogger(__name__).warning("Database not ready. Retrying startup.")
+            await asyncio.sleep(2 ** attempt)
     restore_datasets_from_db()
     yield
     # Shutdown (nothing needed)

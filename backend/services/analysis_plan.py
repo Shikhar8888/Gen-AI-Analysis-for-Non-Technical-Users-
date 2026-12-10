@@ -4,6 +4,7 @@ import operator
 from typing import Literal
 
 import pandas as pd
+from google.genai.errors import ClientError
 from pydantic import BaseModel, Field
 
 Chart = Literal["auto", "table", "line", "bar", "scatter", "pie", "histogram", "heatmap"]
@@ -42,13 +43,25 @@ def request_plan(client, model, query, schema, context):
         "pie only for a small nonnegative breakdown of a whole, table for a scalar. "
         "Explain the calculation without inventing values. Suggest up to three related questions."
     )
-    response = client.models.generate_content(
-        model=model,
-        contents=json.dumps({"question": query, "columns": schema, "prior_turns": context}, ensure_ascii=False),
-        config={"system_instruction": instructions, "response_mime_type": "application/json",
-                "response_schema": AnalysisPlan, "temperature": 0},
-    )
-    return AnalysisPlan.model_validate_json(response.text)
+    schema_spec = AnalysisPlan.model_json_schema()
+    for prop in schema_spec["properties"].values():
+        prop.pop("default", None)
+    contents = json.dumps({"question": query, "columns": schema, "prior_turns": context}, ensure_ascii=False)
+    config = {"system_instruction": instructions, "response_mime_type": "application/json",
+              "response_json_schema": schema_spec, "temperature": 0}
+    try:
+        response = client.models.generate_content(model=model, contents=contents, config=config)
+    except ClientError as exc:
+        reason = str(exc.message).lower()
+        if exc.code == 400 and any(word in reason for word in ("schema", "generation_config", "generationconfig")):
+            config.pop("response_json_schema")
+            config["system_instruction"] += " Return a JSON object matching this schema: " + json.dumps(schema_spec)
+        elif exc.code in (404, 429) and model == "gemini-flash-latest":
+            model = "gemini-flash-lite-latest"
+        else:
+            raise
+        response = client.models.generate_content(model=model, contents=contents, config=config)
+    return AnalysisPlan.model_validate_json(response.text), response.model_version or model
 
 
 def run_plan(df, plan):

@@ -16,6 +16,7 @@ state or caching. Every call creates fresh local variables.
 """
 
 import json
+import logging
 import os
 from pathlib import Path
 from uuid import uuid4
@@ -137,15 +138,30 @@ def ask_query(
         )
 
     plan = None
+    model_used = None
     if not llm_engine.is_stub:
         metadata = [{"name": col["name"], "type": col["semantic_type"]} for col in dataset["schema"]["columns"]]
         try:
-            plan = request_plan(llm_engine.client, llm_engine.model_name, req.query, metadata, context_str)
+            plan, model_used = request_plan(llm_engine.client, llm_engine.model_name, req.query, metadata, context_str)
         except Exception as exc:
             status = getattr(exc, "code", None)
+            provider_status = getattr(exc, "status", None)
+            # Log error categories only. Provider messages can contain user content.
+            logging.getLogger(__name__).warning("Gemini analysis failed: %s, HTTP %s, status %s",
+                type(exc).__name__, status if isinstance(status, int) else "unknown",
+                provider_status if provider_status in {"INVALID_ARGUMENT", "PERMISSION_DENIED", "NOT_FOUND", "UNAVAILABLE", "RESOURCE_EXHAUSTED", "UNAUTHENTICATED"} else "unknown")
             if status == 429:
                 raise HTTPException(429, "Gemini reached its usage limit. Please try again later.") from None
-            raise HTTPException(503, "Gemini could not generate an analysis plan. Check the model configuration or try again.") from None
+            if status in (401, 403):
+                raise HTTPException(503, "Google denied access. Check the Gemini API key and its project permissions.") from None
+            if status == 404:
+                raise HTTPException(503, "The configured Gemini model is unavailable for this key.") from None
+            if status == 400:
+                reason = str(getattr(exc, "message", "")).lower()
+                if "api key" in reason or "api_key" in reason:
+                    raise HTTPException(503, "Google rejected the Gemini API key. Check its value and restrictions in AI Studio.") from None
+                raise HTTPException(503, "Google rejected the analysis request format.") from None
+            raise HTTPException(503, "Gemini could not return a usable plan. Please try again.") from None
         try:
             exec_result = run_plan(df, plan)
         except (ValueError, TypeError, KeyError, OverflowError) as exc:
@@ -253,7 +269,7 @@ def ask_query(
         "success": True,
         "query": req.query,
         "analysis_provider": "gemini" if plan else "built-in",
-        "model": llm_engine.model_name if plan else None,
+        "model": model_used,
         "generated_code": generated_code,
         "explanation": explanation,
         "validation_warnings": validation["warnings"],

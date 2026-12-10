@@ -22,7 +22,8 @@ def test_structured_provider_plan_and_result():
         return httpx.Response(200, json={"candidates": [{"content": {"role": "model",
             "parts": [{"text": json.dumps(response_plan)}]}, "finishReason": "STOP"}]})
     with genai.Client(api_key="test-key", http_options={"client_args": {"transport": httpx.MockTransport(respond)}}) as client:
-        plan = request_plan(client, "gemini-flash-latest", "East monthly sales", [{"name":"Revenue"}], None)
+        plan, model = request_plan(client, "gemini-flash-latest", "East monthly sales", [{"name":"Revenue"}], None)
+    assert model == "gemini-flash-latest"
     df = pd.DataFrame({"Region": ["East","West","East","East"], "Revenue": [4,99,5,7],
                        "Date":["2026-02-01","2026-02-02","2026-01-01","2026-01-03"]})
     result = run_plan(df, plan)
