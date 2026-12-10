@@ -154,6 +154,8 @@ def ask_query(
                 raise HTTPException(429, "Gemini reached its usage limit. Please try again later.") from None
             if status in (401, 403):
                 raise HTTPException(503, "Google denied access. Check the Gemini API key and its project permissions.") from None
+            if status == 503:
+                raise HTTPException(503, "Google’s Gemini service is temporarily unavailable. Please try again shortly.") from None
             if status == 404:
                 raise HTTPException(503, "The configured Gemini model is unavailable for this key.") from None
             if status == 400:

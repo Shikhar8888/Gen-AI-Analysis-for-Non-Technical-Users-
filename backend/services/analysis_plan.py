@@ -1,11 +1,12 @@
 """Translate a Gemini analysis plan into fixed operations on the selected dataset."""
 import json
+import logging
 import operator
 import re
 from typing import Literal
 
 import pandas as pd
-from google.genai.errors import ClientError
+from google.genai.errors import ClientError, ServerError
 from pydantic import BaseModel, Field
 
 Chart = Literal["auto", "table", "line", "bar", "scatter", "pie", "histogram", "heatmap"]
@@ -63,8 +64,8 @@ def request_plan(client, model, query, schema, context):
 
     try:
         response = generate(model)
-    except ClientError as exc:
-        if exc.code not in (404, 429) or model != "gemini-flash-latest":
+    except (ClientError, ServerError) as exc:
+        if exc.code not in (404, 429, 503) or model != "gemini-flash-latest":
             raise
         # Aliases may disappear before a pinned release does. Discover the Flash models
         # Google actually advertises for generateContent with this project's credential.
@@ -78,12 +79,14 @@ def request_plan(client, model, query, schema, context):
         candidates = sorted(available, key=lambda n: (preferred.index(n) if n in preferred else 2, "preview" in n, n))
         if not candidates:
             raise
-        for model in candidates[:3]:
+        candidates = candidates[:3]
+        logging.getLogger(__name__).info("Discovering a replacement Gemini model after HTTP %s: %s", exc.code, candidates)
+        for model in candidates:
             try:
                 response = generate(model)
                 break
-            except ClientError as retry_error:
-                if retry_error.code not in (404, 429) or model == candidates[:3][-1]:
+            except (ClientError, ServerError) as retry_error:
+                if retry_error.code not in (404, 429, 503) or model == candidates[-1]:
                     raise
     return AnalysisPlan.model_validate_json(response.text), response.model_version or model
 

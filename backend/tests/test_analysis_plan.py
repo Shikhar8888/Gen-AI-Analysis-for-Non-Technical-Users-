@@ -47,13 +47,14 @@ def test_unknown_measure_is_rejected():
 def test_chart_uses_real_result_shape(rows,question,hint,kind):
     assert select_visualization(rows,list(rows[0]),len(rows),question=question,recommendation=hint)["chart_type"] == kind
 
-def test_model_discovery_after_alias_not_found():
+@pytest.mark.parametrize("status", [404, 503])
+def test_model_discovery_after_unavailable_alias(status):
     calls = []
     def respond(request):
         path = request.url.path
         calls.append(path)
         if "gemini-flash-latest:generateContent" in path:
-            return httpx.Response(404, json={"error":{"code":404,"status":"NOT_FOUND","message":"Model not found"}})
+            return httpx.Response(status, json={"error":{"code":status,"status":"NOT_FOUND" if status == 404 else "UNAVAILABLE","message":"Model unavailable"}})
         if request.method == "GET":
             return httpx.Response(200, json={"models":[{"name":"models/gemini-2.5-flash","supportedGenerationMethods":["generateContent"]}]})
         assert "gemini-2.5-flash:generateContent" in path
