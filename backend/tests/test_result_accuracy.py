@@ -1,0 +1,80 @@
+"""Independent expected answers for calculation, narration, and chart regressions."""
+import pandas as pd
+import pytest
+
+from services.analysis_plan import AnalysisPlan, run_plan
+from services.insight_generator import generate_insights
+from services.viz_selector import select_visualization
+
+
+def calculate(rows, **fields):
+    return run_plan(pd.DataFrame(rows), AnalysisPlan(explanation="Test calculation", **fields))
+
+
+def test_shares_use_full_filtered_denominator_before_top_n():
+    rows = [{"Store": name, "Amount": value, "Area": area} for name, value, area in [
+        ("A", "$1,200.00", " North "), ("A", "($200.00)", "north"),
+        ("B", "$500", "NORTH"), ("C", "$500", "North"), ("D", "$800", "South")]]
+    answer = calculate(rows, operation="sum", columns=["Amount"], group_by=["Store"], percent_of_total=True,
+                       filters=[{"column":"Area","comparison":"eq","value":"north"}], sort_by="Amount", descending=True, limit=1)
+    assert answer["data"] == [{"Store":"A","Amount":1000,"Amount (% of total)":50}]
+
+
+def test_independent_aggregations_handle_refunds_and_missing_values():
+    rows = [{"Team":t,"Sales":v} for t,v in [("A",10),("A",20),("A",-6),("A",None),("B",100),("C",None)]]
+    stats = [{"column":"Sales","statistic":op,"label":op} for op in ["sum","mean","median","count"]]
+    answer = calculate(rows, operation="aggregate",group_by=["Team"],measures=stats)
+    assert answer["data"] == [{"Team":"A","sum":24,"mean":8,"median":10,"count":3},
+                              {"Team":"B","sum":100,"mean":100,"median":100,"count":1},
+                              {"Team":"C","sum":None,"mean":None,"median":None,"count":0}]
+    assert calculate(rows,operation="mean",columns=["Sales"])["data"] == [{"Sales":31}]
+
+
+@pytest.mark.parametrize("values", [["$10","€5"], ["10,50","5,25"]])
+def test_ambiguous_amounts_need_clarification(values):
+    with pytest.raises(ValueError):
+        calculate([{"amount":v} for v in values], operation="sum",columns=["amount"])
+
+
+def test_month_order_and_multiple_measures_survive_chart_selection():
+    rows=[{"Month":"Dec","Sales":50,"Costs":30},{"Month":"Feb","Sales":20,"Costs":12},{"Month":"Jan","Sales":60,"Costs":40}]
+    viz=select_visualization(rows,list(rows[0]),3,dimensions=["Month"])
+    assert viz["chart_type"]=="line" and viz["series"]==["Sales","Costs"]
+    assert viz["axis_order"]==["Jan","Feb","Dec"]
+
+
+def test_numeric_region_ids_are_dimensions():
+    rows=[{"Region ID":105,"Sales":27},{"Region ID":401,"Sales":40}]
+    result=select_visualization(rows,list(rows[0]),2,recommendation="scatter",dimensions=["Region ID"])
+    assert (result["chart_type"],result["x_axis"],result["y_axis"])==("bar","Region ID","Sales")
+
+
+def test_preview_does_not_claim_full_distribution_or_population_insights():
+    rows=[{"Score":1},{"Score":2}]
+    assert select_visualization(rows,["Score"],1000,recommendation="histogram")["chart_type"]=="table"
+    insights=generate_insights(rows,["Score"],row_count=1000)
+    assert "1,000" in insights["summary"] and insights["highlights"]==[]
+
+
+def test_correlation_reads_off_diagonal_and_requires_computation():
+    rows=[{"x":1,"y":3},{"x":2,"y":2},{"x":3,"y":1}]
+    matrix=calculate(rows,operation="correlation",columns=["x","y"])
+    insights=generate_insights(matrix["data"], matrix["columns"], operation="correlation")
+    assert "-1" in insights["highlights"][0]
+    ordinary=generate_insights(rows[:2],["x","y"])
+    assert "correlation" not in str(ordinary).lower()
+
+
+def test_zero_denominator_and_missing_measure_do_not_become_percentages_or_zero():
+    rows=[{"Group":"A","Amount":1},{"Group":"B","Amount":-1}]
+    with pytest.raises(ValueError,match="undefined"):
+        calculate(rows,operation="sum",columns=["Amount"],group_by=["Group"],percent_of_total=True)
+    assert calculate([{"Amount":None}],operation="sum",columns=["Amount"])["data"]==[{"Amount":None}]
+
+
+def test_date_filter_includes_the_entire_requested_day():
+    rows = [{"When": timestamp, "Net": amount} for timestamp, amount in [
+        ("2026-02-02T03:00:00Z", 5), ("2026-02-02T21:00:00Z", 7), ("2026-02-03T00:00:00Z", 10)]]
+    ans = calculate(rows, operation="sum", columns=["Net"],
+                    filters=[{"column": "When", "comparison": "eq", "value": "2026-02-02"}])
+    assert ans["data"] == [{"Net": 12}]

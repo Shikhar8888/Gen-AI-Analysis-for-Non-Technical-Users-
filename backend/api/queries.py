@@ -219,12 +219,15 @@ def ask_query(
         row_count=exec_result["row_count"],
         graph_type=req.graph_type,
         question=req.query, recommendation=plan.chart if plan else None,
+        dimensions=plan.group_by if plan else (), operation=plan.operation if plan else None,
+        percent_of_total=plan.percent_of_total if plan else False,
     )
 
     # ── 6. Generate insights ──────────────────────────────
     insights = generate_insights(
         data=exec_result["data"],
-        columns=exec_result["columns"],
+        columns=exec_result["columns"], row_count=exec_result["row_count"],
+        operation=plan.operation if plan else None, dimensions=plan.group_by if plan else (),
     )
 
     # ── 6b. Anomaly detection (configurable thresholds) ─────────

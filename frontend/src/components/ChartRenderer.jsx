@@ -16,7 +16,7 @@ import {
     ReferenceDot,
 } from 'recharts'
 
-const COLORS = ['#1878d3', '#a855f7', '#3498db', '#2ecc71', '#f1c40f', '#e74c3c', '#1abc9c', '#e67e22']
+const COLORS = ['#ee563b', '#7764cb', '#16846e', '#cf8524', '#ba4894', '#4478b8']
 const tooltipStyle = { background: 'var(--color-bg-card)', border: '1px solid var(--color-border)', borderRadius: 8, color: 'var(--color-text-primary)' }
 
 // ── Histogram: bucket values into bins ─────────────────────
@@ -62,7 +62,9 @@ function ChartRenderer({ data, visualization, anomalies }) {
     const chartData = useMemo(() => {
         const axis = visualization?.x_axis
         if (!data || visualization?.chart_type !== 'line' || !axis) return data
-        return [...data].sort((a, b) => String(a[axis]).localeCompare(String(b[axis]), undefined, { numeric: true }))
+        if (!visualization.axis_order) return data
+        const positions = new Map(visualization.axis_order.map((value, index) => [value, index]))
+        return [...data].sort((a, b) => positions.get(a[axis]) - positions.get(b[axis]))
     }, [data, visualization])
 
     const anomalyIndices = useMemo(() => {
@@ -87,6 +89,8 @@ function ChartRenderer({ data, visualization, anomalies }) {
 
     const { chart_type, x_axis, y_axis, reason } = visualization
 
+    const measures = visualization.series?.length ? visualization.series : [y_axis]
+
     // ── Data Table ─────────────────────────────────────────
     if (chart_type === 'table' || !x_axis) {
         const cols = Object.keys(chartData[0] || {})
@@ -97,7 +101,7 @@ function ChartRenderer({ data, visualization, anomalies }) {
                     <table className="data-table">
                         <thead><tr>{cols.map((c) => <th key={c}>{c}</th>)}</tr></thead>
                         <tbody>
-                            {chartData.slice(0, 100).map((row, i) => (
+                            {chartData.map((row, i) => (
                                 <tr key={i} style={anomalyIndices.has(i) ? { background: 'rgba(231,76,60,0.15)' } : {}}>
                                     {cols.map((c) => <td key={c}>{String(row[c] ?? '—')}</td>)}
                                 </tr>
@@ -121,7 +125,7 @@ function ChartRenderer({ data, visualization, anomalies }) {
                         <YAxis tick={{ fill: 'var(--color-text-muted)', fontSize: 12 }} />
                         <Tooltip contentStyle={tooltipStyle} />
                         <Legend />
-                        <Bar dataKey={y_axis} fill="#1878d3" radius={[4, 4, 0, 0]} />
+                        {measures.map((measure, index) => <Bar key={measure} dataKey={measure} fill={COLORS[index % COLORS.length]} radius={[4, 4, 0, 0]} />)}
                         {anomalyDots.map((d) => <ReferenceDot key={d.key} x={d.x} y={d.y} r={8} fill="#e74c3c" stroke="#fff" strokeWidth={2} />)}
                     </BarChart>
                 </ResponsiveContainer>
@@ -141,7 +145,7 @@ function ChartRenderer({ data, visualization, anomalies }) {
                         <YAxis tick={{ fill: 'var(--color-text-muted)', fontSize: 12 }} />
                         <Tooltip contentStyle={tooltipStyle} />
                         <Legend />
-                        <Line type="monotone" dataKey={y_axis} stroke="#1878d3" strokeWidth={2} dot={{ fill: '#1878d3' }} />
+                        {measures.map((measure, index) => <Line key={measure} type="linear" dataKey={measure} stroke={COLORS[index % COLORS.length]} strokeWidth={2.5} dot={{ r: 3 }} />)}
                         {anomalyDots.map((d) => <ReferenceDot key={d.key} x={d.x} y={d.y} r={8} fill="#e74c3c" stroke="#fff" strokeWidth={2} />)}
                     </LineChart>
                 </ResponsiveContainer>
@@ -183,7 +187,7 @@ function ChartRenderer({ data, visualization, anomalies }) {
                 <ResponsiveContainer width="100%" height={400}>
                     <ScatterChart margin={{ bottom: 20, left: 10 }}>
                         <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
-                        <XAxis dataKey="x" name={x_axis} tick={{ fill: 'var(--color-text-muted)', fontSize: 12 }}
+                        <XAxis type="number" domain={['auto', 'auto']} dataKey="x" name={x_axis} tick={{ fill: 'var(--color-text-muted)', fontSize: 12 }}
                             label={{ value: x_axis, position: 'insideBottom', offset: -10, fill: 'var(--color-text-muted)', fontSize: 12 }} />
                         <YAxis dataKey="y" name={y_axis} tick={{ fill: 'var(--color-text-muted)', fontSize: 12 }}
                             label={{ value: y_axis, angle: -90, position: 'insideLeft', fill: 'var(--color-text-muted)', fontSize: 12 }} />
@@ -221,7 +225,7 @@ function ChartRenderer({ data, visualization, anomalies }) {
         const colNames = Object.keys(chartData[0] || {}).filter((k) => k !== x_axis)
         const rowLabels = chartData.map((row) => String(row[x_axis] ?? ''))
         const allVals = chartData.flatMap((row) =>
-            colNames.map((c) => Number(row[c])).filter((v) => !isNaN(v))
+            colNames.filter(c => row[c] != null).map(c => Number(row[c])).filter(Number.isFinite)
         )
         const minVal = Math.min(...allVals)
         const maxVal = Math.max(...allVals)
@@ -244,7 +248,7 @@ function ChartRenderer({ data, visualization, anomalies }) {
                                 <tr key={ri}>
                                     <td style={{ padding: '4px 8px', color: 'var(--color-text-secondary)', fontWeight: 600, whiteSpace: 'nowrap' }}>{rowLabels[ri]}</td>
                                     {colNames.map((c) => {
-                                        const val = Number(row[c])
+                                        const val = row[c] == null ? NaN : Number(row[c])
                                         return (
                                             <td key={c}
                                                 title={`${rowLabels[ri]} × ${c} = ${isNaN(val) ? '—' : val.toFixed(4)}`}

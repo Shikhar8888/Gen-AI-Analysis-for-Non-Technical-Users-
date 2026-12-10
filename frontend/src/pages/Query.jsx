@@ -541,6 +541,11 @@ function Query() {
                         />
                     )}
 
+                    {result.visualization?.chart_type !== 'table' && result.result?.data?.length > 0 &&
+                        <details className="result-values" key={queryKey}><summary>View the calculated values</summary>
+                            <ChartRenderer data={result.result.data} visualization={{ chart_type: 'table' }} />
+                        </details>}
+
                     {/* Anomaly Alerts */}
                     {result.anomalies?.anomaly_count > 0 && (
                         <div className="card" style={{ marginTop: 'var(--space-md)', borderLeft: '3px solid var(--color-danger)' }}>
