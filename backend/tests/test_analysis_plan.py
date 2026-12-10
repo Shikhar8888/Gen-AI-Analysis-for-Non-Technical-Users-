@@ -62,4 +62,4 @@ def test_model_discovery_after_unavailable_alias(status):
     with genai.Client(api_key="test-key", http_options={"client_args":{"transport":httpx.MockTransport(respond)}}) as client:
         plan, model = request_plan(client,"gemini-flash-latest","Count rows",[],None)
     assert model=="gemini-2.5-flash" and plan.operation=="count"
-    assert len(calls)==3
+    assert len(calls)==(4 if status == 503 else 3)

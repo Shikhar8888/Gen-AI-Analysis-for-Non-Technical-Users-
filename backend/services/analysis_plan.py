@@ -3,6 +3,7 @@ import json
 import logging
 import operator
 import re
+import time
 from typing import Literal
 
 import pandas as pd
@@ -65,15 +66,15 @@ def request_plan(client, model, query, schema, context):
     try:
         response = generate(model)
     except (ClientError, ServerError) as exc:
-        if exc.code not in (404, 429, 503) or model != "gemini-flash-latest":
+        if exc.code not in (404, 429, 503) or model not in {"gemini-flash-latest", "gemini-3.5-flash-lite"}:
             raise
         # Aliases may disappear before a pinned release does. Discover the Flash models
         # Google actually advertises for generateContent with this project's credential.
-        logging.getLogger(__name__).warning("Gemini alias returned HTTP %s; looking up available models", exc.code)
+        logging.getLogger(__name__).warning("Gemini default model returned HTTP %s; looking up available models", exc.code)
         available = []
         for entry in client.models.list():
             name = (entry.name or "").removeprefix("models/")
-            if ("generateContent" in (entry.supported_actions or [])
+            if (name != model and "generateContent" in (entry.supported_actions or [])
                     and re.fullmatch(r"gemini-[0-9]+(?:\.[0-9]+)*-flash(?:-lite)?(?:-preview(?:-[0-9-]+)?)?", name)):
                 available.append(name)
         # Prefer current stable low-latency releases for this short planning task.
@@ -82,6 +83,10 @@ def request_plan(client, model, query, schema, context):
             return ("preview" in name, -int(version[1]), "lite" not in name, -int(version[2] or 0))
 
         candidates = sorted(available, key=flash_priority)
+        if exc.code == 503:
+            # A short pause also helps when the provider is busy across several models.
+            time.sleep(1)
+            candidates = [model, *candidates]
         if not candidates:
             raise
         candidates = candidates[:3]

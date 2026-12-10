@@ -29,7 +29,7 @@ class Settings(BaseSettings):
 
     # ── LLM — Google Gemini ───────────────────────────────
     GEMINI_API_KEY: str = ""
-    GEMINI_MODEL: str = "gemini-flash-latest"
+    GEMINI_MODEL: str = "gemini-3.5-flash-lite"
 
 
     # ── Server ─────────────────────────────────────────────
