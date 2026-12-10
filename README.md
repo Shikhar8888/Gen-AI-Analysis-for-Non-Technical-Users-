@@ -353,7 +353,7 @@ ACCESS_TOKEN_EXPIRE_MINUTES=60
 
 # LLM — Google Gemini (get free key at https://aistudio.google.com/apikeys)
 GEMINI_API_KEY=your-gemini-api-key
-GEMINI_MODEL=gemini-2.0-flash
+GEMINI_MODEL=gemini-flash-latest
 
 # Server
 BACKEND_HOST=0.0.0.0
@@ -434,7 +434,7 @@ docker compose down -v
 | `DATABASE_URL` | Yes | `sqlite:///./database.db` | Database connection string |
 | `SECRET_KEY` | Yes | Auto-generated | JWT signing key |
 | `GEMINI_API_KEY` | Yes | - | Google Gemini API key ([Get free key](https://aistudio.google.com/apikeys)) |
-| `GEMINI_MODEL` | No | `gemini-2.0-flash` | Gemini model name |
+| `GEMINI_MODEL` | No | `gemini-flash-latest` | Gemini model name |
 | `FRONTEND_URL` | No | `http://localhost:5173` | CORS allowed origin |
 | `UPLOAD_DIR` | No | `../datasets` | Dataset storage path |
 | `MAX_FILE_SIZE_MB` | No | `50` | Max upload size |

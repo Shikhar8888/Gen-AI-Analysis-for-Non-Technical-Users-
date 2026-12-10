@@ -21,7 +21,7 @@ const tooltipStyle = { background: 'var(--color-bg-card)', border: '1px solid va
 
 // ── Histogram: bucket values into bins ─────────────────────
 function buildHistogramBins(data, column, binCount = 15) {
-    const values = data.map((d) => Number(d[column])).filter((v) => !isNaN(v))
+    const values = data.filter(row => row[column] != null).map(row => Number(row[column])).filter(Number.isFinite)
     if (values.length === 0) return []
     const min = Math.min(...values)
     const max = Math.max(...values)
@@ -59,7 +59,11 @@ function ChartTitle({ icon, label, reason }) {
 }
 
 function ChartRenderer({ data, visualization, anomalies }) {
-    const chartData = useMemo(() => data, [data])
+    const chartData = useMemo(() => {
+        const axis = visualization?.x_axis
+        if (!data || visualization?.chart_type !== 'line' || !axis) return data
+        return [...data].sort((a, b) => String(a[axis]).localeCompare(String(b[axis]), undefined, { numeric: true }))
+    }, [data, visualization])
 
     const anomalyIndices = useMemo(() => {
         if (!anomalies?.anomaly_indices || !visualization?.y_axis) return new Set()
@@ -68,14 +72,14 @@ function ChartRenderer({ data, visualization, anomalies }) {
 
     const anomalyDots = useMemo(() => {
         if (!visualization?.x_axis || !visualization?.y_axis || anomalyIndices.size === 0) return []
-        return chartData
+        return data
             .filter((_, i) => anomalyIndices.has(i))
             .map((item, i) => ({
                 key: `a-${i}`,
                 x: item[visualization.x_axis],
                 y: Number(item[visualization.y_axis]) || 0,
             }))
-    }, [chartData, anomalyIndices, visualization])
+    }, [data, anomalyIndices, visualization])
 
     if (!chartData || chartData.length === 0) {
         return <p style={{ color: 'var(--color-text-muted)' }}>No data to visualize.</p>
@@ -169,7 +173,7 @@ function ChartRenderer({ data, visualization, anomalies }) {
 
     // ── Scatter Chart ──────────────────────────────────────
     if (chart_type === 'scatter') {
-        const scatterData = chartData.map((item) => ({
+        const scatterData = chartData.filter(item => item[x_axis] != null && item[y_axis] != null).map((item) => ({
             x: Number(item[x_axis]) || 0,
             y: Number(item[y_axis]) || 0,
         }))

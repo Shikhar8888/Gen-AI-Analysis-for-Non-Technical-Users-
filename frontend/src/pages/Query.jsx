@@ -27,7 +27,7 @@ import { getSavedQueries, deleteSavedQuery } from '../api/savedQueries'
 
 // Available chart type options for the dropdown
 const CHART_OPTIONS = [
-    { value: 'auto',      label: '🔄 Auto (AI selects)' },
+    { value: 'auto',      label: 'Automatic · match the question and data' },
     { value: 'bar',       label: '📊 Bar Chart' },
     { value: 'line',      label: '📈 Line Chart' },
     { value: 'pie',       label: '🥧 Pie Chart' },
@@ -74,9 +74,17 @@ function Query() {
     const [previewData, setPreviewData] = useState(null)
     const [previewLoading, setPreviewLoading] = useState(false)
 
+    const measure = previewData?.columns?.find(col => col.semantic_type === 'numeric')?.name
+    const category = previewData?.columns?.find(col => col.semantic_type === 'categorical')?.name
+    const starterQuestion = measure && category ? `What is the average ${measure} by ${category}?`
+        : measure ? `What is the median ${measure}?` : 'How many rows are there?'
+
     // Load schema preview when dataset changes
     useEffect(() => {
-        if (!datasetId.trim()) { setPreviewData(null); return }
+        setResult(null)
+        setError('')
+        setConversationHistory([])
+        if (!datasetId.trim()) { setPreviewData(null); setPreviewLoading(false); return }
         let active = true
         setPreviewData(null)
         setPreviewLoading(true)
@@ -245,9 +253,9 @@ function Query() {
     // ── Render ───────────────────────────────────────────
     return (
         <>
-        <div>
-            <h1 className="page-title">Query Your Data</h1>
-            <p className="page-subtitle">Ask questions about your dataset in plain English</p>
+        <div className="analysis-workbench">
+            <header className="analysis-intro"><h1 className="page-title">Ask your data.</h1>
+                <p>Choose a file, ask a question, and explore the result.</p></header>
 
             {/* Conversation History Thread */}
             {conversationHistory.length > 0 && (
@@ -274,7 +282,7 @@ function Query() {
             {/* Dataset Picker + Chart Type */}
             <div className="grid-2" style={{ marginBottom: 'var(--space-md)' }}>
                 <div className="input-group">
-                    <label htmlFor={myDatasets.length ? "dataset-picker" : "dataset-id-input"}>Dataset</label>
+                    <label htmlFor="dataset-picker">Dataset</label>
                     {myDatasets.length > 0 ? (
                         <>
                             <select
@@ -294,24 +302,9 @@ function Query() {
                                     </option>
                                 ))}
                             </select>
-                            <input
-                                className="input-field"
-                                type="text"
-                                value={datasetId}
-                                onChange={(e) => setDatasetId(e.target.value)}
-                                placeholder="Or type dataset ID manually"
-                                style={{ marginTop: 4, fontSize: '0.8rem' }}
-                            />
                         </>
                     ) : (
-                        <input
-                            id="dataset-id-input"
-                            className="input-field"
-                            type="text"
-                            value={datasetId}
-                            onChange={(e) => setDatasetId(e.target.value)}
-                            placeholder="Enter a dataset ID"
-                        />
+                        <Link to="/upload" className="dataset-start">Upload a dataset to ask your first question →</Link>
                     )}
                 </div>
                 <div className="input-group">
@@ -327,6 +320,29 @@ function Query() {
                     </select>
                 </div>
             </div>
+
+            {/* Query Input + Voice + Submit */}
+            <form className="question-composer" onSubmit={handleSubmit}>
+                <label htmlFor="analysis-question">Your question</label>
+                <div className="query-input-container">
+                    <input
+                        className="input-field"
+                        id="analysis-question" type="text"
+                        value={query}
+                        onChange={(e) => setQuery(e.target.value)}
+                        placeholder="e.g., Show average sales by region"
+                        disabled={loading}
+                    />
+                    <VoiceRecorder onTranscript={handleTranscript} />
+                    <button className="btn btn-primary" type="submit" disabled={loading || !datasetId || !query.trim()}>
+                        {loading ? '⏳ Analysing...' : '🔍 Analyse'}
+                    </button>
+                </div>
+                {datasetId && previewData && <button type="button" className="question-example" disabled={loading}
+                    onClick={() => { setQuery(starterQuestion); document.getElementById('analysis-question')?.focus() }}>
+                    Try “{starterQuestion}”</button>}
+                <p className="analysis-disclosure">When Gemini is enabled, it receives your question, column names and types, and recent questions and calculation details for this dataset.</p>
+            </form>
 
             {/* Anomaly Threshold Controls */}
             <div style={{ marginBottom: 'var(--space-md)' }}>
@@ -428,24 +444,6 @@ function Query() {
                 </div>
             )}
 
-            {/* Query Input + Voice + Submit */}
-            <form onSubmit={handleSubmit}>
-                <div className="query-input-container">
-                    <input
-                        className="input-field"
-                        type="text"
-                        value={query}
-                        onChange={(e) => setQuery(e.target.value)}
-                        placeholder="e.g., Show average sales by region"
-                        disabled={loading}
-                    />
-                    <VoiceRecorder onTranscript={handleTranscript} />
-                    <button className="btn btn-primary" type="submit" disabled={loading || !query.trim()}>
-                        {loading ? '⏳ Analysing...' : '🔍 Analyse'}
-                    </button>
-                </div>
-            </form>
-
             {/* Loading Spinner */}
             {loading && (
                 <div style={{ display: 'flex', justifyContent: 'center', padding: '2rem' }}>
@@ -466,7 +464,7 @@ function Query() {
                     <div className="card" style={{ marginBottom: 'var(--space-lg)' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
                             <h3 style={{ color: 'var(--color-accent)', marginBottom: 'var(--space-sm)' }}>
-                                🤖 Generated Analysis
+                                {result.analysis_provider === 'gemini' ? 'Gemini analysis' : 'Built-in analysis'}
                             </h3>
                             <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
                                 <button
@@ -524,7 +522,8 @@ function Query() {
                         <p style={{ fontSize: '0.85rem', color: 'var(--color-text-secondary)', marginBottom: '0.5rem' }}>
                             {result.explanation}
                         </p>
-                        <code className="history-code">{result.generated_code}</code>
+                        <details className="calculation-details"><summary>Calculation details</summary>
+                            <code className="history-code">{result.generated_code}</code></details>
                         {result.validation_warnings?.length > 0 && (
                             <div className="alert alert-info" style={{ marginTop: 'var(--space-sm)' }}>
                                 ⚠️ Warnings: {result.validation_warnings.join(', ')}

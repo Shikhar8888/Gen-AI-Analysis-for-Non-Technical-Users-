@@ -88,3 +88,13 @@
     .store-brand .aether-mark { display: none; }
     .store-nav .store-actions { gap: 5px; }
 }
+.analysis-intro { padding: clamp(20px,4vw,48px); margin-bottom: 24px; border-radius: 24px; background: linear-gradient(120deg, var(--color-bg-card) 25%, var(--color-accent-glow)), var(--color-bg-card); border: 1px solid var(--color-border); }
+.analysis-intro p { margin-top: 12px; color: var(--color-text-secondary); }
+.question-composer { padding: clamp(16px,2.4vw,30px); border-radius: 20px; border: 1px solid var(--color-border); background: var(--color-bg-card); margin: 16px 0; }
+.question-composer > label { display: block; margin-bottom: 10px; font-size: 1.2rem; font-weight: 650; }
+.question-composer .query-input-container { flex-wrap: wrap; }
+.question-composer #analysis-question { flex: 1 1 230px; min-width: 0; }
+.question-example { text-align: left; background: var(--color-bg-card-high); color: var(--color-accent); border: 1px solid var(--color-border); border-radius: 15px; padding: 8px 12px; margin-top: 12px; cursor: pointer; font: inherit; font-size: .86rem; }
+.analysis-disclosure { color: var(--color-text-muted); font-size: .8rem; margin-top: 12px; }
+.calculation-details summary { cursor: pointer; color: var(--color-accent); font-weight: 550; }
+.dataset-start { padding-block: 12px; }

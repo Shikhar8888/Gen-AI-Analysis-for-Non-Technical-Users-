@@ -39,7 +39,7 @@ class LLMEngine:
         api_key = settings.GEMINI_API_KEY
         if api_key and api_key != "your-api-key-here":
             try:
-                self.client = genai.Client(api_key=api_key)
+                self.client = genai.Client(api_key=api_key, http_options={"timeout": 45000})
                 self.model_name = settings.GEMINI_MODEL
                 self.is_stub = False
                 logger.info("Gemini LLM engine initialised (model: %s)", self.model_name)

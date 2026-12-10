@@ -32,6 +32,7 @@ from services.data_validator import load_dataframe, create_data_profile
 from services.cleaning import preset_expression
 from services.query_validator import validate_query
 from services.query_executor import execute_query
+from services.analysis_plan import request_plan, run_plan
 from services.viz_selector import select_visualization
 from services.insight_generator import generate_insights
 from services.anomaly_detector import detect_anomalies
@@ -135,45 +136,63 @@ def ask_query(
             req.session_id, dataset_id=req.dataset_id, db=db, user_id=current_user.id
         )
 
-    llm_result = llm_engine.generate_code(req.query, schema_summary, context_str)
-    generated_code = llm_result["code"]
-    explanation = llm_result["explanation"]
+    plan = None
+    if not llm_engine.is_stub:
+        metadata = [{"name": col["name"], "type": col["semantic_type"]} for col in dataset["schema"]["columns"]]
+        try:
+            plan = request_plan(llm_engine.client, llm_engine.model_name, req.query, metadata, context_str)
+        except Exception as exc:
+            status = getattr(exc, "code", None)
+            if status == 429:
+                raise HTTPException(429, "Gemini reached its usage limit. Please try again later.") from None
+            raise HTTPException(503, "Gemini could not generate an analysis plan. Check the model configuration or try again.") from None
+        try:
+            exec_result = run_plan(df, plan)
+        except (ValueError, TypeError, KeyError, OverflowError) as exc:
+            return {"success": False, "errors": [str(exc)], "analysis_provider": "gemini"}
+        generated_code = plan.model_dump_json(exclude_defaults=True)
+        explanation = plan.explanation
+        validation = {"warnings": []}
+    else:
+        llm_result = llm_engine.generate_code(req.query, schema_summary, context_str)
+        generated_code = llm_result["code"]
+        explanation = llm_result["explanation"]
 
-    # ── 3. Validate the generated code ────────────────────
-    validation = validate_query(generated_code, column_names)
-    if not validation["is_valid"]:
-        # Log the failed query
-        log_query(
-            db=db,
-            user_id=current_user.id,
-            natural_query=req.query,
-            generated_code=generated_code,
-            is_valid=False,
-            result_summary=json.dumps({"errors": validation["errors"]}),
-        )
-        return {
-            "success": False,
-            "errors": validation["errors"],
-            "warnings": validation["warnings"],
-            "generated_code": generated_code,
-        }
+        # ── 3. Validate the generated code ────────────────────
+        validation = validate_query(generated_code, column_names)
+        if not validation["is_valid"]:
+            # Log the failed query
+            log_query(
+                db=db,
+                user_id=current_user.id,
+                natural_query=req.query,
+                generated_code=generated_code,
+                is_valid=False,
+                result_summary=json.dumps({"errors": validation["errors"]}),
+            )
+            return {
+                "success": False,
+                "errors": validation["errors"],
+                "warnings": validation["warnings"],
+                "generated_code": generated_code,
+            }
 
-    # ── 4. Execute on in-memory copy ──────────────────────
-    exec_result = execute_query(df, generated_code)
-    if not exec_result["success"]:
-        log_query(
-            db=db,
-            user_id=current_user.id,
-            natural_query=req.query,
-            generated_code=generated_code,
-            is_valid=True,
-            result_summary=json.dumps({"error": exec_result["error"]}),
-        )
-        return {
-            "success": False,
-            "errors": [exec_result["error"]],
-            "generated_code": generated_code,
-        }
+        # ── 4. Execute on in-memory copy ──────────────────────
+        exec_result = execute_query(df, generated_code)
+        if not exec_result["success"]:
+            log_query(
+                db=db,
+                user_id=current_user.id,
+                natural_query=req.query,
+                generated_code=generated_code,
+                is_valid=True,
+                result_summary=json.dumps({"error": exec_result["error"]}),
+            )
+            return {
+                "success": False,
+                "errors": [exec_result["error"]],
+                "generated_code": generated_code,
+            }
 
     # ── 5. Select visualization (with optional override) ──
     viz = select_visualization(
@@ -181,6 +200,7 @@ def ask_query(
         columns=exec_result["columns"],
         row_count=exec_result["row_count"],
         graph_type=req.graph_type,
+        question=req.query, recommendation=plan.chart if plan else None,
     )
 
     # ── 6. Generate insights ──────────────────────────────
@@ -200,17 +220,9 @@ def ask_query(
     # ── 6c. AI Narration (Gemini prose summary) ───────────
     result_summary = insights.get("summary", "")
     highlights = insights.get("highlights", [])
-    narration = llm_engine.generate_narration(
-        query=req.query,
-        result_summary=result_summary,
-        highlights=highlights,
-    )
-
-    # ── 6d. Suggested Follow-up Questions ─────────────────
-    suggestions = llm_engine.generate_suggestions(
-        query=req.query,
-        schema_summary=schema_summary,
-        result_summary=result_summary[:300],
+    narration = llm_engine._build_smart_narration(req.query, highlights, result_summary)
+    suggestions = plan.follow_ups[:3] if plan else llm_engine.generate_suggestions(
+        query=req.query, schema_summary=schema_summary, result_summary=result_summary[:300]
     )
 
     # ── 7. Log the successful query ───────────────────────
@@ -240,6 +252,8 @@ def ask_query(
     return {
         "success": True,
         "query": req.query,
+        "analysis_provider": "gemini" if plan else "built-in",
+        "model": llm_engine.model_name if plan else None,
         "generated_code": generated_code,
         "explanation": explanation,
         "validation_warnings": validation["warnings"],
