@@ -233,7 +233,8 @@ def ask_query(
     # ── 6b. Anomaly detection (configurable thresholds) ─────────
     anomalies = detect_anomalies(
         data=exec_result["data"],
-        columns=exec_result["columns"],
+        columns=[c for c in exec_result["columns"] if not plan or (plan.operation != "correlation" and c not in plan.group_by)],
+        row_count=exec_result["row_count"],
         z_threshold=req.z_threshold or 3.0,
         iqr_multiplier=req.iqr_multiplier or 1.5,
     )

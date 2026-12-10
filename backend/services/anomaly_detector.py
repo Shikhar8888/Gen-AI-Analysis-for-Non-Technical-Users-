@@ -20,6 +20,7 @@ def detect_anomalies(
     columns: List[str],
     z_threshold: float = 3.0,
     iqr_multiplier: float = 1.5,
+    *, row_count: int | None = None,
 ) -> Dict[str, Any]:
     """
     Scan numeric columns in the query result for outliers.
@@ -39,7 +40,7 @@ def detect_anomalies(
             "thresholds": { "z_threshold": float, "iqr_multiplier": float }
         }
     """
-    if not data or not columns:
+    if not data or not columns or (row_count is not None and row_count > len(data)):
         return {
             "anomalies": [],
             "anomaly_count": 0,
@@ -49,7 +50,7 @@ def detect_anomalies(
         }
 
     df = pd.DataFrame(data)
-    numeric_cols = df.select_dtypes(include=["number"]).columns.tolist()
+    numeric_cols = [name for name in df.select_dtypes(include=["number"]) if name in columns]
 
     all_anomalies = []
     anomaly_indices = {}

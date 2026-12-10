@@ -141,18 +141,30 @@ def run_plan(df, plan):
     required = columns + groups + [item.column for item in plan.filters]
     if any(name not in df.columns for name in required):
         raise ValueError("The requested analysis referenced an unknown dataset column.")
+    # Some planners project the grouping keys along with the aggregate values.
+    # Drop that redundant projection only when the measure is unambiguous.
+    projected = [name for name in columns if name not in groups]
+    if len(set(columns)) != len(columns):
+        raise ValueError("Choose distinct output columns.")
+    if plan.operation not in {"rows", "correlation"} and (projected or plan.measures):
+        columns = projected
     if len(set(columns + groups)) != len(columns + groups):
         raise ValueError("Choose distinct grouping and measure columns.")
+    if plan.measures:
+        sources = {measure.column for measure in plan.measures}
+        consistent = all(measure.statistic == plan.operation for measure in plan.measures)
+        if set(columns) - sources or (plan.operation != "aggregate" and not consistent):
+            raise ValueError("The named measures conflict with the requested aggregation.")
+        plan = plan.model_copy(update={"operation": "aggregate"})
+        columns = []
     if plan.operation == "aggregate":
-        if columns or not plan.measures:
+        if not plan.measures:
             raise ValueError("A mixed aggregation needs named measures and no separate column list.")
         labels = [measure.label for measure in plan.measures]
         if len(set(labels + groups)) != len(labels + groups) or any(not label.strip() for label in labels):
             raise ValueError("Each measure needs a distinct output label.")
         if any(measure.column not in df for measure in plan.measures):
             raise ValueError("A measure referenced an unknown dataset column.")
-    elif plan.measures:
-        raise ValueError("The requested measures require a mixed aggregation.")
     data = df
     comparisons = {"eq": operator.eq, "ne": operator.ne, "gt": operator.gt, "ge": operator.ge,
                    "lt": operator.lt, "le": operator.le}
@@ -229,8 +241,9 @@ def run_plan(df, plan):
             aggregates = data[columns].sum(min_count=1) if plan.operation == "sum" else data[columns].agg(plan.operation)
             result = aggregates.to_frame().T
     if plan.percent_of_total:
-        measures = columns or ["count"]
-        if not groups or len(measures) != 1 or plan.operation not in {"count", "sum"}:
+        measures = [measure.label for measure in plan.measures] or columns or ["count"]
+        statistic = plan.measures[0].statistic if plan.measures else plan.operation
+        if not groups or len(measures) != 1 or statistic not in {"count", "sum"}:
             raise ValueError("A share of total needs one grouped count or sum.")
         measure = measures[0]
         total = result[measure].sum(min_count=1)
@@ -241,9 +254,14 @@ def run_plan(df, plan):
             raise ValueError("The percentage label overlaps another result column.")
         result[label] = 100 * (result[measure] / total)
     if plan.sort_by:
-        if plan.sort_by not in result:
+        sort_key = plan.sort_by
+        if sort_key not in result:
+            matching_labels = [measure.label for measure in plan.measures if measure.column == sort_key]
+            if len(matching_labels) == 1:
+                sort_key = matching_labels[0]
+        if sort_key not in result:
             raise ValueError("The sort column is missing from the result.")
-        result = result.sort_values(plan.sort_by, ascending=not plan.descending, kind="stable")
+        result = result.sort_values(sort_key, ascending=not plan.descending, kind="stable")
     if plan.limit is not None:
         if plan.limit < 1:
             raise ValueError("The requested row limit must be positive.")

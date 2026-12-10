@@ -78,3 +78,27 @@ def test_date_filter_includes_the_entire_requested_day():
     ans = calculate(rows, operation="sum", columns=["Net"],
                     filters=[{"column": "When", "comparison": "eq", "value": "2026-02-02"}])
     assert ans["data"] == [{"Net": 12}]
+
+
+@pytest.mark.parametrize("operation,named", [("sum", False), ("sum", True), ("aggregate", True)])
+def test_redundant_group_projection_preserves_ranking_and_share(operation, named):
+    rows = [{"Region": region, "Revenue": value} for region, value in [("A", 12), ("B", 7), ("B", 11)]]
+    measures = [{"column": "Revenue", "statistic": "sum", "label": "Total Revenue"}] if named else []
+    result = calculate(rows, operation=operation, columns=["Region", "Revenue"], group_by=["Region"],
+                       measures=measures, percent_of_total=True, sort_by="Revenue", descending=True)
+    label = "Total Revenue" if named else "Revenue"
+    assert result["data"] == [{"Region": "B", label: 18, label + " (% of total)": 60},
+                              {"Region": "A", label: 12, label + " (% of total)": 40}]
+
+
+def test_distinct_aggregations_cannot_be_silently_substituted():
+    with pytest.raises(ValueError, match="conflict"):
+        calculate([{"a": 1}], operation="mean", columns=["a"],
+                  measures=[{"column": "a", "label": "total", "statistic": "sum"}])
+
+
+def test_anomalies_respect_measure_selection_and_result_coverage():
+    from services.anomaly_detector import detect_anomalies
+    rows = [{"Group ID": x, "Revenue": x} for x in [1, 2, 3, 4, 5, 100]]
+    assert set(detect_anomalies(rows, ["Revenue"])["anomaly_indices"]) == {"Revenue"}
+    assert detect_anomalies(rows, ["Revenue"], row_count=5000)["anomaly_count"] == 0

@@ -168,7 +168,7 @@ def multi_query_ask(
                                     exec_result["row_count"], req.graph_type)
     insights = generate_insights(exec_result["data"], exec_result["columns"], row_count=exec_result["row_count"])
     anomalies = detect_anomalies(exec_result["data"], exec_result["columns"],
-                                 req.z_threshold or 3.0, req.iqr_multiplier or 1.5)
+                                 req.z_threshold or 3.0, req.iqr_multiplier or 1.5, row_count=exec_result["row_count"])
     narration = llm_engine.generate_narration(req.query, insights.get("summary",""),
                                               insights.get("highlights",[]))
     suggestions = llm_engine.generate_suggestions(req.query, schema_summary,
