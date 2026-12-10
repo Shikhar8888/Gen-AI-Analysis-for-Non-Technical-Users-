@@ -69,23 +69,29 @@ def request_plan(client, model, query, schema, context):
             raise
         # Aliases may disappear before a pinned release does. Discover the Flash models
         # Google actually advertises for generateContent with this project's credential.
+        logging.getLogger(__name__).warning("Gemini alias returned HTTP %s; looking up available models", exc.code)
         available = []
         for entry in client.models.list():
             name = (entry.name or "").removeprefix("models/")
             if ("generateContent" in (entry.supported_actions or [])
                     and re.fullmatch(r"gemini-[0-9]+(?:\.[0-9]+)*-flash(?:-lite)?(?:-preview(?:-[0-9-]+)?)?", name)):
                 available.append(name)
-        preferred = ["gemini-2.5-flash", "gemini-2.5-flash-lite"]
-        candidates = sorted(available, key=lambda n: (preferred.index(n) if n in preferred else 2, "preview" in n, n))
+        # Prefer current stable low-latency releases for this short planning task.
+        def flash_priority(name):
+            version = re.match(r"gemini-(\d+)(?:\.(\d+))?", name)
+            return ("preview" in name, -int(version[1]), "lite" not in name, -int(version[2] or 0))
+
+        candidates = sorted(available, key=flash_priority)
         if not candidates:
             raise
         candidates = candidates[:3]
-        logging.getLogger(__name__).info("Discovering a replacement Gemini model after HTTP %s: %s", exc.code, candidates)
+        logging.getLogger(__name__).warning("Available Gemini planning models after HTTP %s: %s", exc.code, candidates)
         for model in candidates:
             try:
                 response = generate(model)
                 break
             except (ClientError, ServerError) as retry_error:
+                logging.getLogger(__name__).warning("Gemini planning model %s returned HTTP %s", model, retry_error.code)
                 if retry_error.code not in (404, 429, 503) or model == candidates[-1]:
                     raise
     return AnalysisPlan.model_validate_json(response.text), response.model_version or model
