@@ -379,7 +379,7 @@ function Query() {
                             <h3 style={{ color: 'var(--color-accent)', marginBottom: 'var(--space-sm)' }}>
                                 {result.analysis_provider === 'gemini' ? 'Gemini analysis' : 'Built-in analysis'}
                             </h3>
-                            <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                            <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
                                 <button
                                     className={`btn ${addedToDashboard ? 'btn-secondary' : 'btn-primary'}`}
                                     onClick={handleAddToDashboard}

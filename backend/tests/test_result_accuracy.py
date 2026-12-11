@@ -135,3 +135,13 @@ def test_metric_preserves_each_named_value_without_implying_comparable_units():
     rows = [{"Revenue": 0, "Orders": 5}]
     result = select_visualization(rows, list(rows[0]), 1, recommendation="table")
     assert result["chart_type"] == "metric" and result["series"] == ["Revenue", "Orders"]
+
+
+@pytest.mark.parametrize("direction,first", [("highest first", "South"), ("lowest to highest", "North")])
+def test_explicit_grouped_ranking_overrides_missing_or_inverted_plan_sort(direction, first):
+    from services.analysis_plan import apply_explicit_rank_order
+    plan = AnalysisPlan(operation="sum", group_by=["Region"], columns=["Revenue"], limit=1,
+                        descending=first == "North", explanation="Regional revenue")
+    corrected = apply_explicit_rank_order(plan, f"Rank regions by total Revenue, {direction}.")
+    result = run_plan(pd.DataFrame({"Region": ["North", "South"], "Revenue": [100, 120]}), corrected)
+    assert result["data"][0]["Region"] == first

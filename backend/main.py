@@ -120,6 +120,9 @@ if os.environ.get("FRONTEND_DIST"):
     site = Path(os.environ["FRONTEND_DIST"])
     app.mount("/assets", StaticFiles(directory=site / "assets"), name="assets")
 
+    if (site / "fonts").is_dir():
+        app.mount("/fonts", StaticFiles(directory=site / "fonts"), name="fonts")
+
     @app.get("/", include_in_schema=False)
     @app.get("/{page}", include_in_schema=False)
     def frontend(page: str = ""):

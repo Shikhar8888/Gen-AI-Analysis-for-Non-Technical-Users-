@@ -113,7 +113,28 @@ def request_plan(client, model, query, schema, context):
                 logging.getLogger(__name__).warning("Gemini planning model %s returned HTTP %s", model, retry_error.code)
                 if retry_error.code not in (404, 429, 503) or model == candidates[-1]:
                     raise
-    return AnalysisPlan.model_validate_json(response.text), response.model_version or model
+    plan = AnalysisPlan.model_validate_json(response.text)
+    return apply_explicit_rank_order(plan, query), response.model_version or model
+
+
+def apply_explicit_rank_order(plan, question):
+    """Honor an explicit direction when a grouped ranking has exactly one measure."""
+    if not plan.group_by or plan.operation in {"rows", "correlation", "unsupported"}:
+        return plan
+    highest = re.search(r"\b(?:highest|largest|greatest)(?: first| to (?:lowest|smallest|least))\b", question, re.I)
+    lowest = re.search(r"\b(?:lowest|smallest|least)(?: first| to (?:highest|largest|greatest))\b", question, re.I)
+    if bool(highest) == bool(lowest):
+        return plan
+    # Preserve a deliberate ranking of the grouping key itself (e.g. year).
+    if any(re.search(r"\b(?:sort|order|rank)(?:ed)? by " + re.escape(name) + r"\b", question, re.I)
+           for name in plan.group_by):
+        return plan
+    measures = [item.label for item in plan.measures] or [col for col in plan.columns if col not in plan.group_by]
+    if not measures and plan.operation == "count":
+        measures = ["count"]
+    if len(measures) != 1:
+        return plan
+    return plan.model_copy(update={"sort_by": measures[0], "descending": bool(highest)})
 
 
 def numeric_measure(series):
