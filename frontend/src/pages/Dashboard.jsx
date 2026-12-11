@@ -31,6 +31,7 @@ const ResponsiveGridLayout = WidthProvider(Responsive)
 
 // Filter options for chart types
 const FILTER_OPTIONS = [
+    { value: 'metric', label: 'Metric' },
     { value: 'all',       label: 'All Charts' },
     { value: 'bar',       label: 'Bar' },
     { value: 'line',      label: 'Line' },

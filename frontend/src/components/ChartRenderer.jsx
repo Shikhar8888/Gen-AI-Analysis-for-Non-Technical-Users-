@@ -8,7 +8,7 @@
  * ============================================================
  */
 
-import React, { useMemo } from 'react'
+import React, { useMemo, useState } from 'react'
 import {
     BarChart, Bar, LineChart, Line, PieChart, Pie, Cell,
     ScatterChart, Scatter, ZAxis,
@@ -63,8 +63,10 @@ function ChartTitle({ icon, label, reason }) {
     )
 }
 
-function ChartRenderer({ data, visualization, anomalies }) {
+function ChartRenderer({ data, visualization, anomalies, compact = false }) {
+    const [distribution, setDistribution] = useState('')
     const chartData = useMemo(() => {
+        if (visualization?.plot_data) return visualization.plot_data
         const axis = visualization?.x_axis
         if (!data || visualization?.chart_type !== 'line' || !axis) return data
         if (!visualization.axis_order) return data
@@ -73,7 +75,7 @@ function ChartRenderer({ data, visualization, anomalies }) {
     }, [data, visualization])
 
     const anomalyIndices = useMemo(() => {
-        if (!anomalies?.anomaly_indices || !visualization?.y_axis) return new Set()
+        if (visualization?.plot_data || !anomalies?.anomaly_indices || !visualization?.y_axis) return new Set()
         return new Set(anomalies.anomaly_indices[visualization.y_axis] || [])
     }, [anomalies, visualization])
 
@@ -96,12 +98,29 @@ function ChartRenderer({ data, visualization, anomalies }) {
 
     const measures = visualization.series?.length ? visualization.series : [y_axis]
 
+    if (chart_type === 'metric') {
+        return <dl className="result-metrics">{measures.map(key => <div key={key}>
+            <dt>{key}</dt><dd>{String(chartData[0][key] ?? '—')}</dd>
+        </div>)}</dl>
+    }
+
     // ── Data Table ─────────────────────────────────────────
     if (chart_type === 'table' || !x_axis) {
         const cols = Object.keys(chartData[0] || {})
+        const numeric = visualization.row_count === chartData.length && chartData.length > 1
+            ? cols.filter(key => chartData.some(row => typeof row[key] === 'number')
+                && chartData.every(row => row[key] == null || typeof row[key] === 'number'))
+            : []
         return (
             <div className="chart-container">
                 <ChartTitle icon="📋" label="Data Table" reason={reason} />
+                {numeric.length > 0 && <label className="distribution-choice">Explore a distribution
+                    <select className="input-field" value={distribution} onChange={e => setDistribution(e.target.value)}>
+                        <option value="">Choose a numeric column</option>
+                        {numeric.map(key => <option key={key} value={key}>{key}</option>)}
+                    </select>
+                </label>}
+                {numeric.includes(distribution) && <ChartRenderer data={chartData} visualization={{chart_type: 'histogram', x_axis: distribution}} compact={compact} />}
                 <div className="data-table-container">
                     <table className="data-table">
                         <thead><tr>{cols.map((c) => <th key={c}>{c}</th>)}</tr></thead>
@@ -123,7 +142,7 @@ function ChartRenderer({ data, visualization, anomalies }) {
         return (
             <div className="chart-container">
                 <ChartTitle icon="📊" label="Bar Chart" reason={reason} />
-                <ResponsiveContainer width="100%" height={400}>
+                <ResponsiveContainer width="100%" height={compact ? 205 : 350}>
                     <BarChart data={chartData}>
                         <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
                         <XAxis dataKey={x_axis} tick={{ fill: 'var(--color-text-muted)', fontSize: 12 }} />
@@ -143,7 +162,7 @@ function ChartRenderer({ data, visualization, anomalies }) {
         return (
             <div className="chart-container">
                 <ChartTitle icon="📈" label="Line Chart" reason={reason} />
-                <ResponsiveContainer width="100%" height={400}>
+                <ResponsiveContainer width="100%" height={compact ? 205 : 350}>
                     <LineChart data={chartData}>
                         <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
                         <XAxis dataKey={x_axis} tick={{ fill: 'var(--color-text-muted)', fontSize: 12 }} />
@@ -167,9 +186,9 @@ function ChartRenderer({ data, visualization, anomalies }) {
         return (
             <div className="chart-container">
                 <ChartTitle icon="🥧" label="Pie Chart" reason={reason} />
-                <ResponsiveContainer width="100%" height={400}>
+                <ResponsiveContainer width="100%" height={compact ? 205 : 350}>
                     <PieChart>
-                        <Pie data={pieData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={150} label>
+                        <Pie data={pieData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius="73%" label={!compact}>
                             {pieData.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
                         </Pie>
                         <Tooltip contentStyle={tooltipStyle} />
@@ -189,7 +208,7 @@ function ChartRenderer({ data, visualization, anomalies }) {
         return (
             <div className="chart-container">
                 <ChartTitle icon="🔵" label="Scatter Plot" reason={reason} />
-                <ResponsiveContainer width="100%" height={400}>
+                <ResponsiveContainer width="100%" height={compact ? 205 : 350}>
                     <ScatterChart margin={{ bottom: 20, left: 10 }}>
                         <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
                         <XAxis type="number" domain={['auto', 'auto']} dataKey="x" name={x_axis} tick={{ fill: 'var(--color-text-muted)', fontSize: 12 }}
@@ -211,7 +230,7 @@ function ChartRenderer({ data, visualization, anomalies }) {
         return (
             <div className="chart-container">
                 <ChartTitle icon="📉" label={`Histogram — ${x_axis}`} reason={reason} />
-                <ResponsiveContainer width="100%" height={400}>
+                <ResponsiveContainer width="100%" height={compact ? 205 : 350}>
                     <BarChart data={bins} barCategoryGap="2%">
                         <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
                         <XAxis dataKey="range" tick={{ fill: 'var(--color-text-muted)', fontSize: 10 }} interval="preserveStartEnd" />

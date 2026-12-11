@@ -12,7 +12,7 @@
  * ============================================================
  */
 
-import React, { useState, useCallback, useEffect } from 'react'
+import React, { useState, useCallback, useEffect, useRef } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { askQuery } from '../api/queries'
 import { exportExcel, getMyDatasets, getSchema } from '../api/datasets'
@@ -27,7 +27,7 @@ import { getSavedQueries, deleteSavedQuery } from '../api/savedQueries'
 
 // Available chart type options for the dropdown
 const CHART_OPTIONS = [
-    { value: 'auto',      label: 'Automatic · match the question and data' },
+    { value: 'auto',      label: 'Automatic · best fit' },
     { value: 'bar',       label: '📊 Bar Chart' },
     { value: 'line',      label: '📈 Line Chart' },
     { value: 'pie',       label: '🥧 Pie Chart' },
@@ -59,16 +59,30 @@ function Query() {
 
     // Dataset list from DB
     const [myDatasets, setMyDatasets] = useState([])
-    const [searchParams] = useSearchParams()
+    const [searchParams, setSearchParams] = useSearchParams()
+    const resultAnchor = useRef(null)
     useEffect(() => {
-        getMyDatasets().then(setMyDatasets).catch(() => {})
+        if (result || error) {
+            resultAnchor.current?.focus({ preventScroll: true })
+            resultAnchor.current?.scrollIntoView({ block: 'start', behavior: 'instant' })
+        }
+    }, [result, error])
+    useEffect(() => {
+        let active = true
+        getMyDatasets().then(rows => {
+            if (!active) return
+            setMyDatasets(rows)
+            const available = rows.filter(row => row.in_memory)
+            if (!searchParams.has('dataset') && available.length === 1) setDatasetId(available[0].dataset_id)
+        }).catch(() => { if (active) setError('Could not load your datasets. Refresh the page to retry.') })
         // Gap 10: Pre-select dataset from URL params (e.g. /query?dataset=3)
         const urlDataset = searchParams.get('dataset')
         if (urlDataset) setDatasetId(urlDataset)
         // Support re-run from History page
         const rerunQuery = searchParams.get('rerun')
         if (rerunQuery) setQuery(rerunQuery)
-    }, [])
+        return () => { active = false }
+    }, [searchParams])
 
     // Data preview state
     const [previewData, setPreviewData] = useState(null)
@@ -255,29 +269,7 @@ function Query() {
         <>
         <div className="analysis-workbench">
             <header className="analysis-intro"><h1 className="page-title">Ask your data.</h1>
-                <p>Choose a file, ask a question, and explore the result.</p></header>
-
-            {/* Conversation History Thread */}
-            {conversationHistory.length > 0 && (
-                <div className="card" style={{ marginBottom: 'var(--space-lg)', maxHeight: '200px', overflowY: 'auto' }}>
-                    <h4 style={{ color: 'var(--color-accent)', marginBottom: 'var(--space-sm)', fontSize: '0.85rem' }}>
-                        💬 Conversation ({conversationHistory.length} queries)
-                    </h4>
-                    {conversationHistory.map((item, i) => (
-                        <div key={i} style={{
-                            padding: '6px 10px', marginBottom: '4px',
-                            background: 'var(--color-bg-secondary)', borderRadius: 'var(--border-radius-sm)',
-                            fontSize: '0.8rem',
-                        }}>
-                            <span style={{ color: 'var(--color-accent)' }}>▶</span>
-                            <span style={{ marginLeft: '6px' }}>{item.query}</span>
-                            <span style={{ color: 'var(--color-text-muted)', marginLeft: '8px', fontSize: '0.7rem' }}>
-                                {item.timestamp}
-                            </span>
-                        </div>
-                    ))}
-                </div>
-            )}
+                <p>Choose a file. Ask a question. See the answer.</p></header>
 
             {/* Dataset Picker + Chart Type */}
             <div className="grid-2" style={{ marginBottom: 'var(--space-md)' }}>
@@ -289,7 +281,12 @@ function Query() {
                                 id="dataset-picker" disabled={loading}
                                 className="input-field"
                                 value={datasetId}
-                                onChange={(e) => setDatasetId(e.target.value)}
+                                onChange={e => {
+                                    setDatasetId(e.target.value)
+                                    const params = new URLSearchParams(searchParams)
+                                    params.set('dataset', e.target.value)
+                                    setSearchParams(params, { replace: true })
+                                }}
                             >
                                 <option value="">— Select a dataset —</option>
                                 {myDatasets.map((d) => (
@@ -335,7 +332,7 @@ function Query() {
                     />
                     <VoiceRecorder onTranscript={handleTranscript} />
                     <button className="btn btn-primary" type="submit" disabled={loading || !datasetId || !query.trim()}>
-                        {loading ? '⏳ Analysing...' : '🔍 Analyse'}
+                        {loading ? '⏳ Analysing...' : 'Run query ↗'}
                     </button>
                 </div>
                 {datasetId && previewData && <button type="button" className="question-example" disabled={loading}
@@ -344,6 +341,148 @@ function Query() {
                 <p className="analysis-disclosure">When Gemini is enabled, it receives your question, column names and types, and recent questions and calculation details for this dataset.</p>
             </form>
 
+            {/* Loading Spinner */}
+            {loading && (
+                <div style={{ display: 'flex', justifyContent: 'center', padding: '2rem' }}>
+                    <div className="spinner" />
+                    <span style={{ marginLeft: '1rem', color: 'var(--color-text-muted)' }}>
+                        Processing your query...
+                    </span>
+                </div>
+            )}
+
+            {/* Error */}
+            {error && <div ref={resultAnchor} tabIndex={-1} role="alert" className="alert alert-error" style={{ marginTop: 'var(--space-md)' }}>{error}</div>}
+
+            {/* Results */}
+            {result && (
+                <div id="query-result-section" ref={resultAnchor} tabIndex={-1} aria-label="Query result" className="result-section" style={{ marginTop: 'var(--space-lg)' }}>
+                    <header className="answer-heading"><span aria-hidden="true">↳</span><h2>{result.query || query}</h2></header>
+                    {/* Chart — key forces full remount on each new query */}
+                    {result.result?.data && result.visualization && (
+                        <ChartRenderer
+                            key={`chart-${queryKey}`}
+                            data={result.result.data}
+                            visualization={result.visualization}
+                            anomalies={result.anomalies}
+                        />
+                    )}
+
+                    {result.visualization?.chart_type !== 'table' && result.result?.data?.length > 0 &&
+                        <details className="result-values" key={queryKey}><summary>View the calculated values</summary>
+                            <ChartRenderer data={result.result.data} visualization={{ chart_type: 'table' }} />
+                        </details>}
+
+                    {/* Generated Code Card */}
+                    <div className="card" style={{ marginBottom: 'var(--space-lg)' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
+                            <h3 style={{ color: 'var(--color-accent)', marginBottom: 'var(--space-sm)' }}>
+                                {result.analysis_provider === 'gemini' ? 'Gemini analysis' : 'Built-in analysis'}
+                            </h3>
+                            <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                                <button
+                                    className={`btn ${addedToDashboard ? 'btn-secondary' : 'btn-primary'}`}
+                                    onClick={handleAddToDashboard}
+                                    disabled={addedToDashboard}
+                                    style={{ padding: '0.4rem 1rem', fontSize: '0.85rem' }}
+                                >
+                                    {addedToDashboard ? '✓ Pinned' : '📌 Add to Dashboard'}
+                                </button>
+                                <button
+                                    className="btn btn-secondary"
+                                    onClick={handleExportExcel}
+                                    style={{ padding: '0.4rem 1rem', fontSize: '0.85rem' }}
+                                >
+                                    📊 Excel
+                                </button>
+                                <button
+                                    className="btn btn-secondary"
+                                    onClick={handleExportImage}
+                                    style={{ padding: '0.4rem 1rem', fontSize: '0.85rem' }}
+                                >
+                                    🖼️ Image
+                                </button>
+                                <button
+                                    className="btn btn-secondary"
+                                    onClick={handleReadAloud}
+                                    disabled={ttsLoading}
+                                    title="Read the AI narration aloud"
+                                    style={{ padding: '0.4rem 1rem', fontSize: '0.85rem' }}
+                                >
+                                    {ttsLoading ? '⏳...' : ttsAudio ? '⏹️ Stop' : '🔊 Read Aloud'}
+                                </button>
+                                <button
+                                    className="btn btn-secondary"
+                                    onClick={() => setShowSaveModal(true)}
+                                    style={{ padding: '0.4rem 1rem', fontSize: '0.85rem' }}
+                                >
+                                    💾 Save Query
+                                </button>
+                                <button
+                                    className="btn btn-secondary"
+                                    onClick={() => setShowReportModal(true)}
+                                    style={{ padding: '0.4rem 1rem', fontSize: '0.85rem' }}
+                                >
+                                    📄 PDF Report
+                                </button>
+                                {addedToDashboard && (
+                                    <Link to="/dashboard" className="btn btn-primary" style={{ padding: '0.4rem 1rem', fontSize: '0.85rem' }}>
+                                        📊 View Dashboard
+                                    </Link>
+                                )}
+                            </div>
+                        </div>
+                        <p style={{ fontSize: '0.85rem', color: 'var(--color-text-secondary)', marginBottom: '0.5rem' }}>
+                            {result.explanation}
+                        </p>
+                        <details className="calculation-details"><summary>Calculation details</summary>
+                            <code className="history-code">{result.generated_code}</code></details>
+                        {result.validation_warnings?.length > 0 && (
+                            <div className="alert alert-info" style={{ marginTop: 'var(--space-sm)' }}>
+                                ⚠️ Warnings: {result.validation_warnings.join(', ')}
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Anomaly Alerts */}
+                    {result.anomalies?.anomaly_count > 0 && (
+                        <div className="card" style={{ marginTop: 'var(--space-md)', borderLeft: '3px solid var(--color-danger)' }}>
+                            <h4 style={{ color: 'var(--color-danger)', marginBottom: 'var(--space-sm)' }}>
+                                ⚠️ {result.anomalies.anomaly_count} Anomal{result.anomalies.anomaly_count === 1 ? 'y' : 'ies'} Detected
+                            </h4>
+                            <ul style={{ margin: 0, paddingLeft: '1.2rem', fontSize: '0.85rem', color: 'var(--color-text-secondary)' }}>
+                                {result.anomalies.insights.map((msg, i) => (
+                                    <li key={i} style={{ marginBottom: '4px' }}>{msg}</li>
+                                ))}
+                            </ul>
+                        </div>
+                    )}
+
+                    {/* Insights */}
+                    {(result.insights || result.narration || result.suggestions?.length > 0) && (
+                        <div style={{ marginTop: 'var(--space-lg)' }}>
+                            <InsightDisplay
+                                insights={result.insights}
+                                narration={result.narration}
+                                suggestions={result.suggestions}
+                                onSuggestionClick={handleSuggestionClick}
+                            />
+                        </div>
+                    )}
+
+                    {/* Link to dedicated Data Cleaning page */}
+                    <div className="card" style={{ marginTop: 'var(--space-lg)', display: 'flex', alignItems: 'center', gap: '0.75rem', padding: 'var(--space-md) var(--space-lg)' }}>
+                        <span style={{ fontSize: '1.2rem' }}>🧹</span>
+                        <div style={{ flex: 1 }}>
+                            <div style={{ fontWeight: 600, fontSize: '0.9rem', color: 'var(--color-text-primary)' }}>Need to clean your data?</div>
+                            <div style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)' }}>Remove duplicates, fill missing values, and more</div>
+                        </div>
+                        <Link to={`/cleaning?dataset=${datasetId}`} className="btn btn-secondary" style={{ padding: '0.4rem 1rem', fontSize: '0.82rem', borderRadius: 8, textDecoration: 'none' }}>
+                            Open Data Cleaning →
+                        </Link>
+                    </div>
+                </div>
+            )}
             {/* Anomaly Threshold Controls */}
             <div style={{ marginBottom: 'var(--space-md)' }}>
                 <button
@@ -444,147 +583,28 @@ function Query() {
                 </div>
             )}
 
-            {/* Loading Spinner */}
-            {loading && (
-                <div style={{ display: 'flex', justifyContent: 'center', padding: '2rem' }}>
-                    <div className="spinner" />
-                    <span style={{ marginLeft: '1rem', color: 'var(--color-text-muted)' }}>
-                        Processing your query...
-                    </span>
+            {/* Conversation History Thread */}
+            {conversationHistory.length > 0 && (
+                <div className="card" style={{ marginBottom: 'var(--space-lg)', maxHeight: '200px', overflowY: 'auto' }}>
+                    <h4 style={{ color: 'var(--color-accent)', marginBottom: 'var(--space-sm)', fontSize: '0.85rem' }}>
+                        💬 Conversation ({conversationHistory.length} queries)
+                    </h4>
+                    {conversationHistory.map((item, i) => (
+                        <div key={i} style={{
+                            padding: '6px 10px', marginBottom: '4px',
+                            background: 'var(--color-bg-secondary)', borderRadius: 'var(--border-radius-sm)',
+                            fontSize: '0.8rem',
+                        }}>
+                            <span style={{ color: 'var(--color-accent)' }}>▶</span>
+                            <span style={{ marginLeft: '6px' }}>{item.query}</span>
+                            <span style={{ color: 'var(--color-text-muted)', marginLeft: '8px', fontSize: '0.7rem' }}>
+                                {item.timestamp}
+                            </span>
+                        </div>
+                    ))}
                 </div>
             )}
 
-            {/* Error */}
-            {error && <div className="alert alert-error" style={{ marginTop: 'var(--space-md)' }}>{error}</div>}
-
-            {/* Results */}
-            {result && (
-                <div id="query-result-section" className="result-section" style={{ marginTop: 'var(--space-lg)' }}>
-                    {/* Generated Code Card */}
-                    <div className="card" style={{ marginBottom: 'var(--space-lg)' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
-                            <h3 style={{ color: 'var(--color-accent)', marginBottom: 'var(--space-sm)' }}>
-                                {result.analysis_provider === 'gemini' ? 'Gemini analysis' : 'Built-in analysis'}
-                            </h3>
-                            <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-                                <button
-                                    className={`btn ${addedToDashboard ? 'btn-secondary' : 'btn-primary'}`}
-                                    onClick={handleAddToDashboard}
-                                    disabled={addedToDashboard}
-                                    style={{ padding: '0.4rem 1rem', fontSize: '0.85rem' }}
-                                >
-                                    {addedToDashboard ? '✓ Pinned' : '📌 Add to Dashboard'}
-                                </button>
-                                <button
-                                    className="btn btn-secondary"
-                                    onClick={handleExportExcel}
-                                    style={{ padding: '0.4rem 1rem', fontSize: '0.85rem' }}
-                                >
-                                    📊 Excel
-                                </button>
-                                <button
-                                    className="btn btn-secondary"
-                                    onClick={handleExportImage}
-                                    style={{ padding: '0.4rem 1rem', fontSize: '0.85rem' }}
-                                >
-                                    🖼️ Image
-                                </button>
-                                <button
-                                    className="btn btn-secondary"
-                                    onClick={handleReadAloud}
-                                    disabled={ttsLoading}
-                                    title="Read the AI narration aloud"
-                                    style={{ padding: '0.4rem 1rem', fontSize: '0.85rem' }}
-                                >
-                                    {ttsLoading ? '⏳...' : ttsAudio ? '⏹️ Stop' : '🔊 Read Aloud'}
-                                </button>
-                                <button
-                                    className="btn btn-secondary"
-                                    onClick={() => setShowSaveModal(true)}
-                                    style={{ padding: '0.4rem 1rem', fontSize: '0.85rem' }}
-                                >
-                                    💾 Save Query
-                                </button>
-                                <button
-                                    className="btn btn-secondary"
-                                    onClick={() => setShowReportModal(true)}
-                                    style={{ padding: '0.4rem 1rem', fontSize: '0.85rem' }}
-                                >
-                                    📄 PDF Report
-                                </button>
-                                {addedToDashboard && (
-                                    <Link to="/dashboard" className="btn btn-primary" style={{ padding: '0.4rem 1rem', fontSize: '0.85rem' }}>
-                                        📊 View Dashboard
-                                    </Link>
-                                )}
-                            </div>
-                        </div>
-                        <p style={{ fontSize: '0.85rem', color: 'var(--color-text-secondary)', marginBottom: '0.5rem' }}>
-                            {result.explanation}
-                        </p>
-                        <details className="calculation-details"><summary>Calculation details</summary>
-                            <code className="history-code">{result.generated_code}</code></details>
-                        {result.validation_warnings?.length > 0 && (
-                            <div className="alert alert-info" style={{ marginTop: 'var(--space-sm)' }}>
-                                ⚠️ Warnings: {result.validation_warnings.join(', ')}
-                            </div>
-                        )}
-                    </div>
-
-                    {/* Chart — key forces full remount on each new query */}
-                    {result.result?.data && result.visualization && (
-                        <ChartRenderer
-                            key={`chart-${queryKey}`}
-                            data={result.result.data}
-                            visualization={result.visualization}
-                            anomalies={result.anomalies}
-                        />
-                    )}
-
-                    {result.visualization?.chart_type !== 'table' && result.result?.data?.length > 0 &&
-                        <details className="result-values" key={queryKey}><summary>View the calculated values</summary>
-                            <ChartRenderer data={result.result.data} visualization={{ chart_type: 'table' }} />
-                        </details>}
-
-                    {/* Anomaly Alerts */}
-                    {result.anomalies?.anomaly_count > 0 && (
-                        <div className="card" style={{ marginTop: 'var(--space-md)', borderLeft: '3px solid var(--color-danger)' }}>
-                            <h4 style={{ color: 'var(--color-danger)', marginBottom: 'var(--space-sm)' }}>
-                                ⚠️ {result.anomalies.anomaly_count} Anomal{result.anomalies.anomaly_count === 1 ? 'y' : 'ies'} Detected
-                            </h4>
-                            <ul style={{ margin: 0, paddingLeft: '1.2rem', fontSize: '0.85rem', color: 'var(--color-text-secondary)' }}>
-                                {result.anomalies.insights.map((msg, i) => (
-                                    <li key={i} style={{ marginBottom: '4px' }}>{msg}</li>
-                                ))}
-                            </ul>
-                        </div>
-                    )}
-
-                    {/* Insights */}
-                    {(result.insights || result.narration || result.suggestions?.length > 0) && (
-                        <div style={{ marginTop: 'var(--space-lg)' }}>
-                            <InsightDisplay
-                                insights={result.insights}
-                                narration={result.narration}
-                                suggestions={result.suggestions}
-                                onSuggestionClick={handleSuggestionClick}
-                            />
-                        </div>
-                    )}
-
-                    {/* Link to dedicated Data Cleaning page */}
-                    <div className="card" style={{ marginTop: 'var(--space-lg)', display: 'flex', alignItems: 'center', gap: '0.75rem', padding: 'var(--space-md) var(--space-lg)' }}>
-                        <span style={{ fontSize: '1.2rem' }}>🧹</span>
-                        <div style={{ flex: 1 }}>
-                            <div style={{ fontWeight: 600, fontSize: '0.9rem', color: 'var(--color-text-primary)' }}>Need to clean your data?</div>
-                            <div style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)' }}>Remove duplicates, fill missing values, and more</div>
-                        </div>
-                        <Link to={`/cleaning?dataset=${datasetId}`} className="btn btn-secondary" style={{ padding: '0.4rem 1rem', fontSize: '0.82rem', borderRadius: 8, textDecoration: 'none' }}>
-                            Open Data Cleaning →
-                        </Link>
-                    </div>
-                </div>
-            )}
         </div>
 
         {/* Save Query Modal */}

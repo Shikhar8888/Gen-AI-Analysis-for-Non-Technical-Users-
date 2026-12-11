@@ -110,3 +110,28 @@ def test_formatted_amounts_use_numeric_extrema_in_individual_and_mixed_statistic
     assert calculate(rows, operation="aggregate", measures=[
         {"statistic": "min", "column": "Value", "label": "Low"},
         {"statistic": "max", "column": "Value", "label": "High"}])["data"] == [{"Low": -80, "High": 120}]
+
+
+def test_automatic_chart_survives_table_hint_and_honors_explicit_table():
+    rows = [{"Region": "East", "Revenue": 16}, {"Region": "West", "Revenue": 4}]
+    inputs = (rows, list(rows[0]), len(rows))
+    assert select_visualization(*inputs, recommendation="table")["chart_type"] == "bar"
+    assert select_visualization(*inputs, graph_type="table")["chart_type"] == "table"
+    assert select_visualization(*inputs, question="show revenue by region as a table")["chart_type"] == "table"
+
+
+def test_two_group_trend_preserves_missing_combinations_and_sorts_dates():
+    rows = [{"Date": "2026-02", "Region": "East", "Revenue": 10},
+            {"Date": "2026-01", "Region": "West", "Revenue": 3},
+            {"Date": "2026-01", "Region": "East", "Revenue": 0}]
+    result = select_visualization(rows, list(rows[0]), 3, dimensions=["Region", "Date"])
+    assert result["chart_type"] == "line"
+    assert result["plot_data"] == [
+        {"Date": "2026-01", "Region = East": 0, "Region = West": 3},
+        {"Date": "2026-02", "Region = East": 10, "Region = West": None}]
+
+
+def test_metric_preserves_each_named_value_without_implying_comparable_units():
+    rows = [{"Revenue": 0, "Orders": 5}]
+    result = select_visualization(rows, list(rows[0]), 1, recommendation="table")
+    assert result["chart_type"] == "metric" and result["series"] == ["Revenue", "Orders"]

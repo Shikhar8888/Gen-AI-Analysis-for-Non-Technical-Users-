@@ -42,7 +42,7 @@ def test_unknown_measure_is_rejected():
     ([{"city":"A","sales":3},{"city":"B","sales":7}], "share of sales", "pie", "pie"),
     ([{"city":"A","sales":-3},{"city":"B","sales":7}], "share of sales", "pie", "bar"),
     ([{"cost":1,"sales":7},{"cost":4,"sales":9}], "relationship", "scatter", "scatter"),
-    ([{"total":12}], "total sales", "pie", "table"),
+    ([{"total":12}], "total sales", "pie", "metric"),
 ])
 def test_chart_uses_real_result_shape(rows,question,hint,kind):
     assert select_visualization(rows,list(rows[0]),len(rows),question=question,recommendation=hint)["chart_type"] == kind

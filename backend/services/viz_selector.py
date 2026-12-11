@@ -39,7 +39,7 @@ def select_visualization(data, columns, row_count, graph_type=None, *, question=
     if row_count > len(data):
         return spec("table", f"Showing the first {len(data):,} of {row_count:,} result rows.")
     table = spec("table", "Read the exact values in the result table.")
-    if len(data) < 2:
+    if not data:
         return table
     frame = pd.DataFrame(data)
     temporal = {c: values for c in columns if (values := time_order(frame[c])) is not None}
@@ -51,7 +51,31 @@ def select_visualization(data, columns, row_count, graph_type=None, *, question=
         metrics = metrics[-1:]
     options = {"table": table}
     chosen = "table"
-    if len(labels) == 1 and metrics:
+    if len(data) == 1 and metrics and not labels:
+        options["metric"] = spec("metric", "Calculated from the selected dataset.", ys=metrics)
+        chosen = "metric"
+    elif len(dimensions) == 2 and len(metrics) == 1 and set(labels) == set(dimensions):
+        # Preserve the two grouping keys. Each plotted value comes from one computed row.
+        x, split = dimensions
+        if split in temporal and x not in temporal:
+            x, split = split, x
+        metric = metrics[0]
+        if (frame[[x, split]].notna().all().all() and not frame.duplicated([x, split]).any()
+                and frame[split].nunique() <= 6 and (x in temporal or frame[x].nunique() <= 40)):
+            categories = list(frame[split].unique())
+            series = [f"{split} = {value}" for value in categories]
+            if len(set(series + [x])) == len(series) + 1:
+                wide = frame.pivot(index=x, columns=split, values=metric).reindex(
+                    index=frame[x].unique(), columns=categories)
+                wide.columns = series
+                plot = wide.reset_index()
+                if x in temporal:
+                    plot = plot.loc[time_order(plot[x]).sort_values(kind="stable").index]
+                points = plot.astype(object).where(plot.notna(), None).to_dict("records")
+                for kind in (["bar", "line"] if x in temporal else ["bar"]):
+                    options[kind] = dict(spec(kind, f"{metric} by {x} and {split}.", x, series), plot_data=points)
+                    chosen = kind
+    elif len(labels) == 1 and metrics:
         x = labels[0]
         if (operation == "correlation" or (operation is None and list(frame[x].astype(str)) == metrics)) and len(metrics) >= 2:
             options["heatmap"] = spec("heatmap", "Each cell is a pairwise correlation coefficient.", x)
@@ -71,7 +95,7 @@ def select_visualization(data, columns, row_count, graph_type=None, *, question=
                 options["pie"] = spec("pie", f"Each slice shows one category’s share of {metrics[0]}.", x, metrics)
                 if is_share:
                     chosen = "pie"
-    elif not labels and len(metrics) == 2:
+    elif len(data) > 1 and not labels and len(metrics) == 2:
         options["scatter"] = spec("scatter", "Each point represents a pair of measured values.", metrics[0], metrics[1:])
         chosen = "scatter"
     elif not labels and len(metrics) == 1:
@@ -80,6 +104,8 @@ def select_visualization(data, columns, row_count, graph_type=None, *, question=
 
     if graph_type and graph_type != "auto":
         return options.get(graph_type, spec("table", f"A {graph_type} chart cannot represent this result faithfully."))
-    if recommendation in options and (recommendation != "pie" or is_share):
+    if re.search(r"\b(as a table|tabular|in a table|table only)\b", question, re.I):
+        return table
+    if recommendation in options and recommendation != "table" and (recommendation != "pie" or is_share):
         chosen = recommendation
     return options[chosen]
