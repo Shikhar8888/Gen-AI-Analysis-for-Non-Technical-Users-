@@ -91,3 +91,8 @@
     .store-nav .profile-link > span:last-child { display: none; }
     .store-brand { font-size: 1.15rem; }
 }
+.chat-header .btn-icon { display: grid; place-items: center; background: transparent; color: white; border: 1px solid #777; width: 36px; height: 36px; font: 600 1.25rem/1 sans-serif; }
+.store-tools summary { white-space: nowrap; }
+@media (max-width: 480px) {
+    .store-nav .profile-link > span:last-child { display: none; }
+}
