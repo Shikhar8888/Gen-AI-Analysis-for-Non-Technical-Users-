@@ -9,6 +9,7 @@
  */
 
 import React, { useMemo, useState } from 'react'
+import DenseScatter from './DenseScatter'
 import {
     BarChart, Bar, LineChart, Line, PieChart, Pie, Cell,
     ScatterChart, Scatter, ZAxis,
@@ -169,7 +170,7 @@ function ChartRenderer({ data, visualization, anomalies, compact = false }) {
                         <YAxis tick={{ fill: 'var(--color-text-muted)', fontSize: 12 }} />
                         <Tooltip contentStyle={tooltipStyle} />
                         <Legend />
-                        {measures.map((measure, index) => <Line key={measure} type="linear" dataKey={measure} stroke={COLORS[index % COLORS.length]} strokeWidth={2.5} dot={{ r: 3 }} />)}
+                        {measures.map((measure, index) => <Line key={measure} type="linear" dataKey={measure} stroke={COLORS[index % COLORS.length]} strokeWidth={2.5} dot={chartData.length <= 80 ? { r: 3 } : false} isAnimationActive={chartData.length <= 80} />)}
                         {anomalyDots.map((d) => <ReferenceDot key={d.key} x={d.x} y={d.y} r={8} fill="#e74c3c" stroke="#fff" strokeWidth={2} />)}
                     </LineChart>
                 </ResponsiveContainer>
@@ -188,7 +189,7 @@ function ChartRenderer({ data, visualization, anomalies, compact = false }) {
                 <ChartTitle icon="🥧" label="Pie Chart" reason={reason} />
                 <ResponsiveContainer width="100%" height={compact ? 205 : 350}>
                     <PieChart>
-                        <Pie data={pieData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius="73%" label={!compact}>
+                        <Pie data={pieData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius="73%" label={compact ? false : entry => entry.name + ' ' + (entry.percent * 100).toFixed(1) + '%'}>
                             {pieData.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
                         </Pie>
                         <Tooltip contentStyle={tooltipStyle} />
@@ -201,6 +202,12 @@ function ChartRenderer({ data, visualization, anomalies, compact = false }) {
 
     // ── Scatter Chart ──────────────────────────────────────
     if (chart_type === 'scatter') {
+        if (visualization.points) {
+            return <div className="chart-container">
+                <ChartTitle icon="🔵" label="Scatter Plot" reason={reason} />
+                <DenseScatter points={visualization.points} xLabel={x_axis} yLabel={y_axis} height={compact ? 205 : 350} />
+            </div>
+        }
         const scatterData = chartData.filter(item => item[x_axis] != null && item[y_axis] != null).map((item) => ({
             x: Number(item[x_axis]) || 0,
             y: Number(item[y_axis]) || 0,
@@ -226,7 +233,10 @@ function ChartRenderer({ data, visualization, anomalies, compact = false }) {
 
     // ── Histogram ──────────────────────────────────────────
     if (chart_type === 'histogram') {
-        const bins = buildHistogramBins(chartData, x_axis, 15)
+        const bins = visualization.bins?.map(({ lower, upper, count }, index, all) => ({
+            range: '[' + Number(lower.toPrecision(6)) + ', ' + Number(upper.toPrecision(6)) + (index === all.length - 1 ? ']' : ')'),
+            count,
+        })) ?? buildHistogramBins(chartData, x_axis, 15)
         return (
             <div className="chart-container">
                 <ChartTitle icon="📉" label={`Histogram — ${x_axis}`} reason={reason} />

@@ -165,7 +165,7 @@ def ask_query(
                 raise HTTPException(503, "Google rejected the analysis request format.") from None
             raise HTTPException(503, "Gemini could not return a usable plan. Please try again.") from None
         try:
-            exec_result = run_plan(df, plan)
+            exec_result = run_plan(df, plan, include_frame=True)
         except (ValueError, TypeError, KeyError, OverflowError) as exc:
             return {"success": False, "errors": [str(exc)], "analysis_provider": "gemini"}
         generated_code = plan.model_dump_json(exclude_defaults=True)
@@ -221,6 +221,7 @@ def ask_query(
         question=req.query, recommendation=plan.chart if plan else None,
         dimensions=plan.group_by if plan else (), operation=plan.operation if plan else None,
         percent_of_total=plan.percent_of_total if plan else False,
+        full_frame=exec_result.pop("full_frame", None),
     )
 
     # ── 6. Generate insights ──────────────────────────────

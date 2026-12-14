@@ -369,7 +369,9 @@ function Query() {
                     )}
 
                     {result.visualization?.chart_type !== 'table' && result.result?.data?.length > 0 &&
-                        <details className="result-values" key={queryKey}><summary>View the calculated values</summary>
+                        <details className="result-values" key={queryKey}><summary>{result.result.row_count > result.result.data.length
+                                ? 'Preview ' + result.result.data.length + ' of ' + result.result.row_count.toLocaleString() + ' rows'
+                                : 'View the calculated values'}</summary>
                             <ChartRenderer data={result.result.data} visualization={{ chart_type: 'table' }} />
                         </details>}
 

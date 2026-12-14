@@ -145,3 +145,45 @@ def test_explicit_grouped_ranking_overrides_missing_or_inverted_plan_sort(direct
     corrected = apply_explicit_rank_order(plan, f"Rank regions by total Revenue, {direction}.")
     result = run_plan(pd.DataFrame({"Region": ["North", "South"], "Revenue": [100, 120]}), corrected)
     assert result["data"][0]["Region"] == first
+
+
+def test_large_distribution_includes_values_after_preview_and_skips_missing():
+    frame = pd.DataFrame({"value": [0] * 500 + [100] * 99 + [None]})
+    plan = AnalysisPlan(operation="rows", columns=["value"], chart="histogram", explanation="Distribution")
+    answer = run_plan(frame, plan, include_frame=True)
+    chart = select_visualization(answer["data"], answer["columns"], answer["row_count"],
+                                 full_frame=answer["full_frame"], operation="rows")
+    assert chart["chart_type"] == "histogram"
+    assert len(answer["data"]) == 500
+    assert chart["bins"][0]["count"] == 500 and chart["bins"][-1]["count"] == 99
+    assert sum(b["count"] for b in chart["bins"]) == 599
+
+
+def test_daily_chart_beyond_preview_is_complete_and_chronological():
+    frame = pd.DataFrame({"day": pd.date_range("2023-01-01", periods=731).strftime("%Y-%m-%d"),
+                          "total": range(731)}).iloc[::-1]
+    chart = select_visualization(frame.head(500).to_dict("records"), list(frame), len(frame),
+                                 dimensions=["day"], operation="sum", full_frame=frame)
+    assert chart["chart_type"] == "line"
+    assert [row["total"] for row in chart["plot_data"]] == list(range(731))
+
+
+def test_observation_request_uses_pairs_while_coefficient_uses_matrix():
+    from services.analysis_plan import resolve_pair_intent
+    matrix = AnalysisPlan(operation="correlation", columns=["x", "y"], explanation="Compare")
+    pairs = resolve_pair_intent(matrix, "Show x and y as individual observations")
+    assert pairs.operation == "rows"
+    assert resolve_pair_intent(pairs, "Show the Pearson correlation of x and y").operation == "correlation"
+    frame = pd.DataFrame({"x": list(range(600)), "y": [None] + [0] * 599})
+    chart = select_visualization(frame.head(500).to_dict("records"), list(frame), len(frame),
+                                 operation=pairs.operation, full_frame=frame)
+    assert chart["chart_type"] == "scatter"
+    assert len(chart["points"]) == 599 and chart["points"][-1] == [599, 0]
+
+
+def test_automatic_time_series_and_shares_prioritize_question_over_conflicting_hints():
+    rows = [{"Month": "Jan", "n": 3}, {"Month": "Feb", "n": 1}]
+    assert select_visualization(rows, list(rows[0]), 2, question="Monthly totals", recommendation="bar")["chart_type"] == "line"
+    assert select_visualization(rows, list(rows[0]), 2, question="Rank months by volume", recommendation="line")["chart_type"] == "bar"
+    sales = [{"City": "A", "Revenue": 75}, {"City": "B", "Revenue": 25}]
+    assert select_visualization(sales, list(sales[0]), 2, percent_of_total=True, recommendation="bar")["chart_type"] == "pie"

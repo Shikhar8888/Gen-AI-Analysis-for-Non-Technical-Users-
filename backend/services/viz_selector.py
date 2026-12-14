@@ -1,7 +1,9 @@
 """Choose chart encodings that preserve the dimensions and measures in a result."""
 import calendar
+import json
 import re
 
+import numpy as np
 import pandas as pd
 
 
@@ -30,13 +32,60 @@ def time_order(series):
     return None
 
 
+def large_result_chart(frame, dimensions, graph_type, operation):
+    """Compute a bounded chart payload independently of the table preview."""
+    fields = list(frame.columns)
+    measures = [col for col in fields if col not in dimensions and pd.api.types.is_numeric_dtype(frame[col])
+                and not pd.api.types.is_bool_dtype(frame[col])]
+    auto = graph_type in (None, "auto")
+    if len(dimensions) == 1 and 1 <= len(measures) <= 4 and len(frame) <= 3000 and (auto or graph_type == "line"):
+        x = dimensions[0]
+        order = time_order(frame[x])
+        if order is not None and len(order) == len(frame) and order.is_unique:
+            ordered = frame.loc[order.sort_values(kind="stable").index, [x, *measures]]
+            return {"chart_type": "line", "x_axis": x, "series": measures, "y_axis": measures[0],
+                    "reason": f"All {len(frame):,} periods in chronological order.",
+                    "plot_data": json.loads(ordered.to_json(orient="records", date_format="iso"))}
+    if operation != "rows" or fields != measures:
+        return None
+    if len(fields) == 1 and (auto or graph_type == "histogram"):
+        x = fields[0]
+        values = frame[x].dropna().to_numpy(dtype=float)
+        values = values[np.isfinite(values)]
+        if not len(values):
+            return None
+        counts, edges = np.histogram(values, bins=1 if values.min() == values.max() else 15)
+        bins = [{"lower": float(edges[i]), "upper": float(edges[i + 1]), "count": int(count)}
+                for i, count in enumerate(counts)]
+        return {"chart_type": "histogram", "x_axis": x, "series": [], "y_axis": None, "bins": bins,
+                "reason": f"Frequencies across all {len(values):,} valid values of {x}."}
+    if len(fields) == 2 and (auto or graph_type == "scatter"):
+        x, y = fields
+        pairs = frame.replace([np.inf, -np.inf], np.nan).dropna()
+        if pairs.empty:
+            return None
+        count = len(pairs)
+        reason = f"All {count:,} complete pairs."
+        if count > 20000:
+            pairs = pairs.sample(n=20000, random_state=0)
+            reason = f"Random sample of 20,000 of {count:,} complete pairs."
+        return {"chart_type": "scatter", "x_axis": x, "y_axis": y, "series": [y], "reason": reason,
+                "points": json.loads(pairs.to_json(orient="values", double_precision=15))}
+    return None
+
+
 def select_visualization(data, columns, row_count, graph_type=None, *, question="", recommendation=None,
-                         dimensions=(), operation=None, percent_of_total=False):
+                         dimensions=(), operation=None, percent_of_total=False, full_frame=None):
     def spec(kind, reason, x=None, ys=()):
         return {"chart_type": kind, "reason": reason, "x_axis": x, "y_axis": next(iter(ys), None),
                 "series": list(ys), "row_count": row_count}
 
+    table_requested = re.search(r"\b(as a table|tabular|in a table|table only)\b", question, re.I)
     if row_count > len(data):
+        if full_frame is not None and len(full_frame) == row_count and not (table_requested and graph_type in (None, "auto")):
+            chart = large_result_chart(full_frame, dimensions, graph_type, operation)
+            if chart is not None:
+                return {**chart, "row_count": row_count}
         return spec("table", f"Showing the first {len(data):,} of {row_count:,} result rows.")
     table = spec("table", "Read the exact values in the result table.")
     if not data:
@@ -104,8 +153,14 @@ def select_visualization(data, columns, row_count, graph_type=None, *, question=
 
     if graph_type and graph_type != "auto":
         return options.get(graph_type, spec("table", f"A {graph_type} chart cannot represent this result faithfully."))
-    if re.search(r"\b(as a table|tabular|in a table|table only)\b", question, re.I):
+    if table_requested:
         return table
-    if recommendation in options and recommendation != "table" and (recommendation != "pie" or is_share):
+    ranked = re.search(r"\b(rank(?:ed|ing)?|top|bottom|highest first|lowest first)\b", question, re.I)
+    if chosen == "line" and "bar" in options and ranked:
+        chosen = "bar"
+    requested = re.search(r"\b(bar|line|pie|scatter|heatmap|histogram)\s*(chart|plot|graph)\b", question, re.I)
+    if requested and requested[1].lower() in options:
+        chosen = requested[1].lower()
+    elif recommendation in options and chosen == "table":
         chosen = recommendation
     return options[chosen]

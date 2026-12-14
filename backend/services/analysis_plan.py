@@ -56,6 +56,12 @@ def request_plan(client, model, query, schema, context):
         "For comparisons requiring a ratio, growth rate or arithmetic outside the plan, return unsupported. "
         "Sort ranking queries by their output measure before limiting. For correlation specify 2-15 "
         "numeric columns. Use unsupported when the operations cannot answer the actual question. "
+        "For individual paired observations, use rows with two numeric columns and scatter. "
+        "For the distribution of a numeric field use rows with just that field and histogram. "
+        "Do not limit either operation unless the user specifies a limit. "
+        "Use correlation for a Pearson coefficient or correlation matrix. "
+        "For calendar months across years group a date column with date_grain month. "
+        "Treat a complete new question independently. Reuse filters or limits only for follow-ups. "
         "Recommend a chart for the result: bar for ranking, line for time, scatter for numeric pairs, "
         "pie only for a small nonnegative breakdown of a whole, table for a scalar. "
         "Explain the calculation without inventing values. Suggest up to three related questions."
@@ -114,7 +120,23 @@ def request_plan(client, model, query, schema, context):
                 if retry_error.code not in (404, 429, 503) or model == candidates[-1]:
                     raise
     plan = AnalysisPlan.model_validate_json(response.text)
+    plan = resolve_pair_intent(plan, query)
     return apply_explicit_rank_order(plan, query), response.model_version or model
+
+
+def resolve_pair_intent(plan, question):
+    """A correlation matrix cannot supply the original pairs for a scatter plot."""
+    if len(plan.columns) != 2 or plan.group_by or plan.measures or plan.operation not in {"rows", "correlation"}:
+        return plan
+    pairs = re.search(r"\b(?:individual (?:observations|points|pairs)|scatter(?:\s*plot)?|each observation)\b", question, re.I)
+    coefficient = re.search(r"\b(?:pearson|correlation coefficient|correlation matrix)\b", question, re.I)
+    if pairs and not coefficient and plan.operation == "correlation":
+        return plan.model_copy(update={"operation": "rows", "chart": "scatter",
+                                       "explanation": "Each point represents one row with both measurements."})
+    if coefficient and not pairs and plan.operation == "rows":
+        return plan.model_copy(update={"operation": "correlation", "chart": "heatmap",
+                                       "explanation": "Pearson correlation uses rows with both measurements."})
+    return plan
 
 
 def apply_explicit_rank_order(plan, question):
@@ -167,7 +189,7 @@ def measure_for_statistic(series, statistic):
     return series
 
 
-def run_plan(df, plan):
+def run_plan(df, plan, *, include_frame=False):
     if plan.operation == "unsupported":
         raise ValueError(plan.explanation)
     columns, groups = plan.columns, plan.group_by
@@ -297,5 +319,8 @@ def run_plan(df, plan):
         if plan.limit < 1:
             raise ValueError("The requested row limit must be positive.")
         result = result.head(plan.limit)
-    return {"success": True, "data": json.loads(result.head(500).to_json(orient="records", date_format="iso")),
-            "columns": list(result.columns), "row_count": len(result)}
+    preview = {"success": True, "data": json.loads(result.head(500).to_json(orient="records", date_format="iso")),
+               "columns": list(result.columns), "row_count": len(result)}
+    if include_frame and len(result) > len(preview["data"]):
+        preview["full_frame"] = result
+    return preview
