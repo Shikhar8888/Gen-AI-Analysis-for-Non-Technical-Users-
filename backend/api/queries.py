@@ -225,8 +225,11 @@ def ask_query(
     )
 
     # ── 6. Generate insights ──────────────────────────────
+    summary_rows = exec_result["data"]
+    if len(summary_rows) < exec_result["row_count"] and viz.get("chart_type") == "line":
+        summary_rows = viz.get("plot_data", summary_rows)
     insights = generate_insights(
-        data=exec_result["data"],
+        data=summary_rows,
         columns=exec_result["columns"], row_count=exec_result["row_count"],
         operation=plan.operation if plan else None, dimensions=plan.group_by if plan else (),
     )
@@ -240,10 +243,9 @@ def ask_query(
         iqr_multiplier=req.iqr_multiplier or 1.5,
     )
 
-    # ── 6c. AI Narration (Gemini prose summary) ───────────
+    # Use the same computed summary in the query page and chat.
     result_summary = insights.get("summary", "")
-    highlights = insights.get("highlights", [])
-    narration = llm_engine._build_smart_narration(req.query, highlights, result_summary)
+    narration = result_summary
     suggestions = plan.follow_ups[:3] if plan else llm_engine.generate_suggestions(
         query=req.query, schema_summary=schema_summary, result_summary=result_summary[:300]
     )

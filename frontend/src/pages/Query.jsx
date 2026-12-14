@@ -18,6 +18,7 @@ import { askQuery } from '../api/queries'
 import { exportExcel, getMyDatasets, getSchema } from '../api/datasets'
 import { synthesizeSpeech } from '../api/voice'
 import ChartRenderer from '../components/ChartRenderer'
+import ResultValues from '../components/ResultValues'
 import InsightDisplay from '../components/InsightDisplay'
 import VoiceRecorder from '../components/VoiceRecorder'
 import SaveQueryModal from '../components/SaveQueryModal'
@@ -211,11 +212,15 @@ function Query() {
     }, [result, addPanel])
 
     // ── Export handlers for query results ────────────────
+    const plotRows = result?.visualization?.plot_data
+    const fullTimeline = plotRows && plotRows.length === result.result.row_count && plotRows.length > result.result.data.length
+    const exportRows = fullTimeline ? plotRows : result?.result?.data
+    const previewOnly = result?.result?.row_count > exportRows?.length
     const handleExportExcel = useCallback(async () => {
-        if (!result?.result?.data) return
-        const columns = result.result.columns || Object.keys(result.result.data[0] || {})
-        await exportExcel(result.result.data, columns, 'query-result.xlsx')
-    }, [result])
+        if (!exportRows) return
+        const columns = result.result.columns || Object.keys(exportRows[0] || {})
+        await exportExcel(exportRows, columns, previewOnly ? 'query-preview.xlsx' : 'query-result.xlsx')
+    }, [result, exportRows, previewOnly])
 
     const handleExportImage = useCallback(async () => {
         const html2canvas = (await import('html2canvas')).default
@@ -244,7 +249,7 @@ function Query() {
         // Build text from narration + top insight
         const text = [
             result.narration,
-            ...(result.insights?.highlights?.slice(0, 2) || []),
+            ...(result.insights?.highlights?.filter(item => item !== result.narration).slice(0, 2) || []),
         ].filter(Boolean).join('. ')
         if (!text) return
 
@@ -368,12 +373,7 @@ function Query() {
                         />
                     )}
 
-                    {result.visualization?.chart_type !== 'table' && result.result?.data?.length > 0 &&
-                        <details className="result-values" key={queryKey}><summary>{result.result.row_count > result.result.data.length
-                                ? 'Preview ' + result.result.data.length + ' of ' + result.result.row_count.toLocaleString() + ' rows'
-                                : 'View the calculated values'}</summary>
-                            <ChartRenderer data={result.result.data} visualization={{ chart_type: 'table' }} />
-                        </details>}
+                    <ResultValues key={queryKey} data={result.result?.data} visualization={result.visualization} />
 
                     {/* Generated Code Card */}
                     <div className="card" style={{ marginBottom: 'var(--space-lg)' }}>
@@ -395,7 +395,7 @@ function Query() {
                                     onClick={handleExportExcel}
                                     style={{ padding: '0.4rem 1rem', fontSize: '0.85rem' }}
                                 >
-                                    📊 Excel
+                                    📊 Excel{previewOnly ? " · first " + exportRows.length + " rows" : ""}
                                 </button>
                                 <button
                                     className="btn btn-secondary"

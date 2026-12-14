@@ -16,7 +16,7 @@ function InsightDisplay({ insights, narration, suggestions, onSuggestionClick })
 
     if (!insights && !narration && !suggestions?.length) return null
 
-    const highlights = insights?.highlights || []
+    const highlights = (insights?.highlights || []).filter(item => item !== narration)
     const visibleHighlights = showAllHighlights ? highlights : highlights.slice(0, 3)
 
     return (
@@ -39,19 +39,14 @@ function InsightDisplay({ insights, narration, suggestions, onSuggestionClick })
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.6rem' }}>
                         <span style={{ fontSize: '1.1rem' }}>🤖</span>
                         <h4 style={{ margin: 0, color: 'var(--color-accent)', fontSize: '0.95rem', fontWeight: 700 }}>
-                            AI Narrative
+                            Result summary
                         </h4>
-                        <span style={{
-                            marginLeft: 'auto', fontSize: '0.65rem', padding: '2px 8px',
-                            background: 'var(--color-accent-glow)', color: 'var(--color-accent)',
-                            borderRadius: 20, fontWeight: 600, letterSpacing: '0.05em',
-                        }}>GEMINI</span>
                     </div>
                     <p style={{
                         margin: 0, fontSize: '0.9rem', lineHeight: 1.65,
                         color: 'var(--color-text-primary)', fontStyle: 'italic',
                     }}>
-                        "{narration}"
+                        {narration}
                     </p>
                 </div>
             )}
@@ -61,9 +56,10 @@ function InsightDisplay({ insights, narration, suggestions, onSuggestionClick })
                 <div className="insight-panel">
                     <h4 style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                         <span>💡</span> Key Insights
-                        <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', fontWeight: 400, marginLeft: 4 }}>
-                            {insights?.summary}
-                        </span>
+                        {insights?.summary && insights.summary !== narration &&
+                            <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', fontWeight: 400, marginLeft: 4 }}>
+                                {insights.summary}
+                            </span>}
                     </h4>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
                         {visibleHighlights.map((h, i) => (

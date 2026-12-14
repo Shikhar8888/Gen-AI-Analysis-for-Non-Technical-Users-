@@ -47,7 +47,9 @@ def request_plan(client, model, query, schema, context):
         "Use exact input column names. For rows, columns selects output columns. For aggregates, "
         "columns are measures and group_by contains dimensions. For different statistics in one answer, use "
         "operation aggregate, empty columns, and measures containing the column, statistic and unique output label. "
-        "Use these exact labels for sorting. Do not use aggregate for a single statistic. Count with no measure counts rows "
+        "Use these exact labels for sorting. When the same statistic applies to multiple columns, use that "
+        "operation and put all of those source names in columns. Example: monthly totals for A and B use "
+        "operation sum, columns [A, B], group_by [Date], date_grain month. Count with no measure counts rows "
         "and outputs count, including missing values. Other aggregates retain measure names. "
         "date_grain buckets the first grouping column. Filters are ANDed before grouping. "
         "For percentages of a whole, group and sum or count, and set percent_of_total=true. "
@@ -120,6 +122,15 @@ def request_plan(client, model, query, schema, context):
                 if retry_error.code not in (404, 429, 503) or model == candidates[-1]:
                     raise
     plan = AnalysisPlan.model_validate_json(response.text)
+    if plan.operation == "aggregate" and not plan.measures:
+        # The schema permits an empty list for other operations. Repair this specific
+        # invalid response once, without sending data rows or guessing a statistic.
+        config["system_instruction"] += (
+            " Your previous aggregate plan omitted the required measures. Replan the original question. "
+            "For multiple totals use sum with columns. For mixed statistics supply every named measure."
+        )
+        response = generate(model)
+        plan = AnalysisPlan.model_validate_json(response.text)
     plan = resolve_pair_intent(plan, query)
     return apply_explicit_rank_order(plan, query), response.model_version or model
 

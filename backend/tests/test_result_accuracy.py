@@ -187,3 +187,28 @@ def test_automatic_time_series_and_shares_prioritize_question_over_conflicting_h
     assert select_visualization(rows, list(rows[0]), 2, question="Rank months by volume", recommendation="line")["chart_type"] == "bar"
     sales = [{"City": "A", "Revenue": 75}, {"City": "B", "Revenue": 25}]
     assert select_visualization(sales, list(sales[0]), 2, percent_of_total=True, recommendation="bar")["chart_type"] == "pie"
+
+
+def test_retry_incomplete_aggregate_without_sending_source_rows():
+    from types import SimpleNamespace
+    from services.analysis_plan import request_plan
+
+    requests = []
+    def respond(**params):
+        requests.append(params["contents"])
+        text = ('{"operation":"aggregate","explanation":"Monthly totals"}' if len(requests) == 1 else
+                '{"operation":"sum","columns":["a","b"],"group_by":["day"],"date_grain":"month","explanation":"Totals"}')
+        return SimpleNamespace(text=text, model_version="test-model")
+
+    client = SimpleNamespace(models=SimpleNamespace(generate_content=respond))
+    plan, _ = request_plan(client, "test-model", "Monthly totals for a and b", ["a", "b", "day"], None)
+    assert len(requests) == 2 and requests[0] == requests[1]
+    assert plan.columns == ["a", "b"] and plan.operation == "sum"
+
+
+def test_summary_names_the_highest_group_and_handles_ties():
+    rows = [{"Region": 1, "Revenue": 18}, {"Region": 2, "Revenue": 12345}]
+    summary = generate_insights(rows, list(rows[0]), dimensions=["Region"])["summary"]
+    assert "12,345" in summary and "Region 2" in summary
+    rows[0]["Revenue"] = 12345
+    assert "highest" not in generate_insights(rows, list(rows[0]), dimensions=["Region"])["summary"]

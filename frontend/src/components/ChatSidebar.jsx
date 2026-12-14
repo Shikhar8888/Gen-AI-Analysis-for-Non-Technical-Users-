@@ -7,6 +7,8 @@ import { sendChatMessage } from '../api/chat'
 
 const ChartRenderer = lazy(() => import('./ChartRenderer'))
 
+const ResultValues = lazy(() => import('./ResultValues'))
+
 function ChatConversation({ dataset, onClose }) {
     const [messages, setMessages] = useState([])
     const [input, setInput] = useState('')
@@ -54,13 +56,7 @@ function ChatConversation({ dataset, onClose }) {
                     <p>{msg.content}</p>
                     {msg.viz && <Suspense fallback={<p role="status">Drawing result…</p>}>
                         <ChartRenderer data={msg.data} visualization={msg.viz} compact />
-                        {msg.data.length > 1 && !['metric', 'table'].includes(msg.viz.chart_type) &&
-                            <details className="result-values">
-                                <summary>{msg.viz.row_count > msg.data.length
-                                    ? 'Preview ' + msg.data.length + ' of ' + msg.viz.row_count.toLocaleString() + ' rows'
-                                    : 'View the calculated values'}</summary>
-                                <ChartRenderer data={msg.data} visualization={{ chart_type: 'table' }} compact />
-                            </details>}
+                        {msg.data.length > 1 && <ResultValues data={msg.data} visualization={msg.viz} />}
                     </Suspense>}
                 </div>
             </div>)}
