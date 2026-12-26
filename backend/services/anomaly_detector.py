@@ -86,7 +86,9 @@ def detect_anomalies(
         q1 = series.quantile(0.25)
         q3 = series.quantile(0.75)
         iqr = q3 - q1
-        if iqr > 0:
+        # With many identical observations the fences coincide. Values outside
+        # them still count, consistently with the box plot and instant report.
+        if iqr >= 0:
             lower = q1 - iqr_multiplier * iqr
             upper = q3 + iqr_multiplier * iqr
             iqr_outliers = series[(series < lower) | (series > upper)]

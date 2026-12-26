@@ -161,6 +161,10 @@ def apply_explicit_rank_order(plan, question):
         return plan
     highest = re.search(r"\b(?:highest|largest|greatest)(?: first| to (?:lowest|smallest|least))\b", question, re.I)
     lowest = re.search(r"\b(?:lowest|smallest|least)(?: first| to (?:highest|largest|greatest))\b", question, re.I)
+    # A planner sometimes supplies a limit but forgets to sort before applying it.
+    if not (highest or lowest):
+        highest = re.search(r"\b(?:top|highest|largest|greatest)\s+\d+\b(?!\s*%)", question, re.I)
+        lowest = re.search(r"\b(?:bottom|lowest|smallest|fewest)\s+\d+\b(?!\s*%)", question, re.I)
     if bool(highest) == bool(lowest):
         return plan
     # Preserve a deliberate ranking of the grouping key itself (e.g. year).
@@ -172,7 +176,11 @@ def apply_explicit_rank_order(plan, question):
         measures = ["count"]
     if len(measures) != 1:
         return plan
-    return plan.model_copy(update={"sort_by": measures[0], "descending": bool(highest)})
+    update = {"sort_by": measures[0], "descending": bool(highest)}
+    size = re.search(r"\b(?:top|bottom)\s+([1-9]\d{0,6})\b(?!\s*%)", question, re.I)
+    if size and len(plan.group_by)==1 and not re.search(r"\b(?:within each|in each|per group)\b", question, re.I):
+        update["limit"] = int(size.group(1))
+    return plan.model_copy(update=update)
 
 
 def numeric_measure(series):
@@ -331,6 +339,7 @@ def run_plan(df, plan, *, include_frame=False):
         if sort_key not in result:
             raise ValueError("The sort column is missing from the result.")
         result = result.sort_values(sort_key, ascending=not plan.descending, kind="stable")
+    before_limit = len(result)
     if plan.limit is not None:
         if plan.limit < 1:
             raise ValueError("The requested row limit must be positive.")
@@ -339,10 +348,11 @@ def run_plan(df, plan, *, include_frame=False):
                "columns": list(result.columns), "row_count": len(result)}
     if include_frame:
         used = list(dict.fromkeys(required + [m.column for m in plan.measures]))
-        preview["audit"] = dict(rows=len(df), matched=len(data), columns=used,
+        preview["audit"] = dict(rows=len(df), matched=len(data), columns=used, fields=columns,
             filters=[f.model_dump() for f in plan.filters], groups=groups, method=plan.operation,
             measures=[m.model_dump() for m in plan.measures], grain=plan.date_grain,
-            percent=plan.percent_of_total, limit=plan.limit,
+            percent=plan.percent_of_total, limit=plan.limit, before_limit=before_limit,
+            sort=sort_key if plan.sort_by else "", descending=plan.descending,
             missing={c: int(data[c].isna().sum()) for c in used})
     if include_frame and len(result) > len(preview["data"]):
         preview["full_frame"] = result

@@ -80,7 +80,14 @@ def overview(frame, opts):
         groups = aggregate(series.groupby(df[category], dropna=False)).sort_values(ascending=False)
         panel(category, groups.head(10), "bar", f"Showing {min(10,len(groups))} of {len(groups)} groups, highest first.")
         if len(groups.dropna()) > 1:
-            notes.append(f"Highest {label.lower()} by {category} · {groups.index[0]} ({readable(groups.iloc[0])}).")
+            leaders = groups.index[groups.eq(groups.iloc[0]).fillna(False)]
+            names = ", ".join("(Missing)" if pd.isna(k) else str(k) for k in leaders[:4])
+            if len(leaders)>4:
+                names += f" and {len(leaders)-4} more"
+            if len(leaders)>1:
+                notes.append(f"{names} tie for the highest {label.lower()} at {readable(groups.iloc[0])} each.")
+            else:
+                notes.append(f"Highest {label.lower()} by {category} · {names} ({readable(groups.iloc[0])}).")
     if date:
         parsed = pd.to_datetime(df[date], errors="coerce", format="mixed", utc=True)
         grain = "%Y-%m" if parsed.dt.strftime("%Y-%m").nunique() > 1 else "%Y-%m-%d"

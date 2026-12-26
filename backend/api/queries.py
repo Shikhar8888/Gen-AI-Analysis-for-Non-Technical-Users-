@@ -31,7 +31,7 @@ from services.query_validator import validate_query
 from services.query_executor import execute_query
 from services.analysis_plan import request_plan, run_plan
 from services.viz_selector import select_visualization
-from services.insight_generator import generate_insights
+from services.insight_generator import generate_insights, describe_calculation
 from services.anomaly_detector import detect_anomalies
 from services.query_logger import log_query, get_user_history
 from services.context_manager import add_to_context, build_context_string
@@ -189,6 +189,7 @@ def analyze_frame(req, current_user, db, dataset, df):
             }
 
     # ── 5. Select visualization (with optional override) ──
+    audit = exec_result.get("audit", {})
     viz = select_visualization(
         data=exec_result["data"],
         columns=exec_result["columns"],
@@ -197,15 +198,19 @@ def analyze_frame(req, current_user, db, dataset, df):
         question=req.query, recommendation=plan.chart if plan else None,
         dimensions=plan.group_by if plan else (), operation=plan.operation if plan else None,
         percent_of_total=plan.percent_of_total if plan else False,
+        truncated=audit.get("before_limit", 0) > exec_result["row_count"],
         full_frame=exec_result.pop("full_frame", None),
     )
 
+    if audit:
+        explanation = describe_calculation(audit)
     # ── 6. Generate insights ──────────────────────────────
     summary_rows = exec_result["data"]
     if len(summary_rows) < exec_result["row_count"] and viz.get("chart_type") == "line":
         summary_rows = viz.get("plot_data", summary_rows)
     insights = generate_insights(
         data=summary_rows,
+        audit=audit, chart=viz,
         columns=exec_result["columns"], row_count=exec_result["row_count"],
         operation=plan.operation if plan else None, dimensions=plan.group_by if plan else (),
     )

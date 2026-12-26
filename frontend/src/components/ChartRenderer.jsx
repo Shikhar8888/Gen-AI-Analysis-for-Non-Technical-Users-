@@ -72,7 +72,7 @@ function ChartRenderer(props) {
     const root=React.useRef(null)
     const rows=v?.plot_data||data||[]
     const switchable=['line','bar','pie'].includes(v?.chart_type)&&rows.length>=2&&rows.length<=120
-    const pie=switchable&&rows.length<=6&&(!v.series||v.series.length<=1)&&rows.every(r=>Number.isFinite(r[v.y_axis])&&r[v.y_axis]>=0)&&rows.some(r=>r[v.y_axis]>0)
+    const pie=switchable&&v.allow_pie!==false&&rows.length<=6&&(!v.series||v.series.length<=1)&&rows.every(r=>Number.isFinite(r[v.y_axis])&&r[v.y_axis]>=0)&&rows.some(r=>r[v.y_axis]>0)
     const chosen=switchable && (kind!=='pie'||pie) ? kind : ''
     const current=chosen&&chosen!==v.chart_type?{...v,chart_type:chosen,reason:'Custom view · same underlying values'}:v
     return <section ref={root} className="chart-shell">
@@ -88,6 +88,7 @@ function ChartRenderer(props) {
 }
 
 function Plot({ data, visualization, anomalies, compact = false, accent }) {
+    const animate = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const COLORS=[accent,...palette.filter(c=>c!==accent)]
     const [distribution, setDistribution] = useState('')
     const chartData = useMemo(() => {
@@ -196,7 +197,7 @@ function Plot({ data, visualization, anomalies, compact = false, accent }) {
                         {horizontal?<YAxis type="category" width={compact?75:115} dataKey={x_axis} tickFormatter={v=>String(v).slice(0,compact?10:16)} tick={{fill:'var(--color-text-muted)',fontSize:11}}/>:<YAxis tick={{fill:'var(--color-text-muted)',fontSize:11}}/>}
                         <Tooltip contentStyle={tooltipStyle} />
                         <Legend />
-                        {measures.map((measure, index) => <Bar key={measure} name={visualization.display_label||measure} dataKey={measure} fill={COLORS[index % COLORS.length]} radius={[4, 4, 0, 0]} />)}
+                        {measures.map((measure, index) => <Bar key={measure} isAnimationActive={animate} animationDuration={400} name={visualization.display_label||measure} dataKey={measure} fill={COLORS[index % COLORS.length]} radius={[4, 4, 0, 0]} />)}
                         {!horizontal&&anomalyDots.map((d) => <ReferenceDot key={d.key} x={d.x} y={d.y} r={8} fill="#e74c3c" stroke="#fff" strokeWidth={2} />)}
                     </BarChart>
                 </ResponsiveContainer>
@@ -216,7 +217,7 @@ function Plot({ data, visualization, anomalies, compact = false, accent }) {
                         <YAxis tick={{ fill: 'var(--color-text-muted)', fontSize: 12 }} />
                         <Tooltip contentStyle={tooltipStyle} />
                         <Legend />
-                        {measures.map((measure, index) => <Line key={measure} name={visualization.display_label||measure} type="linear" dataKey={measure} stroke={COLORS[index % COLORS.length]} strokeWidth={2.5} dot={chartData.length <= 80 ? { r: 3 } : false} isAnimationActive={chartData.length <= 80} />)}
+                        {measures.map((measure, index) => <Line key={measure} name={visualization.display_label||measure} type="linear" dataKey={measure} stroke={COLORS[index % COLORS.length]} strokeWidth={2.5} dot={chartData.length <= 80 ? { r: 3 } : false} isAnimationActive={animate && chartData.length <= 80} animationDuration={450} />)}
                         {anomalyDots.map((d) => <ReferenceDot key={d.key} x={d.x} y={d.y} r={8} fill="#e74c3c" stroke="#fff" strokeWidth={2} />)}
                     </LineChart>
                 </ResponsiveContainer>
@@ -235,7 +236,7 @@ function Plot({ data, visualization, anomalies, compact = false, accent }) {
                 <ChartTitle icon="🥧" label="Donut chart" reason={reason} />
                 <ResponsiveContainer width="100%" height={compact ? 205 : 350}>
                     <PieChart>
-                        <Pie data={pieData} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius="42%" outerRadius="73%" label={compact ? false : entry => entry.name + ' ' + (entry.percent * 100).toFixed(1) + '%'}>
+                        <Pie data={pieData} isAnimationActive={animate} animationDuration={400} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius="42%" outerRadius="73%" label={compact ? false : entry => entry.name + ' ' + (entry.percent * 100).toFixed(1) + '%'}>
                             {pieData.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
                         </Pie>
                         <Tooltip contentStyle={tooltipStyle} />
@@ -270,7 +271,7 @@ function Plot({ data, visualization, anomalies, compact = false, accent }) {
                             label={{ value: y_axis, angle: -90, position: 'insideLeft', fill: 'var(--color-text-muted)', fontSize: 12 }} />
                         <ZAxis range={[40, 40]} />
                         <Tooltip contentStyle={tooltipStyle} cursor={{ strokeDasharray: '3 3' }} />
-                        <Scatter data={scatterData} fill={accent} fillOpacity={0.75} />
+                        <Scatter data={scatterData} isAnimationActive={animate} animationDuration={400} fill={accent} fillOpacity={0.75} />
                     </ScatterChart>
                 </ResponsiveContainer>
             </div>
@@ -293,7 +294,7 @@ function Plot({ data, visualization, anomalies, compact = false, accent }) {
                         <YAxis tick={{ fill: 'var(--color-text-muted)', fontSize: 12 }}
                             label={{ value: 'Count', angle: -90, position: 'insideLeft', fill: 'var(--color-text-muted)' }} />
                         <Tooltip contentStyle={tooltipStyle} formatter={(v) => [v, 'Count']} />
-                        <Bar dataKey="count" fill={accent} radius={[2, 2, 0, 0]} />
+                        <Bar dataKey="count" isAnimationActive={animate} animationDuration={400} fill={accent} radius={[2, 2, 0, 0]} />
                     </BarChart>
                 </ResponsiveContainer>
             </div>
@@ -311,7 +312,8 @@ function Plot({ data, visualization, anomalies, compact = false, accent }) {
         return (
             <div className="chart-container">
                 <ChartTitle icon="🌡️" label="Heatmap" reason={reason} />
-                <div style={{ overflowX: 'auto' }}>
+                {colNames.length>(compact?3:10) && <small>Scroll horizontally to see all {colNames.length} columns.</small>}
+                <div style={{ overflowX: 'auto' }} tabIndex={0} role="region" aria-label="Heatmap values">
                     <table style={{ borderCollapse: 'separate', borderSpacing: 3, fontSize: '0.78rem', margin: '0 auto' }}>
                         <thead>
                             <tr>
@@ -324,20 +326,20 @@ function Plot({ data, visualization, anomalies, compact = false, accent }) {
                         <tbody>
                             {chartData.map((row, ri) => (
                                 <tr key={ri}>
-                                    <td style={{ padding: '4px 8px', color: 'var(--color-text-secondary)', fontWeight: 600, whiteSpace: 'nowrap' }}>{rowLabels[ri]}</td>
+                                    <td style={{ position:'sticky',left:0,zIndex:1,background:'var(--color-bg-card)',padding: '4px 8px', color: 'var(--color-text-secondary)', fontWeight: 600, whiteSpace: 'nowrap' }}>{rowLabels[ri]}</td>
                                     {colNames.map((c) => {
                                         const val = row[c] == null ? NaN : Number(row[c])
                                         return (
                                             <td key={c}
                                                 title={`${rowLabels[ri]} × ${c} = ${isNaN(val) ? '—' : val.toFixed(4)}`}
                                                 style={{
-                                                    padding: '8px 14px', borderRadius: 6, textAlign: 'center',
+                                                    padding: compact?'8px':'8px 14px', borderRadius: 6, textAlign: 'center', whiteSpace:'nowrap',
                                                     background: isNaN(val) ? '#1a1a2e' : heatColor(val, minVal, maxVal),
                                                     color: '#fff', fontWeight: 600, minWidth: 55,
                                                     transition: 'transform 0.15s',
                                                     cursor: 'default',
                                                 }}>
-                                                {isNaN(val) ? '—' : val.toFixed(2)}
+                                                {isNaN(val) ? '—' : visualization.extent ? val.toLocaleString(undefined,{maximumSignificantDigits:8}) : val.toFixed(3)}
                                             </td>
                                         )
                                     })}
