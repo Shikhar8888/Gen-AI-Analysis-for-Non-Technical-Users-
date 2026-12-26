@@ -34,7 +34,7 @@ from services.viz_selector import select_visualization
 from services.insight_generator import generate_insights, describe_calculation
 from services.anomaly_detector import detect_anomalies
 from services.query_logger import log_query, get_user_history
-from services.context_manager import add_to_context, build_context_string
+from services.context_manager import add_to_context, build_context_string, needs_previous_result
 from services.schema_extractor import extract_schema, generate_schema_summary
 from services.forecaster import forecast
 from llm.llm_engine import llm_engine
@@ -106,7 +106,7 @@ def analyze_frame(req, current_user, db, dataset, df):
 
     # ── 2. Generate code via LLM (with optional context) ────
     context_str = None
-    if req.session_id:
+    if req.session_id and needs_previous_result(req.query, column_names):
         context_str = build_context_string(
             req.session_id, dataset_id=req.dataset_id, db=db, user_id=current_user.id
         )

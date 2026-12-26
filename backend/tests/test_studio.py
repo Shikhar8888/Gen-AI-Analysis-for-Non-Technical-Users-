@@ -63,6 +63,32 @@ def test_audit_and_totals():
     assert result["data"]==[{"Amount":3}]
 
 
+@pytest.mark.parametrize("session", ["chat_synthetic","session_synthetic"])
+def test_new_question_does_not_inherit_chair_filter(app,monkeypatch,session):
+    client,_=app
+    data=b"Region,Product,Revenue\nEast,Chair,80\nWest,Chair,20\nWest,Lamp,300\n"
+    dataset=client.post("/upload",files={"file":("audit.csv",data)}).json()["dataset_id"]
+    seen=[]
+    def planner(client,model,query,columns,context):
+        seen.append(context)
+        # Simulate a model carrying the Chair filter forward whenever history is supplied.
+        conditions=[dict(column="Product",comparison="eq",value="Chair")] if context else []
+        return AnalysisPlan(operation="sum",columns=["Revenue"],group_by=["Region"],filters=conditions,
+                            percent_of_total="percentage" in query,explanation=query),"fixture"
+    monkeypatch.setattr(queries.llm_engine,"is_stub",False)
+    monkeypatch.setattr(queries.llm_engine,"model_name","fixture",raising=False)
+    monkeypatch.setattr(queries,"request_plan",planner)
+    monkeypatch.delenv("REDIS_URL",raising=False)
+    def ask(question):
+        return client.post("/ask",json=dict(session_id=session,dataset_id=dataset,query=question)).json()
+    first=ask("What is the total Revenue for each Region?")
+    second=ask("Now do the same for Product equal to Chair only.")
+    third=ask("What percentage of total Revenue does each Region contribute?")
+    assert [r["calculation"]["matched"] for r in (first,second,third)]==[3,2,3]
+    assert seen[0] is None and first["query"] in seen[1] and seen[2] is None
+    assert "West" in third["narration"] and "80.00%" in third["narration"]
+
+
 def test_restore_schedule_and_ownership(app,tmp_path):
     client,me=app
     upload=client.post("/upload",files={"file":("sales.csv",b"City,Sales\nWest,2\nEast,6\nWest,4\n")})

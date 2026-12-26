@@ -177,6 +177,27 @@ def test_numeric_filter_does_not_reorder_groups():
     assert apply_explicit_rank_order(plan,"By region for orders with at least 5 units")==plan
 
 
+@pytest.mark.parametrize("question,followup", [
+    ("What is the total Revenue for each Region?",False),
+    ("Now do the same for Product equal to Chair only.",True),
+    ("What percentage of total Revenue does each Region contribute?",False),
+    ("Now show total Revenue by Region for all products",False),
+    ("What about North?",True),
+    ("Group by Product instead",True),
+    ("By region?",True),
+    ("Keep the filters and calculate average Revenue",True),
+    ("Show a histogram of Score",False),
+    ("Now only for West",True),
+    ("How many rows?",False),
+    ("What is the median of Score ignoring missing values?",False),
+    ("Show it as a pie chart",True),
+    ("वही सिर्फ North के लिए",True),
+])
+def test_context_scope(question,followup):
+    from services.context_manager import needs_previous_result
+    assert needs_previous_result(question,["Region","Revenue","Product","Score"]) is followup
+
+
 def test_no_scalar_measure_for_unobserved_rows():
     frame=pd.DataFrame({"Region":["A","B"],"Sales":[1,2]})
     result,_=plot(frame,dict(operation="sum",columns=["Sales"],filters=[dict(column="Region",comparison="eq",value="Z")]))

@@ -4,6 +4,7 @@ import hashlib
 import json
 import time
 import logging
+import re
 from typing import Dict, Any, List, Optional
 
 logger = logging.getLogger(__name__)
@@ -128,6 +129,31 @@ def get_context(session_id: str, dataset_id: str = "", db=None, user_id: int = 0
             logger.warning("Failed to load conversation context from DB: %s", exc)
 
     return []
+
+
+def needs_previous_result(question: str, columns: list[str]) -> bool:
+    """Pass prior plans only for references or incomplete refinements.
+
+    A complete request for a measure starts fresh, even when a preceding
+    question used exactly the same measures with a narrower population.
+    """
+    q = " ".join(question.casefold().split())
+    if re.search(r"\b(start over|new question|ignore (?:all |the )?(?:previous|prior)|without (?:any )?filters|unfiltered|entire dataset|all products)\b", q):
+        return False
+    if re.search(r"\b(same|previous|above|those|these|them|that|instead|again|its|it|those results|as before|keep the filters|what about|how about|उनका|वही|उसी|इन्हें|wahi|uska)\b", q):
+        return True
+    if re.match(r"^(?:now |and )?(?:only |just |for |by |filter |exclude |except |break down |split by |sort |group by |limit |restrict |अब |sirf )", q):
+        return True
+    if re.search(r"\b(?:row count|how many (?:rows|records)|count (?:all )?(?:rows|records)|total (?:rows|records))\b", q):
+        return False
+    names = [name.casefold() for name in columns if name.strip()]
+    named = any(re.search(r"(?<!\w)"+re.escape(name)+r"(?!\w)", q) for name in names)
+    statistic = re.search(r"\b(?:total|sum|median|average|mean|minimum|maximum|count|percent(?:age)?|share|correlation|distribution|histogram|outliers?|box ?plot|heat ?map|scatter|कुल|औसत)\b", q)
+    if named and statistic:
+        return False
+    return bool(re.match(r"^(?:now|and|then|also|compare with|use|make|show only|last|this)\b", q)
+                or re.search(r"\b(?:only|per month|by week|by month|by year)\??$", q)
+                or (not named and len(q.split()) <= 6))
 
 
 def build_context_string(session_id: str, dataset_id: str = "", db=None, user_id: int = 0) -> Optional[str]:
