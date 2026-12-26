@@ -17,7 +17,9 @@ from database.models import User
 from services.data_validator import load_dataframe
 from services.forecaster import forecast
 from services.insight_generator import generate_insights
-from api.datasets import _datasets as datasets_store
+from api.datasets import _verify_dataset_access
+from database.session import get_db
+from sqlalchemy.orm import Session
 
 import pandas as pd
 
@@ -42,17 +44,13 @@ class WhatIfRequest(BaseModel):
 def what_if_analysis(
     req: WhatIfRequest,
     current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ):
     """
     Apply user-specified mutations to a dataset copy and compare
     original vs mutated insights and forecasts.
     """
-    if req.dataset_id not in datasets_store:
-        raise HTTPException(status_code=404, detail="Dataset not found")
-    ds = datasets_store[req.dataset_id]
-    if ds.get("user_id") != current_user.id:
-        raise HTTPException(status_code=403, detail="Not authorised")
-
+    ds = _verify_dataset_access(req.dataset_id, current_user.id, db)
     # Load original DataFrame
     df_original = load_dataframe(ds["filepath"])
     df_mutated = df_original.copy()

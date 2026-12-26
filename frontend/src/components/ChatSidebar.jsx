@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { getMyDatasets } from '../api/datasets'
 import { askQuery } from '../api/queries'
+import {Calculation} from './Calculation'
 import { sendChatMessage } from '../api/chat'
 
 const ChartRenderer = lazy(() => import('./ChartRenderer'))
@@ -33,7 +34,7 @@ function ChatConversation({ dataset, onClose }) {
             if (dataset) {
                 const response = await askQuery(dataset, question, 'auto', sessionId)
                 answer = response.success
-                    ? { content: response.insights?.summary || response.explanation, data: response.result.data, viz: response.visualization }
+                    ? { content: response.insights?.summary || response.explanation, data: response.result.data, viz: response.visualization, audit:response.calculation, suggestions:response.suggestions }
                     : { content: response.errors?.join(' ') || 'The calculation could not be completed.' }
             } else {
                 const response = await sendChatMessage(question, sessionId)
@@ -56,6 +57,8 @@ function ChatConversation({ dataset, onClose }) {
                     <p>{msg.content}</p>
                     {msg.viz && <Suspense fallback={<p role="status">Drawing result…</p>}>
                         <ChartRenderer data={msg.data} visualization={msg.viz} compact />
+                        <Calculation audit={msg.audit}/>
+                        {index===messages.length-1&&msg.suggestions?.slice(0,2).map((s,i)=><button className="follow" key={i} onClick={()=>setInput(s)}>{s}</button>)}
                         {msg.data.length > 1 && <ResultValues data={msg.data} visualization={msg.viz} />}
                     </Suspense>}
                 </div>

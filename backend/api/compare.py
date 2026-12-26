@@ -16,7 +16,9 @@ from database.session import get_db
 from database.models import User
 from services.data_validator import load_dataframe
 from services.data_differ import compare_datasets
-from api.datasets import _datasets as datasets_store
+from api.datasets import _verify_dataset_access
+from database.session import get_db
+from sqlalchemy.orm import Session
 
 router = APIRouter()
 
@@ -30,22 +32,12 @@ class CompareRequest(BaseModel):
 def compare(
     req: CompareRequest,
     current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ):
     """Compare two datasets and return a structured diff report."""
 
-    # Validate dataset_1
-    if req.dataset_id_1 not in datasets_store:
-        raise HTTPException(status_code=404, detail=f"Dataset {req.dataset_id_1} not found")
-    ds1 = datasets_store[req.dataset_id_1]
-    if ds1.get("user_id") != current_user.id:
-        raise HTTPException(status_code=403, detail="Not authorised to access dataset 1")
-
-    # Validate dataset_2
-    if req.dataset_id_2 not in datasets_store:
-        raise HTTPException(status_code=404, detail=f"Dataset {req.dataset_id_2} not found")
-    ds2 = datasets_store[req.dataset_id_2]
-    if ds2.get("user_id") != current_user.id:
-        raise HTTPException(status_code=403, detail="Not authorised to access dataset 2")
+    ds1 = _verify_dataset_access(req.dataset_id_1, current_user.id, db)
+    ds2 = _verify_dataset_access(req.dataset_id_2, current_user.id, db)
 
     # Load DataFrames
     df1 = load_dataframe(ds1["filepath"])

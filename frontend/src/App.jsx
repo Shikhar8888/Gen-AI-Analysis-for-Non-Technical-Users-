@@ -13,6 +13,9 @@ import { DashboardProvider } from './context/DashboardContext'
 import ProtectedRoute from './components/ProtectedRoute'
 import Navbar from './components/Navbar'
 import ErrorBoundary from './components/ErrorBoundary'
+import Explorer, {guides} from './components/Explorer'
+import CommandMenu from './components/CommandMenu'
+const Workspace = lazy(()=>import('./pages/Workspace'))
 import StoreHome from './pages/StoreHome'
 import Login from './pages/Login'
 import Register from './pages/Register'
@@ -40,13 +43,17 @@ function App() {
                     <div className="mesh-bg" />
 
                     <div className="app-container">
-                        <Navbar />
+                        <Navbar /><CommandMenu />
                         <main className="main-content">
                           <ErrorBoundary>
                             <div className="page-animate">
                             <Suspense fallback={<p role="status">Loading workspace…</p>}>
                             <Routes>
-                                {/* Public routes */}
+                                <Route path="/demo" element={<Explorer />} />
+                                {Object.keys(guides).map(slug=><Route key={slug} path={'/'+slug} element={<Explorer key={slug} />} />)}
+                                <Route path="/overview" element={<ProtectedRoute><Explorer /></ProtectedRoute>} />
+                                <Route path="/workspace" element={<ProtectedRoute><Workspace /></ProtectedRoute>} />
+                                <Route path="/snapshot" element={<Workspace shared />} />
                                 <Route path="/" element={<StoreHome />} />
                                 <Route path="/account" element={<ProtectedRoute><AccountProfile /></ProtectedRoute>} />
                                 <Route path="/login" element={<Login />} />

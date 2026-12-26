@@ -64,7 +64,7 @@ function RecentDatasets() {
                 : !datasets.length ? <p>Upload your first CSV or Excel file to start exploring it.</p>
                 : <div className="dataset-table-wrap"><table><thead><tr><th>Dataset</th><th>Rows</th><th>Columns</th></tr></thead>
                     <tbody>{datasets.map(file => <tr key={file.dataset_id}>
-                        <td><Link to={'/query?dataset=' + encodeURIComponent(file.dataset_id)}>{file.filename}</Link></td>
+                        <td><Link to={'/query?dataset=' + encodeURIComponent(file.dataset_id)}>{file.filename}</Link> · <Link to={'/overview?dataset='+file.dataset_id}>Instant report ↗</Link></td>
                         <td>{file.row_count?.toLocaleString() ?? '—'}</td><td>{file.column_count ?? '—'}</td>
                     </tr>)}</tbody></table></div>}
         </section>
@@ -74,7 +74,7 @@ function RecentDatasets() {
 function Dashboard() {
     const { user } = useAuth()
     const {
-        panels,
+        panels, sync, renamePanel,
         removePanel,
         clearPanels,
         getGridLayout,
@@ -156,6 +156,8 @@ function Dashboard() {
                 <Link className="workspace-upload" to="/upload">Upload a dataset <span aria-hidden="true">↑</span></Link>
             </header>
 
+            <div className="controls"><Link to="/workspace">Reports &amp; sharing ↗</Link><Link to="/demo">Examples ↗</Link>
+                <span role="status">{sync}</span></div>
             <WorkspaceGallery />
             <RecentDatasets />
 
@@ -297,7 +299,11 @@ function Dashboard() {
                                             <span></span><span></span><span></span>
                                         </div>
                                         <div style={{ minWidth: 0 }}>
-                                            <h4 className="panel-title">{panel.query}</h4>
+                                            <h4 className="panel-title">{panel.titleOverride||panel.title||panel.query}</h4>
+                                            <button type="button" className="follow" onMouseDown={e=>e.stopPropagation()} onClick={()=>{
+                                                const name=window.prompt('Panel title',panel.title||panel.query)
+                                                if(name?.trim())renamePanel(panel.id,name.trim().slice(0,140))
+                                            }}>Rename</button>
                                             <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', marginTop: '4px' }}>
                                                 <span className="badge badge-success" style={{
                                                     background: 'rgba(124,58,237,0.12)',

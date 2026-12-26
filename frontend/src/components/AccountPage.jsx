@@ -4,6 +4,35 @@ import { loginUser, registerUser } from '../api/auth'
 import { useAuth } from '../hooks/useAuth'
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import '../styles/account.css'
+import api from '../api/axiosClient'
+
+function GoogleButton({openSession,setError}){
+    const target=React.useRef(null)
+    React.useEffect(()=>{
+        let active=true
+        api.get('/connect/options').then(({data})=>{
+            if(!active||!data.google)return
+            function render(){
+                if(!active)return
+                window.google.accounts.id.initialize({client_id:data.google,callback:async({credential})=>{
+                    if(!active)return
+                    try{const result=await api.post('/connect/google',{credential});await openSession(result.data)}
+                    catch(error){setError(errorMessage(error))}
+                }})
+                window.google.accounts.id.renderButton(target.current,{type:'standard',theme:'outline'})
+            }
+            if(window.google?.accounts?.id)render()
+            else{
+                const script=document.createElement('script')
+                script.src='https://accounts.google.com/gsi/client'
+                script.onload=render
+                document.head.appendChild(script)
+            }
+        }).catch(()=>{})
+        return ()=>{active=false}
+    },[])
+    return <div ref={target}/>
+}
 
 const sales = [
     ['Jan', 24], ['Feb', 28], ['Mar', 26], ['Apr', 34], ['May', 38], ['Jun', 42],
@@ -115,7 +144,7 @@ export default function AccountPage({ registering = false }) {
                         <button className="account-submit" disabled={busy || loading}>
                             {busy ? 'Please wait…' : action} <span aria-hidden="true">→</span>
                         </button>
-                    </form>
+                    </form><GoogleButton openSession={openSession} setError={setError}/>
                     <p className="account-switch">
                         {registering ? 'Already have an account?' : 'New to Aether?'}{' '}
                         <Link state={state} to={registering ? '/login' : '/register'}>{registering ? 'Sign in' : 'Create an account'}</Link>

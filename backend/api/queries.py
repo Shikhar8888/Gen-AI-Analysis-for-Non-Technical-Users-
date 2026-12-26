@@ -6,12 +6,8 @@ Endpoints:
   POST /api/queries/ask      → Process a natural language query
   GET  /api/queries/history   → Get query history
 
-Pipeline:
-  NL Query → LLM (generate code) → Validate → Execute →
-  Select Viz → Generate Insights → Log → Return
-
-IMPORTANT: Each request is processed independently. No global
-state or caching. Every call creates fresh local variables.
+Pipeline: validate a structured Gemini plan, compute the answer,
+select a visualization, explain the result and record the question.
 ============================================================
 """
 
@@ -22,7 +18,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import Optional
 from sqlalchemy.orm import Session
 
@@ -42,37 +38,17 @@ from services.context_manager import add_to_context, build_context_string
 from services.schema_extractor import extract_schema, generate_schema_summary
 from services.forecaster import forecast
 from llm.llm_engine import llm_engine
-from api.datasets import get_dataset_store
+from api.datasets import _verify_dataset_access as _get_user_dataset
+from services.storage import persist
 
 router = APIRouter()
-
-
-# ── Dataset ownership helper ──────────────────────────────
-def _get_user_dataset(dataset_id: str, user_id: int) -> dict:
-    """
-    Retrieve a dataset from the store, verifying it belongs to the user.
-    Raises 404 or 403 as appropriate.
-    """
-    datasets = get_dataset_store()
-    if dataset_id not in datasets:
-        raise HTTPException(
-            status_code=404,
-            detail="Dataset not found. Please upload a dataset first.",
-        )
-    dataset = datasets[dataset_id]
-    if dataset.get("user_id") != user_id:
-        raise HTTPException(
-            status_code=403,
-            detail="Not authorised to access this dataset",
-        )
-    return dataset
 
 
 # ── Request/Response schemas ──────────────────────────────
 
 class QueryRequest(BaseModel):
     dataset_id:      str
-    query:           str
+    query:           str = Field(min_length=1, max_length=2500)
     graph_type:      Optional[str]   = "auto"
     session_id:      Optional[str]   = None
     z_threshold:     Optional[float] = 3.0
@@ -110,23 +86,21 @@ def ask_query(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """
-    Full query pipeline — each request is independent.
-    No global state is reused between calls.
+    dataset = _get_user_dataset(req.dataset_id, current_user.id, db)
+    return analyze_frame(req, current_user, db, dataset, load_dataframe(dataset["filepath"]))
 
-    Steps:
-    1. Load dataset (fresh read)
-    2. Generate Pandas code via LLM
-    3. Validate the generated code
-    4. Execute on in-memory copy
-    5. Select visualization type (with optional override)
-    6. Generate insights
-    7. Log to database
-    """
-    # ── 1. Load dataset (with ownership check) ────────────
-    dataset = _get_user_dataset(req.dataset_id, current_user.id)
 
-    df = load_dataframe(dataset["filepath"])
+def analyze_frame(req, current_user, db, dataset, df):
+    """Shared question pipeline for single files, scheduled runs and joined frames."""
+    from api.connections import enabled, membership
+    if enabled():
+        from datetime import datetime
+        from database.models import QueryLog
+        tier = membership(current_user, db)["tier"]
+        today = datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
+        used = db.query(QueryLog).filter(QueryLog.user_id == current_user.id, QueryLog.created_at >= today).count()
+        if used >= {"free": 10, "pro": 50, "business": 200}[tier]:
+            raise HTTPException(429, "Daily question limit reached. Resets at midnight UTC.")
     schema_summary = dataset["schema_summary"]
     column_names = [col["name"] for col in dataset["schema"]["columns"]]
 
@@ -142,7 +116,9 @@ def ask_query(
     if not llm_engine.is_stub:
         metadata = [{"name": col["name"], "type": col["semantic_type"]} for col in dataset["schema"]["columns"]]
         try:
-            plan, model_used = request_plan(llm_engine.client, llm_engine.model_name, req.query, metadata, context_str)
+            from services.plan_cache import cached_plan
+            plan, model_used = cached_plan(request_plan, llm_engine.client, llm_engine.model_name,
+                req.query, metadata, context_str, current_user.id, dataset["filepath"])
         except Exception as exc:
             status = getattr(exc, "code", None)
             provider_status = getattr(exc, "status", None)
@@ -277,6 +253,7 @@ def ask_query(
     return {
         "success": True,
         "query": req.query,
+        "calculation": exec_result.get("audit"),
         "analysis_provider": "gemini" if plan else "built-in",
         "model": model_used,
         "generated_code": generated_code,
@@ -314,8 +291,8 @@ def clean_dataset(
       - "drop rows where age is null"
       - "convert price column to numeric"
     """
-    dataset = _get_user_dataset(req.dataset_id, current_user.id)
-    datasets = get_dataset_store()
+    dataset = _get_user_dataset(req.dataset_id, current_user.id, db)
+
 
     df = load_dataframe(dataset["filepath"])
     schema_summary = dataset["schema_summary"]
@@ -405,12 +382,8 @@ def clean_dataset(
             record.filepath = str(updated)
             record.schema_summary = new_summary
             record.row_count, record.column_count = cleaned_df.shape
-            db.merge(DatasetFile(dataset_id=req.dataset_id, contents=updated.read_bytes()))
+            persist(db, record, updated.read_bytes())
             db.commit()
-            datasets[req.dataset_id]["filepath"] = str(updated)
-            datasets[req.dataset_id]["schema"] = new_schema
-            datasets[req.dataset_id]["schema_summary"] = new_summary
-            datasets[req.dataset_id]["profile"] = new_profile
         except Exception:
             db.rollback()
             updated.unlink(missing_ok=True)
@@ -444,7 +417,7 @@ def forecast_query(
     Predictive Analytics — forecast future values using
     linear regression or moving average.
     """
-    dataset = _get_user_dataset(req.dataset_id, current_user.id)
+    dataset = _get_user_dataset(req.dataset_id, current_user.id, db)
 
     df = load_dataframe(dataset["filepath"])
 

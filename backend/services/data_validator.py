@@ -17,7 +17,38 @@ def validate_file_format(filename: str) -> bool:
     return any(filename.lower().endswith(ext) for ext in allowed)
 
 
+from collections import OrderedDict
+from threading import RLock
+from pathlib import Path
+
+_frames = OrderedDict()
+_frame_lock = RLock()
+_CACHE_BYTES = 24 * 1024**2
+
+
 def load_dataframe(filepath: str) -> pd.DataFrame:
+    """Bound the shared cache by resident data size. Callers always get private frames."""
+    path = Path(filepath)
+    stat = path.stat()
+    key = (str(path.resolve()), stat.st_mtime_ns, stat.st_size)
+    with _frame_lock:
+        if key in _frames:
+            _frames.move_to_end(key)
+            return _frames[key][0].copy()
+    frame = _read(str(filepath))
+    frame.columns = frame.columns.map(str)
+    if frame.columns.has_duplicates:
+        raise ValueError("Please give every column a unique heading.")
+    size = int(frame.memory_usage(deep=True).sum())
+    if size <= _CACHE_BYTES:
+        with _frame_lock:
+            _frames[key] = (frame.copy(), size)
+            while len(_frames) > 24 or sum(v[1] for v in _frames.values()) > _CACHE_BYTES:
+                _frames.popitem(last=False)
+    return frame
+
+
+def _read(filepath):
     """
     Load a CSV or Excel file into a Pandas DataFrame.
     Raises ValueError if the file format is unsupported.
@@ -25,6 +56,11 @@ def load_dataframe(filepath: str) -> pd.DataFrame:
     if filepath.endswith(".csv"):
         return pd.read_csv(filepath)
     elif filepath.endswith((".xlsx", ".xls")):
+        if filepath.endswith(".xlsx"):
+            from zipfile import ZipFile
+            with ZipFile(filepath) as book:
+                if sum(i.file_size for i in book.infolist()) > 96 * 1024**2:
+                    raise ValueError("Expanded workbook exceeds 96 MB. Export a smaller CSV.")
         return pd.read_excel(filepath)
     else:
         raise ValueError(f"Unsupported file format: {filepath}")

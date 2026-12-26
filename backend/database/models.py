@@ -141,3 +141,49 @@ class AlertNotification(Base):
     message     = Column(Text, nullable=False)
     is_read     = Column(Boolean, default=False)
     created_at  = Column(DateTime, server_default=func.now())
+
+
+class StoredObject(Base):
+    __tablename__ = "stored_objects"
+    dataset_id = Column(String(64), ForeignKey("dataset_records.dataset_id"), primary_key=True)
+    bucket = Column(Text, nullable=False)
+    key = Column(Text, nullable=False)
+
+
+class Workspace(Base):
+    __tablename__ = "workspaces"
+    user_id = Column(Integer, ForeignKey("users.id"), primary_key=True)
+    revision = Column(Integer, nullable=False)
+    payload = Column(Text, nullable=False)
+
+
+class Publication(Base):
+    __tablename__ = "publications"
+    token = Column(String(64), primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), index=True)
+    viewer = Column(Integer, ForeignKey("users.id"), index=True)
+    title = Column(String(100), nullable=False)
+    payload = Column(Text, nullable=False)
+    expires = Column(DateTime, nullable=False)
+
+
+class Delivery(Base):
+    __tablename__ = "report_inbox"
+    schedule_id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), index=True)
+    message = Column(Text, nullable=False)
+    updated = Column(DateTime, nullable=False)
+
+
+class Identity(Base):
+    __tablename__ = "google_identities"
+    subject = Column(String(255), primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), unique=True)
+
+
+class Membership(Base):
+    __tablename__ = "memberships"
+    user_id = Column(Integer, ForeignKey("users.id"), primary_key=True)
+    customer = Column(String(255), unique=True, nullable=False)
+    tier = Column(String(30), nullable=False, default="free")
+    changed = Column(Integer, nullable=False, default=0)

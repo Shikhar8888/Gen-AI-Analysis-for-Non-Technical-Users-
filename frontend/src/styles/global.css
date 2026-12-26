@@ -1393,7 +1393,7 @@ select.input-field option {
     align-items: center;
     justify-content: center;
     transition: all var(--transition-fast);
-    animation: float 3s ease-in-out infinite;
+    animation: none;
 }
 
 .chat-bubble:hover {

@@ -9,12 +9,16 @@
   <img src="https://img.shields.io/badge/Python-3.10+-3776AB?style=for-the-badge&logo=python&logoColor=white" />
   <img src="https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black" />
   <img src="https://img.shields.io/badge/FastAPI-0.104+-009688?style=for-the-badge&logo=fastapi&logoColor=white" />
-  <img src="https://img.shields.io/badge/Gemini_AI-2.0_Flash-4285F4?style=for-the-badge&logo=google&logoColor=white" />
-  <img src="https://img.shields.io/badge/Accuracy-97.6%25-brightgreen?style=for-the-badge" />
   <img src="https://img.shields.io/badge/Docker-Ready-2496ED?style=for-the-badge&logo=docker&logoColor=white" />
 </p>
 
 ---
+
+## Try the current release
+
+[Open a sample report](https://aether-analysis-workspace-w7u3.onrender.com/demo) · [Upload a file](https://aether-analysis-workspace-w7u3.onrender.com/upload) · [Release guide and configuration](RELEASE.md)
+
+The current app uses structured Gemini plans for file and join questions. Pandas computes the answers. The guide above supersedes the original architecture, deployment and benchmark notes below. Historical benchmark numbers do not predict accuracy on new spreadsheets.
 
 ## Table of Contents
 

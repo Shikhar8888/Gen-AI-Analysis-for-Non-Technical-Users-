@@ -9,6 +9,7 @@
  */
 
 import React, { useMemo, useState } from 'react'
+const CountryMap=React.lazy(()=>import('./CountryMap'))
 import DenseScatter from './DenseScatter'
 import {
     BarChart, Bar, LineChart, Line, PieChart, Pie, Cell,
@@ -17,7 +18,7 @@ import {
     ReferenceDot,
 } from 'recharts'
 
-const COLORS = ['#ee563b', '#7764cb', '#16846e', '#cf8524', '#ba4894', '#4478b8']
+const palette = ['#ee563b', '#7764cb', '#16846e', '#cf8524', '#ba4894', '#4478b8']
 const tooltipStyle = { background: 'var(--color-bg-card)', border: '1px solid var(--color-border)', borderRadius: 8, color: 'var(--color-text-primary)' }
 
 // ── Histogram: bucket values into bins ─────────────────────
@@ -64,7 +65,30 @@ function ChartTitle({ icon, label, reason }) {
     )
 }
 
-function ChartRenderer({ data, visualization, anomalies, compact = false }) {
+function ChartRenderer(props) {
+    const {data,visualization:v}=props
+    const [kind,setKind]=useState('')
+    const [color,setColor]=useState(palette[0])
+    const root=React.useRef(null)
+    const rows=v?.plot_data||data||[]
+    const switchable=['line','bar','pie'].includes(v?.chart_type)&&rows.length<=120
+    const pie=switchable&&rows.length<=6&&(!v.series||v.series.length<=1)&&rows.every(r=>Number.isFinite(r[v.y_axis])&&r[v.y_axis]>=0)&&rows.some(r=>r[v.y_axis]>0)
+    const chosen=switchable && (kind!=='pie'||pie) ? kind : ''
+    const current=chosen&&chosen!==v.chart_type?{...v,chart_type:chosen,reason:'Custom view · same underlying values'}:v
+    return <section ref={root} className="chart-shell">
+        <Plot {...props} visualization={current} accent={color}/>
+        {v&&v.chart_type!=='metric'&&<div className="plot-actions no-print">
+            {switchable&&<select aria-label="Change chart" value={chosen} onChange={e=>setKind(e.target.value)}>
+                <option value="">Original</option><option value="bar">Bar</option><option value="line">Line</option>
+                {pie&&<option value="pie">Donut</option>}</select>}
+            {(['line','bar','pie','histogram'].includes(v.chart_type)||v.chart_type==='scatter'&&!v.points)&&<input type="color" aria-label="Chart colour" value={color} onChange={e=>setColor(e.target.value)}/>}
+            {document.fullscreenEnabled&&<button type="button" onClick={()=>document.fullscreenElement?document.exitFullscreen():root.current.requestFullscreen()}>Fullscreen</button>}
+        </div>}
+    </section>
+}
+
+function Plot({ data, visualization, anomalies, compact = false, accent }) {
+    const COLORS=[accent,...palette.filter(c=>c!==accent)]
     const [distribution, setDistribution] = useState('')
     const chartData = useMemo(() => {
         if (visualization?.plot_data) return visualization.plot_data
@@ -91,7 +115,7 @@ function ChartRenderer({ data, visualization, anomalies, compact = false }) {
             }))
     }, [data, anomalyIndices, visualization])
 
-    if (!chartData || chartData.length === 0) {
+    if (!chartData || (chartData.length === 0 && !visualization?.bins?.length)) {
         return <p style={{ color: 'var(--color-text-muted)' }}>No data to visualize.</p>
     }
 
@@ -99,6 +123,27 @@ function ChartRenderer({ data, visualization, anomalies, compact = false }) {
 
     const measures = visualization.series?.length ? visualization.series : [y_axis]
 
+    if(chart_type==='map')return <React.Suspense fallback={<p>Drawing map…</p>}><CountryMap rows={chartData} x={x_axis} y={y_axis}/></React.Suspense>
+    if(chart_type==='bullet'){
+        const [actual,target]=measures
+        const max=Math.max(1,...chartData.flatMap(row=>[row[actual],row[target]]))
+        return <div className="chart-container"><ChartTitle label={actual+' vs '+target} reason={reason}/>
+            {chartData.map((r,i)=><div key={i}>{r[x_axis]} · {r[actual]} / {r[target]}
+                <div style={{background:'var(--color-border)',position:'relative',height:14,margin:'6px 0 14px'}}>
+                    <div style={{background:accent,height:'100%',width:100*r[actual]/max+'%'}}/>
+                    <span style={{position:'absolute',borderLeft:'3px solid currentColor',height:22,top:-4,left:100*r[target]/max+'%'}}/>
+                </div></div>)}</div>
+    }
+    if(chart_type==='box'){
+        const [lo,q1,median,q3,hi]=visualization.stats
+        const pos=v=>hi===lo?50:5+90*(v-lo)/(hi-lo)
+        return <div className="chart-container"><ChartTitle label={x_axis+' · Box plot'} reason={reason}/>
+            <svg viewBox="0 0 100 27" width="100%" role="img" aria-label={'Median '+median}>
+                <path stroke="currentColor" strokeWidth=".4" d={'M'+pos(lo)+' 13H'+pos(hi)}/>
+                <rect x={pos(q1)} width={pos(q3)-pos(q1)} y="5" height="16" fill={accent}/>
+                {[lo,median,hi].map((v,i)=><path key={i} stroke="currentColor" strokeWidth=".7" d={'M'+pos(v)+' 5v16'}/>)}
+            </svg><p>Whiskers {lo} to {hi} · Q1 {q1} · Median {median} · Q3 {q3} · {visualization.outside} outside</p></div>
+    }
     if (chart_type === 'metric') {
         return <dl className="result-metrics">{measures.map(key => <div key={key}>
             <dt>{key}</dt><dd>{String(chartData[0][key] ?? '—')}</dd>
@@ -140,18 +185,19 @@ function ChartRenderer({ data, visualization, anomalies, compact = false }) {
 
     // ── Bar Chart ──────────────────────────────────────────
     if (chart_type === 'bar') {
+        const horizontal=chartData.length<=10 && chartData.some(r=>String(r[x_axis]).length>=5)
         return (
             <div className="chart-container">
                 <ChartTitle icon="📊" label="Bar Chart" reason={reason} />
                 <ResponsiveContainer width="100%" height={compact ? 205 : 350}>
-                    <BarChart data={chartData}>
+                    <BarChart data={chartData} layout={horizontal?'vertical':'horizontal'}>
                         <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
-                        <XAxis dataKey={x_axis} tick={{ fill: 'var(--color-text-muted)', fontSize: 12 }} />
-                        <YAxis tick={{ fill: 'var(--color-text-muted)', fontSize: 12 }} />
+                        {horizontal?<XAxis type="number" tick={{fill:'var(--color-text-muted)',fontSize:11}}/>:<XAxis dataKey={x_axis} tick={{fill:'var(--color-text-muted)',fontSize:11}}/>}
+                        {horizontal?<YAxis type="category" width={compact?75:115} dataKey={x_axis} tickFormatter={v=>String(v).slice(0,compact?10:16)} tick={{fill:'var(--color-text-muted)',fontSize:11}}/>:<YAxis tick={{fill:'var(--color-text-muted)',fontSize:11}}/>}
                         <Tooltip contentStyle={tooltipStyle} />
                         <Legend />
                         {measures.map((measure, index) => <Bar key={measure} dataKey={measure} fill={COLORS[index % COLORS.length]} radius={[4, 4, 0, 0]} />)}
-                        {anomalyDots.map((d) => <ReferenceDot key={d.key} x={d.x} y={d.y} r={8} fill="#e74c3c" stroke="#fff" strokeWidth={2} />)}
+                        {!horizontal&&anomalyDots.map((d) => <ReferenceDot key={d.key} x={d.x} y={d.y} r={8} fill="#e74c3c" stroke="#fff" strokeWidth={2} />)}
                     </BarChart>
                 </ResponsiveContainer>
             </div>
@@ -186,10 +232,10 @@ function ChartRenderer({ data, visualization, anomalies, compact = false }) {
         }))
         return (
             <div className="chart-container">
-                <ChartTitle icon="🥧" label="Pie Chart" reason={reason} />
+                <ChartTitle icon="🥧" label="Donut chart" reason={reason} />
                 <ResponsiveContainer width="100%" height={compact ? 205 : 350}>
                     <PieChart>
-                        <Pie data={pieData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius="73%" label={compact ? false : entry => entry.name + ' ' + (entry.percent * 100).toFixed(1) + '%'}>
+                        <Pie data={pieData} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius="42%" outerRadius="73%" label={compact ? false : entry => entry.name + ' ' + (entry.percent * 100).toFixed(1) + '%'}>
                             {pieData.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
                         </Pie>
                         <Tooltip contentStyle={tooltipStyle} />
@@ -224,7 +270,7 @@ function ChartRenderer({ data, visualization, anomalies, compact = false }) {
                             label={{ value: y_axis, angle: -90, position: 'insideLeft', fill: 'var(--color-text-muted)', fontSize: 12 }} />
                         <ZAxis range={[40, 40]} />
                         <Tooltip contentStyle={tooltipStyle} cursor={{ strokeDasharray: '3 3' }} />
-                        <Scatter data={scatterData} fill="#1878d3" fillOpacity={0.75} />
+                        <Scatter data={scatterData} fill={accent} fillOpacity={0.75} />
                     </ScatterChart>
                 </ResponsiveContainer>
             </div>
@@ -247,7 +293,7 @@ function ChartRenderer({ data, visualization, anomalies, compact = false }) {
                         <YAxis tick={{ fill: 'var(--color-text-muted)', fontSize: 12 }}
                             label={{ value: 'Count', angle: -90, position: 'insideLeft', fill: 'var(--color-text-muted)' }} />
                         <Tooltip contentStyle={tooltipStyle} formatter={(v) => [v, 'Count']} />
-                        <Bar dataKey="count" fill="#a855f7" radius={[2, 2, 0, 0]} />
+                        <Bar dataKey="count" fill={accent} radius={[2, 2, 0, 0]} />
                     </BarChart>
                 </ResponsiveContainer>
             </div>
@@ -259,8 +305,8 @@ function ChartRenderer({ data, visualization, anomalies, compact = false }) {
         const colNames = Object.keys(chartData[0] || {}).filter((k) => k !== x_axis)
         const rowLabels = chartData.map((row) => String(row[x_axis] ?? ''))
         // Correlation coefficients use one fixed scale across every result.
-        const minVal = -1
-        const maxVal = 1
+        const minVal = visualization.extent?.[0] ?? -1
+        const maxVal = visualization.extent?.[1] ?? 1
 
         return (
             <div className="chart-container">

@@ -1,18 +1,4 @@
-/**
- * ============================================================
- * DashboardContext — Manages dashboard chart panels
- * ============================================================
- * Stores pinned query results in session storage for
- * Power BI–style multi-chart dashboard view.
- *
- * Architecture:
- *   - Charts are stored in localStorage (persists across sessions)
- *   - Each chart panel has: id, query, data, visualization,
- *     insights, and timestamp
- *   - Supports add, remove, and clear operations
- *   - Layout positions are stored separately for react-grid-layout
- * ============================================================
- */
+import api from '../api/axiosClient'
 
 import React, { createContext, useState, useEffect, useCallback } from 'react'
 import { useAuth } from '../hooks/useAuth'
@@ -58,15 +44,50 @@ function UserDashboard({ children, userId }) {
         }
     })
 
-    // Persist panels to localStorage on every change
-    useEffect(() => {
-        localStorage.setItem(panelsKey, JSON.stringify(panels))
-    }, [panels, panelsKey])
-
-    // Persist layouts to localStorage on every change
-    useEffect(() => {
-        localStorage.setItem(layoutsKey, JSON.stringify(layouts))
-    }, [layouts, layoutsKey])
+    const [sync,setSync]=useState('Opening cloud dashboard…')
+    const [ready,setReady]=useState(false)
+    const [saving,setSaving]=useState(false)
+    const revision=React.useRef(0)
+    const last=React.useRef('')
+    const conflict=React.useRef(false)
+    useEffect(()=>{
+        let active=true
+        api.get('/studio/board').then(({data})=>{
+            if(!active)return
+            revision.current=data.revision
+            if(data.revision){
+                last.current=JSON.stringify({panels:data.panels,layouts:data.layouts})
+                setPanels(current=>[...current.filter(p=>p.addedAt>started.current && !data.panels.some(q=>q.id===p.id)),...data.panels])
+                setLayouts(data.layouts)
+            }else last.current=JSON.stringify({panels:[],layouts:{}})
+            setSync('Cloud synced')
+            setReady(true)
+        }).catch(()=>{if(active)setSync('Offline · browser only')})
+        return ()=>{active=false}
+    },[])
+    const started=React.useRef(new Date().toISOString())
+    useEffect(()=>{
+        try{
+            localStorage.setItem(panelsKey,JSON.stringify(panels))
+            localStorage.setItem(layoutsKey,JSON.stringify(layouts))
+        }catch{setSync('Browser storage full')}
+        if(!ready||saving||conflict.current)return
+        const payload=JSON.stringify({panels,layouts})
+        if(payload===last.current)return
+        const timer=setTimeout(()=>{
+            setSaving(true)
+            setSync('Saving…')
+            last.current=payload
+            api.put('/studio/board',{revision:revision.current,panels,layouts}).then(({data})=>{
+                revision.current=data.revision
+                setSync('Cloud synced')
+            }).catch(err=>{
+                conflict.current=err.response?.status===409
+                setSync(conflict.current?'Edited elsewhere · reload before editing':'Save failed · browser only')
+            }).finally(()=>setSaving(false))
+        },350)
+        return ()=>clearTimeout(timer)
+    },[panels,layouts,ready,saving])
 
     /**
      * Build the react-grid-layout array from panels + saved layouts.
@@ -93,7 +114,7 @@ function UserDashboard({ children, userId }) {
      */
     const addPanel = (panel) => {
         const newPanel = {
-            id: Date.now().toString(),
+            id: crypto.randomUUID(),
             ...panel,
             addedAt: new Date().toISOString(),
         }
@@ -125,7 +146,8 @@ function UserDashboard({ children, userId }) {
 
     return (
         <DashboardContext.Provider value={{
-            panels,
+            panels, sync,
+            renamePanel: (id,title)=>setPanels(prev=>prev.map(p=>p.id===id?{...p,title}:p)),
             addPanel,
             removePanel,
             clearPanels,

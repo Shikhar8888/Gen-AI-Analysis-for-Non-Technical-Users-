@@ -9,10 +9,25 @@
 
 import React, { useState, useRef } from 'react'
 import { Link } from 'react-router-dom'
+import Explorer from '../components/Explorer'
 import { uploadDataset } from '../api/datasets'
 
 function Upload() {
-    const [file, setFile] = useState(null)
+    const [file, setFile] = useState(()=>window.pendingSpreadsheet||null)
+    React.useEffect(()=>{delete window.pendingSpreadsheet},[])
+    const [sheet,setSheet]=useState('')
+    async function importSheet(){
+        const id=sheet.match(/^https:\/\/docs\.google\.com\/spreadsheets\/d\/([\w-]+)/)?.[1]
+        if(!id){setError('Enter a Google Sheets sharing URL.');return}
+        const gid=sheet.match(/[?#&]gid=(\d+)/)?.[1]||'0'
+        setUploading(true)
+        try {
+            const response=await fetch('https://docs.google.com/spreadsheets/d/'+id+'/export?format=csv&gid='+gid,{credentials:'omit'})
+            if(!response.ok||!response.headers.get('content-type')?.includes('csv'))throw Error()
+            chooseFile(new File([await response.blob()],'sheet-'+gid+'.csv',{type:'text/csv'}))
+        }catch{setError('This tab could not be read. For private or restricted sheets, download CSV and upload it here.')}
+        finally{setUploading(false)}
+    }
     const [dragOver, setDragOver] = useState(false)
     const [uploading, setUploading] = useState(false)
     const [result, setResult] = useState(null)
@@ -141,7 +156,11 @@ function Upload() {
                 </div>
             )}
 
-            {/* Error */}
+            <details className="sheet-box"><summary>Import a public Google Sheets tab</summary>
+                <p>Read a CSV copy of a publicly accessible tab. Import again for a fresh snapshot.</p>
+                <div className="controls"><input type="url" placeholder="Google Sheets link" aria-label="Google Sheets link" value={sheet} onChange={e=>setSheet(e.target.value)}/>
+                <button disabled={uploading||!sheet} onClick={importSheet}>Fetch CSV</button></div>
+            </details>
             {error && (
                 <div className="alert alert-error" style={{ marginTop: 'var(--space-lg)', animation: 'fadeIn 0.3s ease' }}>
                     {error}
@@ -155,7 +174,7 @@ function Upload() {
                         <strong>{result.filename}</strong> is ready to analyze.
                     </div>
 
-                    {/* Quick action buttons */}
+                    <Explorer fileId={result.dataset_id} />
                     <div style={{
                         display: 'flex', gap: '0.75rem', marginTop: 'var(--space-md)',
                         justifyContent: 'center', flexWrap: 'wrap',

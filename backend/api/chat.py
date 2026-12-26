@@ -19,7 +19,12 @@ from database.session import get_db
 from database.models import User
 from services.context_manager import add_to_context, get_context
 from llm.llm_engine import llm_engine
-from api.datasets import _datasets as datasets_store
+from database.models import DatasetRecord
+
+
+def metadata(db, user_id):
+    rows = db.query(DatasetRecord).filter_by(user_id=user_id, is_active=True).order_by(DatasetRecord.id.desc())
+    return {r.dataset_id: dict(filename=r.filename, schema_summary=r.schema_summary, user_id=user_id) for r in rows}
 
 router = APIRouter()
 
@@ -31,12 +36,12 @@ class ChatMessage(BaseModel):
 
 
 @router.get("/datasets")
-def get_chat_datasets(
+def get_chat_datasets(db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
     """Return the user's available datasets for the chat dropdown."""
     user_datasets = []
-    for ds_id, ds in datasets_store.items():
+    for ds_id, ds in metadata(db, current_user.id).items():
         if ds.get("user_id") == current_user.id:
             user_datasets.append({
                 "dataset_id": ds_id,
@@ -62,7 +67,7 @@ def send_chat_message(
 
     # ── Collect ALL user datasets for context ──────────────
     user_datasets = {}
-    for ds_id, ds in datasets_store.items():
+    for ds_id, ds in metadata(db, current_user.id).items():
         if ds.get("user_id") == current_user.id:
             user_datasets[ds_id] = ds
 

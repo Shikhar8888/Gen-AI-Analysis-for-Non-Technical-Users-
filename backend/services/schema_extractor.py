@@ -25,7 +25,10 @@ def classify_column_type(series: pd.Series) -> str:
         return "datetime"
     # Try to parse as datetime
     try:
-        pd.to_datetime(series.dropna().head(20))
+        values = series.dropna().head(20)
+        if values.empty or not values.astype(str).str.contains(r"\d").all():
+            return "categorical"
+        pd.to_datetime(values, format="mixed", utc=True)
         return "datetime"
     except (ValueError, TypeError):
         pass

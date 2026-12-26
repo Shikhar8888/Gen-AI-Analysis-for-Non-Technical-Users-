@@ -29,6 +29,8 @@ from api.saved_queries import router as saved_queries_router
 from api.alerts import router as alerts_router
 from api.reports import router as reports_router
 from api.compare import router as compare_router
+from api.connections import router as connections_router
+from api.studio import router as studio_router
 from api.chat import router as chat_router
 from api.scenario import router as scenario_router
 
@@ -36,8 +38,6 @@ from api.scenario import router as scenario_router
 # ── Lifespan: runs on startup and shutdown ─────────────────
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Startup — restore datasets from Neon into memory
-    from api.datasets import restore_datasets_from_db
     for attempt in range(4):
         try:
             Base.metadata.create_all(bind=engine)
@@ -47,9 +47,15 @@ async def lifespan(app: FastAPI):
                 raise
             logging.getLogger(__name__).warning("Database not ready. Retrying startup.")
             await asyncio.sleep(2 ** attempt)
-    restore_datasets_from_db()
-    yield
-    # Shutdown (nothing needed)
+    from threading import Event, Thread
+    from services.worker import loop
+    stop = Event()
+    if os.getenv("EMBEDDED_WORKER", "1") == "1":
+        Thread(target=loop, args=(stop,), daemon=True).start()
+    try:
+        yield
+    finally:
+        stop.set()
 
 
 # ── FastAPI Application ───────────────────────────────────
@@ -79,6 +85,8 @@ app.add_middleware(
 )
 
 # ── Mount Routers ─────────────────────────────────────────
+app.include_router(connections_router, prefix="/api/connect")
+app.include_router(studio_router, prefix="/api/studio")
 app.include_router(auth_router,           prefix="/api/auth",           tags=["Authentication"])
 app.include_router(datasets_router,       prefix="/api/datasets",       tags=["Datasets"])
 app.include_router(queries_router,        prefix="/api/queries",        tags=["Queries"])
@@ -123,11 +131,23 @@ if os.environ.get("FRONTEND_DIST"):
     if (site / "fonts").is_dir():
         app.mount("/fonts", StaticFiles(directory=site / "fonts"), name="fonts")
 
+    from fastapi.responses import HTMLResponse
+    guides = {"ai-excel-analyzer", "free-csv-visualizer", "chat-with-excel",
+              "ai-graph-generator", "automatic-dashboard-generator", "sales-data-analyzer",
+              "ai-data-cleaning", "excel-to-pdf-report", "demo"}
+
     @app.get("/", include_in_schema=False)
     @app.get("/{page}", include_in_schema=False)
     def frontend(page: str = ""):
         if page in {"api", "assets"} or "." in page:
             raise HTTPException(404)
+        if page in guides:
+            title = page.replace("-", " ").title().replace("Ai ", "AI ").replace("Csv", "CSV").replace("Pdf","PDF")
+            html = (site / "index.html").read_text(encoding="utf8").replace(
+                "Aether · Analysis workspace", f"{title} · Aether").replace(
+                "AI-powered data analysis platform for non-technical business users",
+                f"Try Aether’s {title} with an interactive sample spreadsheet. Filter, chart and print a report.")
+            return HTMLResponse(html, headers={"Cache-Control":"no-cache"})
         return FileResponse(site / "index.html", headers={"Cache-Control": "no-cache"})
 else:
     app.add_api_route("/", root, methods=["GET"], tags=["Root"])

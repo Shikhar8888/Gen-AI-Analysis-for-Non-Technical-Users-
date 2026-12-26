@@ -2,6 +2,8 @@ export const NAV_GROUPS = [
     {
         title: 'Overview',
         items: [
+            { to: '/demo', label: 'Templates', path:'M3 4h18v16H3z M3 10h18 M10 10v10' },
+            { to: '/workspace', label: 'Reports & sharing', path:'M4 3h16v18H4z M7 8h10 M7 12h10 M7 16h5' },
             { to: '/dashboard', label: 'Dashboard', path: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z' },
             { to: '/upload', label: 'Upload', path: 'M12 16V3m-5 5 5-5 5 5 M4 15v5h16v-5' },
             { to: '/cleaning', label: 'Cleaning', path: 'm4 19 10-10 3 3L7 22H4z M6 3v6 M3 6h6 M18 3v4 M16 5h4' },

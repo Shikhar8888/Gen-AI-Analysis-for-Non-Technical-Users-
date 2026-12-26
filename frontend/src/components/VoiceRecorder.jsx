@@ -58,7 +58,7 @@ function VoiceRecorder({ onTranscript }) {
         const recognition = new SpeechRecognition()
         recognition.continuous = false
         recognition.interimResults = true
-        recognition.lang = 'en-US'
+        recognition.lang = localStorage.getItem('speech') || 'en-IN'
 
         recognition.onresult = (event) => {
             let final = ''
@@ -176,7 +176,7 @@ function VoiceRecorder({ onTranscript }) {
     return (
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
             <button
-                className={`voice-btn ${recording ? 'recording' : ''}`}
+                type="button" className={`voice-btn ${recording ? 'recording' : ''}`}
                 onClick={recording ? stopRecording : startRecording}
                 disabled={processing}
                 title={recording ? 'Stop recording' : 'Start voice input'}

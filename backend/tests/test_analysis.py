@@ -45,7 +45,7 @@ def test_cleaning_preserves_rows_and_refuses_unknown_instruction(tmp_path, monke
     path = tmp_path / "sales.csv"
     pd.DataFrame({"sales": [*range(15), 14]}).to_csv(path, index=False)
     schema = extract_schema(pd.read_csv(path))
-    monkeypatch.setitem(datasets._datasets, "test", {
+    monkeypatch.setattr("api.queries._get_user_dataset", lambda *_: {
         "user_id": 1, "filepath": str(path), "schema": schema, "schema_summary": generate_schema_summary(schema)
     })
     monkeypatch.setattr(llm_engine, "is_stub", True)

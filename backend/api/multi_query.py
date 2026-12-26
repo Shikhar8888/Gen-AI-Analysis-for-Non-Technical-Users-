@@ -16,7 +16,7 @@ Pipeline:
 
 import json
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import Optional
 from sqlalchemy.orm import Session
 
@@ -26,16 +26,13 @@ from auth.jwt_handler import get_current_user
 from database.session import get_db
 from database.models import User
 from services.data_validator import load_dataframe
-from services.query_validator import validate_query
-from services.query_executor import execute_query
-from services.viz_selector import select_visualization
-from services.insight_generator import generate_insights
-from services.anomaly_detector import detect_anomalies
-from services.query_logger import log_query
-from services.context_manager import add_to_context, build_context_string
 from services.schema_extractor import extract_schema, generate_schema_summary
-from llm.llm_engine import llm_engine
-from api.datasets import get_dataset_store
+from api.queries import analyze_frame, QueryRequest
+from api.datasets import _verify_dataset_access
+
+
+def owned(db, user, *ids):
+    return {key: _verify_dataset_access(key, user.id, db) for key in ids}
 
 router = APIRouter()
 
@@ -47,7 +44,7 @@ class JoinQueryRequest(BaseModel):
     dataset_id_2: str
     join_on:      str               # column name present in BOTH datasets
     join_how:     Optional[str] = "inner"   # inner | left | right | outer
-    query:        str
+    query:        str = Field(min_length=1,max_length=2500)
     graph_type:   Optional[str]   = "auto"
     session_id:   Optional[str]   = None
     z_threshold:  Optional[float] = 3.0
@@ -95,6 +92,12 @@ def _load_and_merge(datasets, id1: str, id2: str, join_on: str, how: str, user_i
         )
 
     # Suffix overlapping columns (except the join key) to avoid ambiguity
+    if how not in {"inner", "left", "right", "outer"}:
+        raise HTTPException(422, "Choose an inner, left, right or outer join.")
+    counts = df1[join_on].value_counts(dropna=False).to_frame("left").join(
+        df2[join_on].value_counts(dropna=False).to_frame("right"), how=how).fillna(1)
+    if (counts.left * counts.right).sum() > 500_000:
+        raise HTTPException(413, "This join would exceed 500,000 rows. Use a more specific key.")
     merged = pd.merge(df1, df2, on=join_on, how=how, suffixes=("_1", "_2"))
     return merged
 
@@ -116,7 +119,7 @@ def multi_query_ask(
     3. Build a combined schema summary
     4. Run the full query pipeline on the merged DataFrame
     """
-    datasets = get_dataset_store()
+    datasets = owned(db, current_user, req.dataset_id_1, req.dataset_id_2)
 
     # ── 1+2. Load & merge (with ownership check) ─────────
     merged_df = _load_and_merge(
@@ -124,110 +127,35 @@ def multi_query_ask(
         req.join_on, req.join_how, current_user.id,
     )
 
-    # ── 3. Build combined schema summary (proper format) ──
-    # Gap 7: Use extract_schema + generate_schema_summary instead
-    # of raw dtype strings, and don't truncate columns.
-    merged_schema = extract_schema(merged_df)
-    schema_summary = (
-        f"Merged dataset ({len(merged_df)} rows, {len(merged_df.columns)} columns). "
-        f"Joined on '{req.join_on}' using {req.join_how} join.\n"
-        + generate_schema_summary(merged_schema)
-    )
-    cols = merged_df.columns.tolist()
-
-    # ── 4. LLM code generation ────────────────────────────
-    dataset_scope = f"join:{req.dataset_id_1}:{req.dataset_id_2}"
-    context_str = None
-    if req.session_id:
-        context_str = build_context_string(req.session_id, dataset_id=dataset_scope, db=db, user_id=current_user.id)
-
-    llm_result     = llm_engine.generate_code(req.query, schema_summary, context_str)
-    generated_code = llm_result["code"]
-    explanation    = llm_result["explanation"]
-
-    # ── 5. Validate ───────────────────────────────────────
-    validation = validate_query(generated_code, cols)
-    if not validation["is_valid"]:
-        log_query(db=db, user_id=current_user.id, natural_query=req.query,
-                  generated_code=generated_code, is_valid=False,
-                  result_summary=json.dumps({"errors": validation["errors"]}))
-        return {"success": False, "errors": validation["errors"],
-                "generated_code": generated_code}
-
-    # ── 6. Execute ────────────────────────────────────────
-    exec_result = execute_query(merged_df, generated_code)
-    if not exec_result["success"]:
-        log_query(db=db, user_id=current_user.id, natural_query=req.query,
-                  generated_code=generated_code, is_valid=True,
-                  result_summary=json.dumps({"error": exec_result["error"]}))
-        return {"success": False, "errors": [exec_result["error"]],
-                "generated_code": generated_code}
-
-    # ── 7. Viz + Insights + Narration ─────────────────────
-    viz      = select_visualization(exec_result["data"], exec_result["columns"],
-                                    exec_result["row_count"], req.graph_type)
-    insights = generate_insights(exec_result["data"], exec_result["columns"], row_count=exec_result["row_count"])
-    anomalies = detect_anomalies(exec_result["data"], exec_result["columns"],
-                                 req.z_threshold or 3.0, req.iqr_multiplier or 1.5, row_count=exec_result["row_count"])
-    narration = llm_engine.generate_narration(req.query, insights.get("summary",""),
-                                              insights.get("highlights",[]))
-    suggestions = llm_engine.generate_suggestions(req.query, schema_summary,
-                                                   insights.get("summary","")[:300])
-
-    # ── 8. Log ───────────────────────────────────────────
-    log_query(db=db, user_id=current_user.id, natural_query=req.query,
-              generated_code=generated_code, is_valid=True,
-              result_summary=json.dumps(insights.get("summary","")[:200]))
-
-    if req.session_id:
-        add_to_context(session_id=req.session_id, query=req.query,
-                       code=generated_code, explanation=explanation,
-                       user_id=current_user.id, db=db, dataset_id=dataset_scope)
-
-    return {
-        "success": True,
-        "query": req.query,
-        "join_info": {
-            "dataset_1": req.dataset_id_1,
-            "dataset_2": req.dataset_id_2,
-            "join_on":   req.join_on,
-            "join_how":  req.join_how,
-            "merged_rows": len(merged_df),
-            "merged_cols": len(cols),
-        },
-        "generated_code":     generated_code,
-        "explanation":        explanation,
-        "validation_warnings": validation["warnings"],
-        "result": {
-            "data":      exec_result["data"],
-            "columns":   exec_result["columns"],
-            "row_count": exec_result["row_count"],
-        },
-        "visualization": viz,
-        "insights":      insights,
-        "anomalies":     anomalies,
-        "narration":     narration,
-        "suggestions":   suggestions,
-    }
+    schema = extract_schema(merged_df)
+    key = json.dumps([req.dataset_id_1,req.dataset_id_2,req.join_on,req.join_how])
+    version = [datasets[k]["filepath"] for k in (req.dataset_id_1,req.dataset_id_2)]
+    dataset = dict(schema=schema, schema_summary=generate_schema_summary(schema), filepath=key+json.dumps(version))
+    answer = analyze_frame(QueryRequest(dataset_id=key, **req.model_dump()), current_user, db, dataset, merged_df)
+    answer["join_info"] = dict(dataset_1=req.dataset_id_1, dataset_2=req.dataset_id_2,
+                               join_on=req.join_on, join_how=req.join_how,
+                               merged_rows=len(merged_df), merged_cols=len(merged_df.columns))
+    return answer
 
 
 @router.post("/preview-join")
 def preview_join(
     req: JoinPreviewRequest,
     current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ):
     """
     Preview the first 10 rows of the merged DataFrame before running a query.
     Also returns which columns came from each dataset.
     """
-    datasets    = get_dataset_store()
+    datasets    = owned(db, current_user, req.dataset_id_1, req.dataset_id_2)
     merged_df   = _load_and_merge(datasets, req.dataset_id_1, req.dataset_id_2,
                                   req.join_on, req.join_how, current_user.id)
 
     cols_ds1    = load_dataframe(datasets[req.dataset_id_1]["filepath"]).columns.tolist()
     cols_ds2    = load_dataframe(datasets[req.dataset_id_2]["filepath"]).columns.tolist()
 
-    preview_data = merged_df.head(10).fillna("").to_dict(orient="records")
+    preview_data = json.loads(merged_df.head(10).to_json(orient="records", date_format="iso"))
 
     return {
         "merged_rows":   len(merged_df),
@@ -246,11 +174,12 @@ def common_columns(
     dataset_id_1: str,
     dataset_id_2: str,
     current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ):
     """
     Return columns that exist in BOTH datasets — these are valid join keys.
     """
-    datasets = get_dataset_store()
+    datasets = owned(db, current_user, dataset_id_1, dataset_id_2)
     _verify_dataset(datasets, dataset_id_1, current_user.id)
     _verify_dataset(datasets, dataset_id_2, current_user.id)
 

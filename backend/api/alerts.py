@@ -23,7 +23,7 @@ from database.session import get_db
 from database.models import User, SmartAlert, AlertNotification
 from services.data_validator import load_dataframe
 from services.alert_engine import check_alerts, send_alert_email
-from api.datasets import _datasets as datasets_store
+from api.datasets import _verify_dataset_access
 
 router = APIRouter()
 
@@ -46,6 +46,7 @@ def create_alert(
     if req.condition not in ("gt", "lt", "eq", "gte", "lte"):
         raise HTTPException(status_code=400, detail="Condition must be: gt, lt, eq, gte, lte")
 
+    _verify_dataset_access(req.dataset_id, current_user.id, db)
     alert = SmartAlert(
         user_id=current_user.id,
         dataset_id=req.dataset_id,
@@ -120,12 +121,7 @@ def check_dataset_alerts(
     db: Session = Depends(get_db),
 ):
     """Manually check all alerts for a dataset."""
-    if dataset_id not in datasets_store:
-        raise HTTPException(status_code=404, detail="Dataset not found")
-    dataset = datasets_store[dataset_id]
-    if dataset.get("user_id") != current_user.id:
-        raise HTTPException(status_code=403, detail="Not authorised")
-
+    dataset = _verify_dataset_access(dataset_id, current_user.id, db)
     df = load_dataframe(dataset["filepath"])
     triggered = check_alerts(dataset_id, current_user.id, df, db)
 

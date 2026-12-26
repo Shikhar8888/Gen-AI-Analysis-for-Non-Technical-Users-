@@ -87,12 +87,18 @@ def create_schedule(
     if req.frequency not in ("daily", "weekly", "monthly"):
         raise HTTPException(status_code=400, detail="Frequency must be: daily, weekly, monthly")
 
+    from api.datasets import _verify_dataset_access
+    _verify_dataset_access(req.dataset_id, current_user.id, db)
+    if not 1 <= len(req.query.strip()) <= 2500:
+        raise HTTPException(422, "Enter a question of 1–2500 characters.")
+    if db.query(ScheduledReport).filter_by(user_id=current_user.id).count() >= 5:
+        raise HTTPException(409, "Remove a schedule before adding another.")
     schedule = ScheduledReport(
         user_id=current_user.id,
         dataset_id=req.dataset_id,
         query=req.query,
         frequency=req.frequency,
-        email=req.email or current_user.email,
+        email=None  # opt into private dashboard delivery,
     )
     db.add(schedule)
     db.commit()
@@ -144,6 +150,8 @@ def delete_schedule(
         raise HTTPException(status_code=404, detail="Schedule not found")
     if s.user_id != current_user.id:
         raise HTTPException(status_code=403, detail="Not authorised")
+    from database.models import Delivery
+    db.query(Delivery).filter_by(schedule_id=s.id, user_id=current_user.id).delete()
     db.delete(s)
     db.commit()
     return {"success": True, "message": "Schedule deleted"}

@@ -32,73 +32,36 @@ from services.data_profiler import generate_full_profile
 
 router = APIRouter()
 
-# ── In-memory dataset storage ─────────────────────────────
-_datasets: dict = {}
+from threading import Lock
+from services.storage import persist, restore, discard
+
+_restore_lock = Lock()
 
 
-# ── Dataset ownership verification ────────────────────────
-def _verify_dataset_access(dataset_id: str, user_id: int) -> dict:
-    """
-    Check that the dataset exists in memory AND belongs to the user.
-    Raises HTTPException if not found or not authorized.
-    Returns the dataset dict if access is valid.
-    """
-    if dataset_id not in _datasets:
-        raise HTTPException(status_code=404, detail="Dataset not found")
-    dataset = _datasets[dataset_id]
-    if dataset.get("user_id") != user_id:
-        raise HTTPException(
-            status_code=403,
-            detail="Not authorised to access this dataset",
-        )
-    return dataset
-
-
-def restore_datasets_from_db():
-    """
-    Called on server startup — reloads all active dataset records
-    from Neon DB back into the in-memory store so that previously
-    uploaded datasets survive server restarts without re-uploading.
-    """
-    from database.session import SessionLocal
-    import logging
-    log = logging.getLogger(__name__)
-    try:
-        db = SessionLocal()
-        records = db.query(DatasetRecord).filter(DatasetRecord.is_active == True).all()
-        restored = 0
-        for r in records:
-            try:
-                if not os.path.exists(r.filepath):
-                    stored = db.get(DatasetFile, r.dataset_id)
-                    if stored is None:
-                        log.warning("No stored file for dataset %s", r.dataset_id)
-                        continue
-                    path = Path(r.filepath)
-                    path.parent.mkdir(parents=True, exist_ok=True)
-                    path.write_bytes(stored.contents)
-                df = load_dataframe(r.filepath)
-                schema = extract_schema(df)
-                schema_summary = r.schema_summary or generate_schema_summary(schema)
-                _datasets[r.dataset_id] = {
-                    "filepath":       r.filepath,
-                    "filename":       r.filename,
-                    "schema":         schema,
-                    "schema_summary": schema_summary,
-                    "profile":        create_data_profile(df),
-                    "user_id":        r.user_id,
-                }
-                restored += 1
-            except Exception as exc:
-                log.warning("Could not restore dataset %s: %s", r.dataset_id, exc)
-        db.close()
-        log.info("Restored %d/%d datasets from DB into memory", restored, len(records))
-    except Exception as exc:
-        log.warning("Dataset restore failed (non-fatal): %s", exc)
+def _verify_dataset_access(dataset_id, user_id, db):
+    """Look up the active, owned version before touching the disk cache."""
+    record = db.query(DatasetRecord).filter_by(dataset_id=dataset_id, user_id=user_id, is_active=True).first()
+    if not record:
+        raise HTTPException(404, "Dataset not found.")
+    path = Path(record.filepath)
+    if not path.exists():
+        with _restore_lock:
+            if not path.exists():
+                path.parent.mkdir(parents=True, exist_ok=True)
+                temp = path.with_name(uuid4().hex + ".part")
+                try:
+                    temp.write_bytes(restore(db, record))
+                    temp.replace(path)
+                finally:
+                    temp.unlink(missing_ok=True)
+    df = load_dataframe(str(path))
+    schema = extract_schema(df)
+    return dict(filepath=str(path), filename=record.filename, user_id=user_id,
+                schema=schema, schema_summary=record.schema_summary or generate_schema_summary(schema))
 
 
 @router.post("/upload")
-async def upload_dataset(
+def upload_dataset(
     file: UploadFile = File(...),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
@@ -121,7 +84,7 @@ async def upload_dataset(
     safe_name = dataset_id + Path(file.filename).suffix.lower()
     filepath = os.path.join(upload_dir, safe_name)
 
-    contents = await file.read(settings.MAX_FILE_SIZE_MB * 1024 * 1024 + 1)
+    contents = file.file.read(settings.MAX_FILE_SIZE_MB * 1024 * 1024 + 1)
     # Check file size
     if len(contents) > settings.MAX_FILE_SIZE_MB * 1024 * 1024:
         raise HTTPException(status_code=400, detail=f"File exceeds {settings.MAX_FILE_SIZE_MB}MB limit")
@@ -141,15 +104,6 @@ async def upload_dataset(
     schema = extract_schema(df)
     schema_summary = generate_schema_summary(schema)
 
-    dataset = {
-        "filepath":       filepath,
-        "filename":       file.filename,
-        "schema":         schema,
-        "schema_summary": schema_summary,
-        "profile":        profile,
-        "user_id":        current_user.id,
-    }
-
     # ── Persist metadata to DB ────────────────────────────
     try:
         record = DatasetRecord(
@@ -163,13 +117,13 @@ async def upload_dataset(
         )
         db.add(record)
         db.flush()
-        db.add(DatasetFile(dataset_id=dataset_id, contents=contents))
+        persist(db, record, contents)
         db.commit()
     except Exception:
         db.rollback()
         Path(filepath).unlink(missing_ok=True)
         raise HTTPException(503, "Could not save the dataset. Please try again.")
-    _datasets[dataset_id] = dataset
+
 
     return {
         "dataset_id":   dataset_id,
@@ -186,9 +140,10 @@ async def upload_dataset(
 def get_schema(
     dataset_id: str,
     current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ):
     """Get the extracted schema for a dataset."""
-    dataset = _verify_dataset_access(dataset_id, current_user.id)
+    dataset = _verify_dataset_access(dataset_id, current_user.id, db)
     return dataset["schema"]
 
 
@@ -196,18 +151,11 @@ def get_schema(
 def get_profile(
     dataset_id: str,
     current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ):
     """Get the data validation profile for a dataset."""
-    dataset = _verify_dataset_access(dataset_id, current_user.id)
-    return dataset["profile"]
-
-
-def get_dataset_store():
-    """
-    Expose dataset store for use by other modules.
-    The application lifespan restores this store before serving requests.
-    """
-    return _datasets
+    dataset = _verify_dataset_access(dataset_id, current_user.id, db)
+    return create_data_profile(load_dataframe(dataset["filepath"]))
 
 
 @router.get("/list")
@@ -235,7 +183,7 @@ def list_my_datasets(
             "row_count":    r.row_count,
             "column_count": r.column_count,
             "uploaded_at":  str(r.uploaded_at) if r.uploaded_at else None,
-            "in_memory":    r.dataset_id in _datasets,
+            "in_memory":    True,  # Available on demand, including after a restart.
         }
         for r in records
     ]
@@ -248,9 +196,7 @@ def delete_dataset(
     db: Session = Depends(get_db),
 ):
     """
-    Soft-delete a dataset: sets is_active=False in DB and removes
-    it from the in-memory store so it no longer appears in pickers.
-    Only the owner of the dataset can delete it.
+    Retire an owned dataset, disable its schedules and remove the current file.
     """
     # ── DB record ─────────────────────────────────────────
     record = (
@@ -269,11 +215,11 @@ def delete_dataset(
 
     # Soft-delete in DB
     record.is_active = False
-    db.query(DatasetFile).filter_by(dataset_id=dataset_id).delete()
+    from database.models import ScheduledReport
+    db.query(ScheduledReport).filter_by(dataset_id=dataset_id, user_id=current_user.id).update({"is_active": False})
+    discard(db, record)
     db.commit()
-
-    # Remove from in-memory store
-    _datasets.pop(dataset_id, None)
+    Path(record.filepath).unlink(missing_ok=True)
 
     return {"success": True, "dataset_id": dataset_id, "message": "Dataset deleted successfully"}
 
@@ -282,9 +228,10 @@ def delete_dataset(
 def get_full_profile(
     dataset_id: str,
     current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ):
     """Get a rich data profile with stats, correlations, and top values."""
-    dataset = _verify_dataset_access(dataset_id, current_user.id)
+    dataset = _verify_dataset_access(dataset_id, current_user.id, db)
 
     from services.data_validator import load_dataframe as _load_df
     df = _load_df(dataset["filepath"])
@@ -305,6 +252,7 @@ class ExportRequest(BaseModel):
 def export_excel(
     payload: ExportRequest,
     current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ):
     """Export query result data as an Excel file."""
     from services.report_exporter import export_to_excel

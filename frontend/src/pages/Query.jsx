@@ -20,6 +20,7 @@ import { synthesizeSpeech } from '../api/voice'
 import ChartRenderer from '../components/ChartRenderer'
 import ResultValues from '../components/ResultValues'
 import InsightDisplay from '../components/InsightDisplay'
+import {Calculation, Schedule} from '../components/Calculation'
 import VoiceRecorder from '../components/VoiceRecorder'
 import SaveQueryModal from '../components/SaveQueryModal'
 import ReportBuilder from '../components/ReportBuilder'
@@ -35,6 +36,9 @@ const CHART_OPTIONS = [
     { value: 'scatter',   label: '🔵 Scatter Plot' },
     { value: 'histogram', label: '📉 Histogram' },
     { value: 'heatmap',   label: '🌡️ Heatmap' },
+    { value: 'map', label: 'Country map' },
+    { value: 'box', label: 'Box plot' },
+    { value: 'bullet', label: 'Actual vs target' },
     { value: 'table',     label: '📋 Data Table' },
 ]
 
@@ -202,6 +206,7 @@ function Query() {
     const handleAddToDashboard = useCallback(() => {
         if (!result) return
         addPanel({
+            source: datasetId,
             query: result.query,
             data: result.result?.data,
             visualization: result.visualization,
@@ -209,7 +214,7 @@ function Query() {
             generatedCode: result.generated_code,
         })
         setAddedToDashboard(true)
-    }, [result, addPanel])
+    }, [result, addPanel, datasetId])
 
     // ── Export handlers for query results ────────────────
     const plotRows = result?.visualization?.plot_data
@@ -343,6 +348,9 @@ function Query() {
                 {datasetId && previewData && <button type="button" className="question-example" disabled={loading}
                     onClick={() => { setQuery(starterQuestion); document.getElementById('analysis-question')?.focus() }}>
                     Try “{starterQuestion}”</button>}
+                <label className="speech">Voice language <select defaultValue={localStorage.getItem('speech')||'en-IN'} onChange={e=>localStorage.setItem('speech',e.target.value)}>
+                    <option value="en-IN">English (India)</option><option value="hi-IN">हिन्दी</option><option value="en-US">English (US)</option>
+                </select> Type in English, Hindi or Hinglish.</label>
                 <p className="analysis-disclosure">When Gemini is enabled, it receives your question, column names and types, and recent questions and calculation details for this dataset.</p>
             </form>
 
@@ -373,6 +381,8 @@ function Query() {
                         />
                     )}
 
+                    <Calculation audit={result.calculation} />
+                    <Schedule key={queryKey} dataset={datasetId} question={result.query}/>
                     <ResultValues key={queryKey} data={result.result?.data} visualization={result.visualization} />
 
                     {/* Generated Code Card */}

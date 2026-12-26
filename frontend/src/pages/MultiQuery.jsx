@@ -15,6 +15,7 @@
 import React, { useState, useEffect } from 'react'
 import { getMyDatasets } from '../api/datasets'
 import { getCommonColumns, previewJoin, askMultiQuery } from '../api/multiQuery'
+import {Calculation} from '../components/Calculation'
 import ChartRenderer from '../components/ChartRenderer'
 import InsightDisplay from '../components/InsightDisplay'
 
@@ -377,6 +378,7 @@ function MultiQuery() {
                     )}
 
                     {/* Insights */}
+                    <Calculation audit={result.calculation}/>
                     {result.insights && (
                         <InsightDisplay
                             insights={result.insights}

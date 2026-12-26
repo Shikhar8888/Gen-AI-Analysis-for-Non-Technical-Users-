@@ -81,6 +81,19 @@ def select_visualization(data, columns, row_count, graph_type=None, *, question=
                 "series": list(ys), "row_count": row_count}
 
     table_requested = re.search(r"\b(as a table|tabular|in a table|table only)\b", question, re.I)
+    auto = graph_type in (None, "auto") and not table_requested
+    if len(columns) == 1 and (graph_type == "box" or auto and re.search(r"\b(box ?plot|outliers?)\b",question,re.I)):
+        name = columns[0]
+        frame = full_frame if full_frame is not None else pd.DataFrame(data)
+        if len(frame)==row_count and name in frame and pd.api.types.is_numeric_dtype(frame[name]):
+            clean = frame[name].replace([np.inf,-np.inf],np.nan).dropna().astype(float)
+            if len(clean)>1:
+                q1, median, q3 = clean.quantile([.25,.5,.75])
+                spread = 1.5*(q3-q1)
+                inside = clean[clean.between(q1-spread,q3+spread)]
+                return dict(spec("box", "Whiskers span observations within 1.5 × IQR.", name),
+                            stats=[float(inside.min()),float(q1),float(median),float(q3),float(inside.max())],
+                            outside=len(clean)-len(inside))
     if row_count > len(data):
         if full_frame is not None and len(full_frame) == row_count and not (table_requested and graph_type in (None, "auto")):
             chart = large_result_chart(full_frame, dimensions, graph_type, operation)
@@ -109,6 +122,15 @@ def select_visualization(data, columns, row_count, graph_type=None, *, question=
         if split in temporal and x not in temporal:
             x, split = split, x
         metric = metrics[0]
+        if (graph_type=="heatmap" or auto and (frame[split].nunique()>6 or re.search(r"heat ?map",question,re.I))):
+            if (frame[[x,split]].notna().all().all() and not frame.duplicated([x,split]).any()
+                    and frame[metric].notna().any() and frame[split].nunique()<=40 and frame[x].nunique()<=40):
+                wide = frame.pivot(index=x,columns=split,values=metric)
+                wide.columns = [f"{split} = {k}" for k in wide.columns]
+                if x not in wide.columns and wide.columns.is_unique:
+                    points = json.loads(wide.reset_index().to_json(orient="records"))
+                    return dict(spec("heatmap",f"{metric} by {x} and {split}.",x),plot_data=points,
+                                extent=[float(frame[metric].min()),float(frame[metric].max())])
         if (frame[[x, split]].notna().all().all() and not frame.duplicated([x, split]).any()
                 and frame[split].nunique() <= 6 and (x in temporal or frame[x].nunique() <= 40)):
             categories = list(frame[split].unique())
@@ -137,6 +159,17 @@ def select_visualization(data, columns, row_count, graph_type=None, *, question=
                 options["line"] = spec("line", f"The points follow {x} in chronological order.", x, metrics)
                 options["line"]["axis_order"] = frame.loc[temporal[x].sort_values(kind="stable").index, x].tolist()
                 chosen = "line"
+            if (len(metrics)==1 and re.fullmatch(r"country(?:[ _]name)?",x,re.I)
+                    and frame[metrics[0]].notna().all() and frame[x].astype(str).str.len().min()>=3):
+                options["map"] = spec("map", "Country names matched locally.",x,metrics)
+                if len(frame)>6 or re.search(r"\bmap\b",question,re.I):
+                    chosen="map"
+            targets = [k for k in metrics if re.search(r"target|goal|quota",k,re.I)]
+            if len(targets)==1 and len(metrics)==2 and len(frame)<=20:
+                actual=next(k for k in metrics if k not in targets)
+                if frame[metrics].notna().all().all() and frame[metrics].ge(0).all().all():
+                    options["bullet"]=spec("bullet","Bars show actuals. Markers show targets.",x,[actual,targets[0]])
+                    chosen="bullet"
             values = frame[metrics[0]]
             if (len(metrics) == 1 and x not in temporal and 2 <= len(frame) <= 6
                     and values.notna().all() and values.ge(0).all() and values.sum() > 0
