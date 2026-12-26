@@ -63,25 +63,31 @@ def overview(frame, opts):
         return s.sum(min_count=1) if method == "sum" else getattr(s, method)()
     def number(value):
         return None if pd.isna(value) else float(value)
+    def readable(value, signed=False):
+        n = float(value)
+        text = f"{n:,.4f}".rstrip("0").rstrip(".")
+        if n and abs(n) < .0001:
+            return "< 0.0001" if n > 0 else "> -0.0001"
+        return ("+" if signed and n>0 else "") + text
     cards, notes = [], []
     def panel(key, grouped, kind, reason):
         if grouped.empty:
             return
         data = [{"group": "(Missing)" if pd.isna(k) else str(k), "value": number(v)} for k,v in grouped.items()]
         cards.append(dict(query=f"{label} by {key}", data=data, visualization=dict(
-            chart_type=kind, x_axis="group", y_axis="value", row_count=len(data), reason=reason)))
+            chart_type=kind if len(data)>1 else "bar", x_axis="group", y_axis="value", display_label=label, row_count=len(data), reason=reason)))
     if category:
         groups = aggregate(series.groupby(df[category], dropna=False)).sort_values(ascending=False)
         panel(category, groups.head(10), "bar", f"Showing {min(10,len(groups))} of {len(groups)} groups, highest first.")
         if len(groups.dropna()) > 1:
-            notes.append(f"Highest {label.lower()} by {category} · {groups.index[0]} ({groups.iloc[0]:,.4g}).")
+            notes.append(f"Highest {label.lower()} by {category} · {groups.index[0]} ({readable(groups.iloc[0])}).")
     if date:
         parsed = pd.to_datetime(df[date], errors="coerce", format="mixed", utc=True)
         grain = "%Y-%m" if parsed.dt.strftime("%Y-%m").nunique() > 1 else "%Y-%m-%d"
         trend = aggregate(series.groupby(parsed.dt.strftime(grain)))
         panel(date, trend.tail(120), "line", f"Latest {min(120,len(trend))} recorded periods · {parsed.isna().sum()} missing or invalid dates excluded.")
         if len(trend) >= 2 and trend.tail(2).notna().all():
-            notes.append(f"{label} changed by {float(trend.iloc[-1])-float(trend.iloc[-2]):+,.4g} between {trend.index[-2]} and {trend.index[-1]}. Check that both periods are complete.")
+            notes.append(f"{label} changed by {readable(float(trend.iloc[-1])-float(trend.iloc[-2]), True)} between {trend.index[-2]} and {trend.index[-1]}. Check that both periods are complete.")
     if metric and series.notna().any():
         low, high = series.quantile([.25, .75])
         count = int(((series < low-1.5*(high-low)) | (series > high+1.5*(high-low))).sum())

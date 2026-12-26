@@ -71,7 +71,7 @@ function ChartRenderer(props) {
     const [color,setColor]=useState(palette[0])
     const root=React.useRef(null)
     const rows=v?.plot_data||data||[]
-    const switchable=['line','bar','pie'].includes(v?.chart_type)&&rows.length<=120
+    const switchable=['line','bar','pie'].includes(v?.chart_type)&&rows.length>=2&&rows.length<=120
     const pie=switchable&&rows.length<=6&&(!v.series||v.series.length<=1)&&rows.every(r=>Number.isFinite(r[v.y_axis])&&r[v.y_axis]>=0)&&rows.some(r=>r[v.y_axis]>0)
     const chosen=switchable && (kind!=='pie'||pie) ? kind : ''
     const current=chosen&&chosen!==v.chart_type?{...v,chart_type:chosen,reason:'Custom view · same underlying values'}:v
@@ -196,7 +196,7 @@ function Plot({ data, visualization, anomalies, compact = false, accent }) {
                         {horizontal?<YAxis type="category" width={compact?75:115} dataKey={x_axis} tickFormatter={v=>String(v).slice(0,compact?10:16)} tick={{fill:'var(--color-text-muted)',fontSize:11}}/>:<YAxis tick={{fill:'var(--color-text-muted)',fontSize:11}}/>}
                         <Tooltip contentStyle={tooltipStyle} />
                         <Legend />
-                        {measures.map((measure, index) => <Bar key={measure} dataKey={measure} fill={COLORS[index % COLORS.length]} radius={[4, 4, 0, 0]} />)}
+                        {measures.map((measure, index) => <Bar key={measure} name={visualization.display_label||measure} dataKey={measure} fill={COLORS[index % COLORS.length]} radius={[4, 4, 0, 0]} />)}
                         {!horizontal&&anomalyDots.map((d) => <ReferenceDot key={d.key} x={d.x} y={d.y} r={8} fill="#e74c3c" stroke="#fff" strokeWidth={2} />)}
                     </BarChart>
                 </ResponsiveContainer>
@@ -216,7 +216,7 @@ function Plot({ data, visualization, anomalies, compact = false, accent }) {
                         <YAxis tick={{ fill: 'var(--color-text-muted)', fontSize: 12 }} />
                         <Tooltip contentStyle={tooltipStyle} />
                         <Legend />
-                        {measures.map((measure, index) => <Line key={measure} type="linear" dataKey={measure} stroke={COLORS[index % COLORS.length]} strokeWidth={2.5} dot={chartData.length <= 80 ? { r: 3 } : false} isAnimationActive={chartData.length <= 80} />)}
+                        {measures.map((measure, index) => <Line key={measure} name={visualization.display_label||measure} type="linear" dataKey={measure} stroke={COLORS[index % COLORS.length]} strokeWidth={2.5} dot={chartData.length <= 80 ? { r: 3 } : false} isAnimationActive={chartData.length <= 80} />)}
                         {anomalyDots.map((d) => <ReferenceDot key={d.key} x={d.x} y={d.y} r={8} fill="#e74c3c" stroke="#fff" strokeWidth={2} />)}
                     </LineChart>
                 </ResponsiveContainer>

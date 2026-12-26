@@ -122,3 +122,11 @@ def test_special_charts():
     heat=choose(cells,list(cells[0]),24,dimensions=["day","hour"])
     assert heat["extent"]==[0,22]
     assert heat["plot_data"][1]["hour = 11"]==22
+
+
+def test_single_point_and_summary():
+    frame=sample(0)
+    assert "87,800" in overview(frame,Options())["notes"][0]
+    subset=overview(frame,Options(value="Chair"))
+    assert subset["cards"][0]["visualization"]["chart_type"]=="bar"
+    assert subset["cards"][0]["data"]==[{"group":"Chair","value":87800}]
