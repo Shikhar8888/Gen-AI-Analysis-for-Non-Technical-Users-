@@ -117,6 +117,7 @@ def root():
 
     return {
         "status":    "ok",
+        "commit":    os.getenv("RENDER_GIT_COMMIT"),
         "message":   "Generative AI Analysis Platform is running",
         "llm_mode":  "stub" if llm_engine.is_stub else "gemini",
         "llm_model": getattr(llm_engine, "model_name", None),

@@ -1,0 +1,44 @@
+name: Deploy Aether to Render
+
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: aether-production
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    if: github.repository_id == '1513444190' && !github.event.deleted
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Deploy the latest main branch
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          if [[ -z "$HOOK" ]]; then
+            echo "::error::Set the RENDER_DEPLOY_HOOK_URL repository secret."
+            exit 1
+          fi
+          curl --fail --silent --show-error --output /dev/null \
+            --connect-timeout 10 --max-time 45 --request POST "$HOOK"
+
+      - name: Verify the running commit and database
+        shell: bash
+        run: |
+          until (( SECONDS >= 1050 )); do
+            if curl --fail --silent --max-time 12 \
+              "https://aether-analysis-workspace-w7u3.onrender.com/health?revision=$GITHUB_SHA" |
+              jq -e --arg sha "$GITHUB_SHA" \
+                '.status == "ok" and .db_mode == "postgresql" and .commit == $sha' >/dev/null; then
+              echo "Aether is healthy on $GITHUB_SHA"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::Render did not serve a healthy release for $GITHUB_SHA. Check the service deploy logs."
+          exit 1
