@@ -337,8 +337,8 @@ aether-ai-platform/
 
 #### 1. Clone the Repository
 ```bash
-git clone https://github.com/YOUR_USERNAME/aether-ai-platform.git
-cd aether-ai-platform
+git clone https://github.com/Shikhar8888/Gen-AI-Analysis-for-Non-Technical-Users-.git
+cd Gen-AI-Analysis-for-Non-Technical-Users-
 ```
 
 #### 2. Configure Environment Variables
