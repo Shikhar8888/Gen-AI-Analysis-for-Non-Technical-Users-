@@ -27,6 +27,14 @@ Use the service's [Environment settings](https://dashboard.render.com/web/srv-dc
 | Worker | By default a thread polls the schedule table every minute. For an independent worker set EMBEDDED_WORKER=0 on the web service and run python -m services.worker from backend with the same storage, database and Gemini settings. |
 | Billing | Keep disabled until reviewed. Set APP_URL to the HTTPS origin, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, STRIPE_PRO_PRICE and STRIPE_BUSINESS_PRICE. Configure the portal and send customer.subscription.created, updated and deleted events to /api/connect/webhook. Use Stripe test mode first. Subscriptions change question allowances to 10, 50 or 200 per UTC day. These are application checks on query history, not hard spend controls. Existing upload limits remain unchanged. |
 
+## Automatic production deployments
+
+Push to `main` or merge a pull request into it. [Deploy Aether to Render](https://github.com/Shikhar8888/Gen-AI-Analysis-for-Non-Technical-Users-/actions/workflows/deploy-render.yml) sends the service's deploy hook a POST request. The workflow needs no checkout or GitHub write permissions. Feature branches and pull requests do not deploy to production.
+
+The run turns green when [the live health check](https://aether-analysis-workspace-w7u3.onrender.com/health) reports the pushed commit and a working PostgreSQL connection. If several pushes arrive together, follow the newest run. If verification times out, check the build and startup logs in Render and compare the live `commit` with the latest SHA on `main`. A timeout does not roll back a deployment.
+
+If the hook changes, copy it from the service's **Settings → Deploy Hook** and update `RENDER_DEPLOY_HOOK_URL` in **GitHub → Settings → Secrets and variables → Actions**. Keep it out of files and logs. The workflow is restricted to this repository's ID. If you later enable Render's native GitHub integration, use a single deployment trigger to avoid duplicate builds.
+
 ## Verification
 
 From backend with Python dependencies and pytest installed, use an isolated SQLite DATABASE_URL, no provider keys and run the commands below.
