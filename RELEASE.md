@@ -1,6 +1,6 @@
 # Aether · Release guide
 
-[Live website](https://aether-analysis-workspace-w7u3.onrender.com/) · [Guest demo](https://aether-analysis-workspace-w7u3.onrender.com/demo) · [Example CSV](https://aether-analysis-workspace-w7u3.onrender.com/api/studio/samples/0) · [Render service](https://dashboard.render.com/web/srv-dcc1q3kipgvc738lqf50)
+[Live website](https://aether-data-studio.onrender.com/) · [Guest demo](https://aether-data-studio.onrender.com/demo) · [Example CSV](https://aether-data-studio.onrender.com/samples/0.csv) · [Render API](https://dashboard.render.com/web/srv-dcc1q3kipgvc738lqf50) · [Render static site](https://dashboard.render.com/static/srv-dcptja56e07s73f09hs0)
 
 ## First report
 
@@ -29,7 +29,17 @@ Use the service's [Environment settings](https://dashboard.render.com/web/srv-dc
 
 ## Automatic production deployments
 
-The root Dockerfile builds the web client and API together on Render. Leave `VITE_API_URL` unset so the client uses the same origin. The previous Netlify address only redirects old links to Render. Visitors switching domains need to sign in again.
+The main URL uses a Render static site. Its build runs `python backend/build_samples.py` with pandas 2.2 and FastAPI installed, then `npm ci --prefix frontend && npm run build --prefix frontend && node frontend/build-static.mjs`. Publish `frontend/dist`. Set `VITE_STATIC_SAMPLES=true` and `VITE_API_URL=https://aether-analysis-workspace-w7u3.onrender.com` on this static site. The API permits that site's exact origin. No database credentials or Gemini keys belong in the client.
+
+The original Render URL still serves a same-origin client built by the Dockerfile. The previous Netlify URL redirects to the static site. Visitors switching origins must sign in again. Free web services sleep after 15 idle minutes. Sample charts, filters and downloads run on the static site independently of API availability. Private operations wait for the API. Check both services after a release.
+
+## Checking a projection
+
+Use three or more distinct periods. Choose a sum for transactions or an average for repeated readings. Missing pairs are omitted. Linear regression uses elapsed steps between observations. A moving average recursively averages the last three values. Future labels use the typical step size. For irregular times, check those labels before relying on the projection. The chart shows up to 180 recorded points and the calculation uses the full valid series.
+
+What-If applies the adjustments in order to a temporary copy. Setting a value preserves blank cells. Compare the originals with the adjusted means or totals. Optional projections fit a separate linear trend to each series. Changing one field does not infer changes to other fields.
+
+## API deployment verification
 
 Push to `main` or merge a pull request into it. [Deploy Aether to Render](https://github.com/Shikhar8888/Gen-AI-Analysis-for-Non-Technical-Users-/actions/workflows/deploy-render.yml) sends the service's deploy hook a POST request. The workflow needs no checkout or GitHub write permissions. Feature branches and pull requests do not deploy to production.
 

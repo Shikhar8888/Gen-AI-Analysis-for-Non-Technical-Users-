@@ -132,7 +132,7 @@ function DataCleaning() {
                                 <option value="">— Choose a dataset —</option>
                                 {myDatasets.map(d => (
                                     <option key={d.dataset_id} value={d.dataset_id} disabled={!d.in_memory}>
-                                        #{d.dataset_id} · {d.filename}{d.row_count ? ` (${d.row_count.toLocaleString()} rows)` : ''}{!d.in_memory ? ' [re-upload]' : ''}
+                                        {d.filename}{d.row_count ? ` (${d.row_count.toLocaleString()} rows)` : ''}{!d.in_memory ? ' [re-upload]' : ''}
                                     </option>
                                 ))}
                             </select>

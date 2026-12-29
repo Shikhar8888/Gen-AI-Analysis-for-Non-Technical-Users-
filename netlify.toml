@@ -5,6 +5,6 @@
 
 [[redirects]]
   from = "/*"
-  to = "https://aether-analysis-workspace-w7u3.onrender.com/:splat"
+  to = "https://aether-data-studio.onrender.com/:splat"
   status = 302
   force = true

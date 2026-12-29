@@ -16,9 +16,9 @@
 
 ## Try the current release
 
-[Open Aether](https://aether-analysis-workspace-w7u3.onrender.com/) · [Try a sample report](https://aether-analysis-workspace-w7u3.onrender.com/demo) · [Upload a file](https://aether-analysis-workspace-w7u3.onrender.com/upload) · [Release guide and configuration](RELEASE.md)
+[Open Aether](https://aether-data-studio.onrender.com/) · [Try a sample report](https://aether-data-studio.onrender.com/demo) · [Upload a file](https://aether-data-studio.onrender.com/upload) · [Release guide and configuration](RELEASE.md)
 
-Render serves the website and API together. After inactivity the first page can take about a minute to load. Try a sample without signing in, or use your existing account to work with your own data.
+Render serves the website and nine interactive sample reports from its CDN. They work even while the free API sleeps. Your private workspace uses the Render web service, which can take about a minute to start after inactivity.
 
 The current app uses structured Gemini plans for file and join questions. Pandas computes the answers. The guide above supersedes the original architecture, deployment and benchmark notes below. Historical benchmark numbers do not predict accuracy on new spreadsheets.
 

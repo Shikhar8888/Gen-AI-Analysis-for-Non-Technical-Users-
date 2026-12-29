@@ -29,7 +29,7 @@ export async function templates() {
     return (await api.get('/studio/templates')).data
 }
 
-export async function sampleReport(index, options) {
+export async function sampleReport(index, options = {}) {
     if (!useStatic) return (await api.post('/studio/samples/' + index, options)).data
     if (!Number.isInteger(index) || index < 0 || index >= (await templates()).length) {
         throw new Error('Unknown sample')

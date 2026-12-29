@@ -69,6 +69,7 @@ app = FastAPI(
 # ── CORS Middleware ───────────────────────────────────────
 _allowed_origins = [
     settings.FRONTEND_URL,
+    "https://aether-data-studio.onrender.com",
     "http://localhost:5173",
     "http://localhost:3000",
     "https://aether-frontend-f0tf.onrender.com",

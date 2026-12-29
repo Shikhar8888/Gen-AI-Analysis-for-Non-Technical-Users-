@@ -54,10 +54,14 @@ function Alerts() {
 
     // Load columns when dataset changes
     useEffect(() => {
-        if (!formDataset) { setColumns([]); return }
+        setColumns([])
+        setFormColumn('')
+        if (!formDataset) return
+        let active = true
         getSchema(formDataset)
-            .then(schema => setColumns(schema.columns || []))
-            .catch(() => setColumns([]))
+            .then(schema => { if (active) setColumns(schema.columns.filter(c=>c.null_count < schema.total_rows)) })
+            .catch(() => { if (active) setError('Could not load columns for this file.') })
+        return () => { active = false }
     }, [formDataset])
 
     const handleCreateAlert = useCallback(async () => {
@@ -170,7 +174,7 @@ function Alerts() {
                                 <select className="input-field" value={formDataset} onChange={e => setFormDataset(e.target.value)}>
                                     <option value="">— Select —</option>
                                     {datasets.filter(d => d.in_memory).map(d => (
-                                        <option key={d.dataset_id} value={d.dataset_id}>#{d.dataset_id} · {d.filename}</option>
+                                        <option key={d.dataset_id} value={d.dataset_id}>{d.filename}</option>
                                     ))}
                                 </select>
                             </div>
@@ -225,7 +229,7 @@ function Alerts() {
                                             {a.label || `${a.column_name} ${a.condition} ${a.threshold}`}
                                         </div>
                                         <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>
-                                            Dataset #{a.dataset_id} · {a.column_name} {CONDITIONS.find(c => c.value === a.condition)?.label || a.condition} {a.threshold}
+                                            {datasets.find(d=>d.dataset_id===a.dataset_id)?.filename || 'Dataset'} · {a.column_name} {CONDITIONS.find(c => c.value === a.condition)?.label || a.condition} {a.threshold}
                                             {a.last_triggered && ` · Last triggered: ${new Date(a.last_triggered).toLocaleDateString()}`}
                                         </div>
                                     </div>
@@ -273,7 +277,7 @@ function Alerts() {
                                 <select className="input-field" value={schedDataset} onChange={e => setSchedDataset(e.target.value)}>
                                     <option value="">— Select —</option>
                                     {datasets.filter(d => d.in_memory).map(d => (
-                                        <option key={d.dataset_id} value={d.dataset_id}>#{d.dataset_id} · {d.filename}</option>
+                                        <option key={d.dataset_id} value={d.dataset_id}>{d.filename}</option>
                                     ))}
                                 </select>
                             </div>

@@ -42,13 +42,14 @@ export async function cleanDataset(datasetId, instruction) {
  * Run a forecasting model on a dataset column.
  * method: "linear" | "moving_average"
  */
-export async function forecastQuery(datasetId, xColumn, yColumn, periods = 5, method = 'linear') {
+export async function forecastQuery(datasetId, xColumn, yColumn, periods = 5, method = 'linear', aggregation = 'mean') {
     const res = await axiosClient.post('/queries/forecast', {
         dataset_id: datasetId,
         x_column:   xColumn,
         y_column:   yColumn,
         periods,
         method,
+        aggregation,
     })
     return res.data
 }

@@ -13,8 +13,11 @@ function ProtectedRoute({ children }) {
 
     if (loading) {
         return (
-            <div style={{ display: 'flex', justifyContent: 'center', paddingTop: '4rem' }}>
+            <div className="workspace-start" role="status">
                 <div className="spinner" />
+                <strong>Opening your workspace…</strong>
+                <p>After a quiet period the server can take about a minute to start.</p>
+                <a href="/demo">Explore a sample report</a>
             </div>
         )
     }

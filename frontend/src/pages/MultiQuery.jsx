@@ -61,14 +61,14 @@ function MultiQuery() {
 
     // ── Fetch common columns when both datasets selected ──
     useEffect(() => {
-        if (!ds1 || !ds2 || ds1 === ds2) {
-            setCommonCols([])
-            setJoinOn('')
-            return
-        }
+        setCommonCols([])
+        setJoinOn('')
+        if (!ds1 || !ds2 || ds1 === ds2) return
+        let active = true
         setColsError('')
         getCommonColumns(ds1, ds2)
             .then(data => {
+                if (!active) return
                 setCommonCols(data.common_columns || [])
                 if (data.common_columns?.length > 0) {
                     setJoinOn(data.common_columns[0])
@@ -76,8 +76,15 @@ function MultiQuery() {
                     setColsError('⚠️ No common columns found. These datasets may not be joinable.')
                 }
             })
-            .catch(() => setColsError('Failed to fetch common columns.'))
+            .catch(() => { if (active) setColsError('Failed to fetch common columns.') })
+        return () => { active = false }
     }, [ds1, ds2])
+
+    useEffect(() => {
+        setResult(null)
+        setPreview(null)
+        setError('')
+    }, [ds1, ds2, joinHow, joinOn])
 
     // ── Preview Join ──────────────────────────────────────
     const handlePreview = async () => {
@@ -123,12 +130,12 @@ function MultiQuery() {
     }
 
     return (
-        <div className="page-container" style={{ maxWidth: 1100, margin: '0 auto', padding: '2rem 1.5rem' }}>
+        <div className="page-container join-workspace">
 
             {/* ── Header ─────────────────────────────────── */}
             <div style={{ marginBottom: '2rem' }}>
                 <h1 style={{ fontSize: '1.8rem', fontWeight: 700, marginBottom: '0.4rem' }}>
-                    🔗 Join Query
+                    Join datasets
                 </h1>
                 <p style={{ color: 'var(--color-text-muted)', fontSize: '1rem' }}>
                     Merge two datasets and ask natural-language questions on the combined data.
@@ -145,7 +152,7 @@ function MultiQuery() {
                         <label style={{ display: 'block', marginBottom: '0.4rem', fontSize: '0.9rem', color: 'var(--color-text-muted)' }}>
                             Dataset 1
                         </label>
-                        <select
+                        <select disabled={loading || previewLoading}
                             value={ds1}
                             onChange={e => setDs1(e.target.value)}
                             className="query-input"
@@ -153,7 +160,7 @@ function MultiQuery() {
                         >
                             <option value="">-- Select Dataset 1 --</option>
                             {datasets.map(d => (
-                                <option key={d.dataset_id} value={d.dataset_id}>{d.filename} (ID: {d.dataset_id})</option>
+                                <option key={d.dataset_id} value={d.dataset_id}>{d.filename} · {d.row_count?.toLocaleString()} rows</option>
                             ))}
                         </select>
                     </div>
@@ -161,7 +168,7 @@ function MultiQuery() {
                         <label style={{ display: 'block', marginBottom: '0.4rem', fontSize: '0.9rem', color: 'var(--color-text-muted)' }}>
                             Dataset 2
                         </label>
-                        <select
+                        <select disabled={loading || previewLoading}
                             value={ds2}
                             onChange={e => setDs2(e.target.value)}
                             className="query-input"
@@ -169,7 +176,7 @@ function MultiQuery() {
                         >
                             <option value="">-- Select Dataset 2 --</option>
                             {datasets.map(d => (
-                                <option key={d.dataset_id} value={d.dataset_id}>{d.filename} (ID: {d.dataset_id})</option>
+                                <option key={d.dataset_id} value={d.dataset_id}>{d.filename} · {d.row_count?.toLocaleString()} rows</option>
                             ))}
                         </select>
                     </div>
@@ -195,7 +202,7 @@ function MultiQuery() {
                                 Join Column <span style={{ color: 'var(--color-accent)' }}>*</span>
                             </label>
                             {commonCols.length > 0 ? (
-                                <select
+                                <select disabled={loading || previewLoading}
                                     value={joinOn}
                                     onChange={e => setJoinOn(e.target.value)}
                                     className="query-input"
@@ -225,7 +232,7 @@ function MultiQuery() {
                             <label style={{ display: 'block', marginBottom: '0.4rem', fontSize: '0.9rem', color: 'var(--color-text-muted)' }}>
                                 Join Type
                             </label>
-                            <select
+                            <select disabled={loading || previewLoading}
                                 value={joinHow}
                                 onChange={e => setJoinHow(e.target.value)}
                                 className="query-input"
@@ -314,7 +321,7 @@ function MultiQuery() {
                             style={{ resize: 'vertical', fontFamily: 'inherit' }}
                         />
                         <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
-                            <select
+                            <select disabled={loading || previewLoading}
                                 value={graphType}
                                 onChange={e => setGraphType(e.target.value)}
                                 className="query-input"

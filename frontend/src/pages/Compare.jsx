@@ -52,22 +52,22 @@ function Compare() {
             <div className="grid-2" style={{ marginBottom: 'var(--space-lg)' }}>
                 <div className="input-group">
                     <label>📁 Dataset A (Before)</label>
-                    <select className="input-field" value={dsId1} onChange={e => setDsId1(e.target.value)}>
+                    <select aria-label="Baseline dataset" disabled={loading} className="input-field" value={dsId1} onChange={e => {setDsId1(e.target.value);setResult(null);setError('')}}>
                         <option value="">— Select baseline dataset —</option>
                         {datasets.filter(d => d.in_memory).map(d => (
                             <option key={d.dataset_id} value={d.dataset_id}>
-                                #{d.dataset_id} · {d.filename} ({d.row_count?.toLocaleString()} rows)
+                                {d.filename} ({d.row_count?.toLocaleString()} rows)
                             </option>
                         ))}
                     </select>
                 </div>
                 <div className="input-group">
                     <label>📁 Dataset B (After)</label>
-                    <select className="input-field" value={dsId2} onChange={e => setDsId2(e.target.value)}>
+                    <select aria-label="Comparison dataset" disabled={loading} className="input-field" value={dsId2} onChange={e => {setDsId2(e.target.value);setResult(null);setError('')}}>
                         <option value="">— Select comparison dataset —</option>
                         {datasets.filter(d => d.in_memory).map(d => (
                             <option key={d.dataset_id} value={d.dataset_id}>
-                                #{d.dataset_id} · {d.filename} ({d.row_count?.toLocaleString()} rows)
+                                {d.filename} ({d.row_count?.toLocaleString()} rows)
                             </option>
                         ))}
                     </select>

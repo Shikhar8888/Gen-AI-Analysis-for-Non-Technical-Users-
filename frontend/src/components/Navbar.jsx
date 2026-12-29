@@ -58,6 +58,8 @@ export default function Navbar() {
                     </section>)}
                 </div>
             </details>
+            <NavLink className="nav-extra" to={user?'/query':'/demo'}>{user?'Query':'Sample report'}</NavLink>
+            {user && <NavLink className="nav-extra" to="/forecast">Forecast</NavLink>}
             <div className="store-actions">
                 {user ? <>
                     <NotificationBell />
