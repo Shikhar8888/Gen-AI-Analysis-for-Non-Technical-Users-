@@ -51,7 +51,8 @@ async def lifespan(app: FastAPI):
     from services.worker import loop
     stop = Event()
     if os.getenv("EMBEDDED_WORKER", "1") == "1":
-        Thread(target=loop, args=(stop,), daemon=True).start()
+        Thread(target=loop, args=(stop,), kwargs={"adaptive": bool(os.getenv("NF_PROJECT_ID"))},
+               daemon=True).start()
     try:
         yield
     finally:
@@ -101,6 +102,12 @@ app.include_router(chat_router,           prefix="/api/chat",           tags=["C
 app.include_router(scenario_router,       prefix="/api/scenario",       tags=["Scenario"])
 
 
+@app.get("/livez", include_in_schema=False)
+def liveness():
+    """Routine container probes must not wake a suspended Neon compute."""
+    return {"status": "ok"}
+
+
 @app.get("/health", tags=["Root"])
 def root():
     """
@@ -118,7 +125,7 @@ def root():
 
     return {
         "status":    "ok",
-        "commit":    os.getenv("RENDER_GIT_COMMIT"),
+        "commit":    os.getenv("RENDER_GIT_COMMIT") or os.getenv("NF_DEPLOYMENT_SHA"),
         "message":   "Generative AI Analysis Platform is running",
         "llm_mode":  "stub" if llm_engine.is_stub else "gemini",
         "llm_model": getattr(llm_engine, "model_name", None),
