@@ -9,9 +9,6 @@ FROM python:3.11-slim
 
 WORKDIR /app
 
-# Keep the single API process within a small shared CPU allocation.
-ENV OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 NUMEXPR_MAX_THREADS=1
-
 # Install system dependencies for audio processing (pydub/ffmpeg)
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ffmpeg \

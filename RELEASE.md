@@ -1,6 +1,6 @@
 # Aether · Release guide
 
-[Live website](https://aether-analysis-workspace.netlify.app/) · [Guest demo](https://aether-analysis-workspace.netlify.app/demo) · [Example CSV](https://aether-analysis-workspace.netlify.app/samples/0.csv) · [Render service](https://dashboard.render.com/web/srv-dcc1q3kipgvc738lqf50)
+[Live website](https://aether-analysis-workspace-w7u3.onrender.com/) · [Guest demo](https://aether-analysis-workspace-w7u3.onrender.com/demo) · [Example CSV](https://aether-analysis-workspace-w7u3.onrender.com/api/studio/samples/0) · [Render service](https://dashboard.render.com/web/srv-dcc1q3kipgvc738lqf50)
 
 ## First report
 
@@ -29,9 +29,7 @@ Use the service's [Environment settings](https://dashboard.render.com/web/srv-dc
 
 ## Automatic production deployments
 
-Netlify builds the web client from `main` using `netlify.toml`. Check the [frontend deploys](https://app.netlify.com/projects/aether-analysis-workspace/deploys) separately from the API. During the build, `backend/build_samples.py` exports every filter and aggregation for the nine synthetic examples. Generated files contain public samples only. Site visitors can open and filter those reports without a running API.
-
-The Netlify build uses the public API URL. Keep private keys on the backend. If the site moves, update the exact allowed origin in FastAPI. Signing in, file uploads, private reports and AI queries still need the Render service, which can sleep when idle. Browser sessions are separate for the two domains. The [original Render address](https://aether-analysis-workspace-w7u3.onrender.com/) remains available.
+The root Dockerfile builds the web client and API together on Render. Leave `VITE_API_URL` unset so the client uses the same origin. The previous Netlify address only redirects old links to Render. Visitors switching domains need to sign in again.
 
 Push to `main` or merge a pull request into it. [Deploy Aether to Render](https://github.com/Shikhar8888/Gen-AI-Analysis-for-Non-Technical-Users-/actions/workflows/deploy-render.yml) sends the service's deploy hook a POST request. The workflow needs no checkout or GitHub write permissions. Feature branches and pull requests do not deploy to production.
 

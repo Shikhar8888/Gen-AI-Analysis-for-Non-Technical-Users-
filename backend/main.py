@@ -51,8 +51,7 @@ async def lifespan(app: FastAPI):
     from services.worker import loop
     stop = Event()
     if os.getenv("EMBEDDED_WORKER", "1") == "1":
-        Thread(target=loop, args=(stop,), kwargs={"adaptive": bool(os.getenv("NF_PROJECT_ID"))},
-               daemon=True).start()
+        Thread(target=loop, args=(stop,), daemon=True).start()
     try:
         yield
     finally:
@@ -70,7 +69,6 @@ app = FastAPI(
 # ── CORS Middleware ───────────────────────────────────────
 _allowed_origins = [
     settings.FRONTEND_URL,
-    "https://aether-analysis-workspace.netlify.app",
     "http://localhost:5173",
     "http://localhost:3000",
     "https://aether-frontend-f0tf.onrender.com",
@@ -102,12 +100,6 @@ app.include_router(chat_router,           prefix="/api/chat",           tags=["C
 app.include_router(scenario_router,       prefix="/api/scenario",       tags=["Scenario"])
 
 
-@app.get("/livez", include_in_schema=False)
-def liveness():
-    """Routine container probes must not wake a suspended Neon compute."""
-    return {"status": "ok"}
-
-
 @app.get("/health", tags=["Root"])
 def root():
     """
@@ -125,7 +117,7 @@ def root():
 
     return {
         "status":    "ok",
-        "commit":    os.getenv("RENDER_GIT_COMMIT") or os.getenv("NF_DEPLOYMENT_SHA"),
+        "commit":    os.getenv("RENDER_GIT_COMMIT"),
         "message":   "Generative AI Analysis Platform is running",
         "llm_mode":  "stub" if llm_engine.is_stub else "gemini",
         "llm_model": getattr(llm_engine, "model_name", None),
@@ -135,6 +127,9 @@ def root():
 
 if os.environ.get("FRONTEND_DIST"):
     site = Path(os.environ["FRONTEND_DIST"])
+    # Preserve bookmarked sample downloads from the old static site.
+    from api.studio import download as download_sample
+    app.add_api_route("/samples/{index}.csv", download_sample, methods=["GET"], include_in_schema=False)
     app.mount("/assets", StaticFiles(directory=site / "assets"), name="assets")
 
     if (site / "fonts").is_dir():

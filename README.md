@@ -16,9 +16,9 @@
 
 ## Try the current release
 
-[Open Aether](https://aether-analysis-workspace.netlify.app/) · [Try a sample report](https://aether-analysis-workspace.netlify.app/demo) · [Upload a file](https://aether-analysis-workspace.netlify.app/upload) · [Release guide and configuration](RELEASE.md)
+[Open Aether](https://aether-analysis-workspace-w7u3.onrender.com/) · [Try a sample report](https://aether-analysis-workspace-w7u3.onrender.com/demo) · [Upload a file](https://aether-analysis-workspace-w7u3.onrender.com/upload) · [Release guide and configuration](RELEASE.md)
 
-The public site, sample reports and CSV downloads load directly from Netlify. Sign in with your existing account to work with your own data. The API may take about a minute to start after inactivity.
+Render serves the website and API together. After inactivity the first page can take about a minute to load. Try a sample without signing in, or use your existing account to work with your own data.
 
 The current app uses structured Gemini plans for file and join questions. Pandas computes the answers. The guide above supersedes the original architecture, deployment and benchmark notes below. Historical benchmark numbers do not predict accuracy on new spreadsheets.
 

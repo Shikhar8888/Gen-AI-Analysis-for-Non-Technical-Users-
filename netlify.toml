@@ -1,21 +1,10 @@
 [build]
-  command = "python -m pip install -q 'pandas>=2.2,<3' 'fastapi>=0.115,<1' && python backend/build_samples.py && npm ci --prefix frontend && npm run build --prefix frontend"
-  publish = "frontend/dist"
-
-[build.environment]
-  NODE_VERSION = "22"
-  PYTHON_VERSION = "3.12"
-  VITE_STATIC_SAMPLES = "true"
-  VITE_API_URL = "https://aether-analysis-workspace-w7u3.onrender.com"
+  # Only forward old bookmarks. Render builds and serves the entire app.
+  command = "mkdir -p redirect && touch redirect/index.html"
+  publish = "redirect"
 
 [[redirects]]
   from = "/*"
-  to = "/index.html"
-  status = 200
-
-[[headers]]
-  for = "/*"
-  [headers.values]
-    X-Content-Type-Options = "nosniff"
-    Referrer-Policy = "strict-origin-when-cross-origin"
-    X-Frame-Options = "DENY"
+  to = "https://aether-analysis-workspace-w7u3.onrender.com/:splat"
+  status = 302
+  force = true

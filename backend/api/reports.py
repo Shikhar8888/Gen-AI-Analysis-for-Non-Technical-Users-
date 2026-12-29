@@ -102,8 +102,6 @@ def create_schedule(
     )
     db.add(schedule)
     db.commit()
-    from services.worker import schedule_changed
-    schedule_changed.set()
     db.refresh(schedule)
 
     return {
