@@ -269,8 +269,7 @@ body {font-family:var(--font-family)}
 .workspace-preview .sample-insight {border-color:#ffffff24}
 .workspace-preview .sample-insight strong {color:var(--race)}
 @media (prefers-reduced-motion:no-preference) {
-    .race-copy h1>* {animation:grid-start .72s cubic-bezier(.17,.85,.17,1) backwards}
-    .race-copy h1 em {animation-delay:.085s}
+    .race-copy h1>span {animation:grid-start .72s cubic-bezier(.17,.85,.17,1) backwards}
     .race-copy p,.race-actions {animation:accelerate .56s .17s ease-out backwards}
     .race-wipe {
         position:absolute;top:0;bottom:0;width:clamp(36px,8vw,144px);pointer-events:none;
@@ -278,7 +277,6 @@ body {font-family:var(--font-family)}
         animation:pass .68s cubic-bezier(.66,.05,.25,.97) both
     }
     .race-cover .slide-meter i {animation:lap-clock 9s linear both}
-    .race-photo img.current {animation:arrive .92s cubic-bezier(.12,.8,.27,.99) backwards}
     .race-actions a {transition:transform .2s,background .2s,border-color .2s}
     .race-actions a:hover {transform:translateY(-3px)}
     .race-actions a:active,.race-controls>button:active {transform:scale(.95)}
@@ -302,7 +300,6 @@ body {font-family:var(--font-family)}
         90% {opacity:1}
         to {opacity:0;transform:translate3d(calc(100vw + 220px),0,0) skew(-23deg)}
     }
-    @keyframes arrive {from{transform:translateX(4%) scale(1.045)}}
     @keyframes grid-start {from{opacity:.2;transform:translateX(-42px);clip-path:polygon(-10% -20%,5% -20%,0 120%,-10% 120%)}to{clip-path:polygon(-10% -20%,130% -20%,110% 120%,-10% 120%)}}
     @keyframes accelerate {from{opacity:0;transform:translateY(13px)}}
     @keyframes shift {from{opacity:.3;transform:translateY(5px)}}

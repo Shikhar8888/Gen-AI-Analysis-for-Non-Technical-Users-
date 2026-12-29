@@ -1,0 +1,235 @@
+/* Race controls and camera. Motion is opt-in at the media query below. */
+.race-controls button.boost {
+    display:flex;justify-content:center;gap:9px;width:auto;padding-inline:16px;
+    border-radius:30px;position:relative;isolation:isolate;overflow:hidden;
+    font:650 .77rem var(--font-mono);text-transform:uppercase;letter-spacing:.1em;
+    background:#080c0ee6;border-color:#d5fd1666;color:var(--race)
+}
+.race-controls button.boost:is(:hover,[aria-pressed=true]) {border-color:var(--race);color:#fff}
+.boost path:first-child {opacity:.35}
+.boost path:nth-child(2) {opacity:.65}
+.boost:before {content:'';position:absolute;inset:0;background:#caff10;transform:scaleX(0);transform-origin:left;z-index:-1}
+.race-controls button.boost[aria-pressed=true] {color:#fff}
+.race-controls button.boost[aria-pressed=true]:before {background:#5b7102}
+.race-copy h1 em i {display:inline-block}
+.race-photo canvas {z-index:1}
+.race-photo:after {z-index:2}
+.race-copy h1 {min-height:1.69em}
+.race-cover[data-slide="1"] .race-copy h1 em {font-size:.95em}
+
+/* Running total and circuit. The rear axle moves with the fraction of annual
+   revenue as the foreground, crash barriers and grandstand move past it. */
+.replay {
+    position:relative;isolation:isolate;overflow:hidden;border-top:1px solid #33373b;
+    background:#080b0f;color:white;
+}
+.replay-board {
+    width:var(--track-width);margin:auto;min-height:clamp(235px,20vw,382px);
+    display:flex;align-items:start;justify-content:center;flex-direction:column;
+    padding-block:30px;gap:14px;
+}
+.replay-board .race-label {color:#d8dadf;font-size:.71rem}
+.replay-numbers {display:flex;align-items:center;gap:20px}
+.replay-numbers b {
+    font:italic 900 clamp(3.5rem,5vw,6.2rem)/.95 var(--display);
+    letter-spacing:-.015em;min-width:2.5em;
+}
+.replay-numbers span {font:600 .8rem/1.5 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--race)}
+.replay-controls {display:flex;align-items:stretch;gap:7px;margin-top:4px}
+.replay-controls button {
+    display:flex;justify-content:center;align-items:center;gap:9px;
+    border:1px solid #555e65;border-radius:4px;font:400 1.6rem/1 Arial;
+    color:#fff;background:#0b0f12ce;cursor:pointer;min-height:42px;min-width:42px;
+}
+.replay-controls button:has(svg) {min-width:108px;font:650 .89rem/1 var(--font-family)}
+.replay-controls button:hover {background:var(--race);color:#080909}
+.replay:after,.replay:before {content:'';position:absolute;bottom:0;height:3px;left:0}
+.replay:before {width:100%;background:#43484d}
+.replay:after {width:var(--position);background:var(--race);box-shadow:0 0 18px #ceff47a6}
+.circuit {
+    position:absolute;inset:0;pointer-events:none;z-index:-1;
+    background:linear-gradient(#080b10 0%,#36444f 39%,#161a1d 56%,#12161b);
+}
+.circuit:after {
+    content:'';position:absolute;inset:0;
+    background:linear-gradient(90deg,#080a0d 3%,#080b0ff5 22%,#080b0fc9 30%,transparent 47%),linear-gradient(#04071273,transparent 32%,transparent 77%,#03060a6b);
+}
+.grandstand,.floodlights,.barrier,.asphalt,.kerb {position:absolute;left:0;width:200%}
+.grandstand {
+    top:15%;height:46%;transform:skewY(-2deg);
+    background:
+        linear-gradient(111deg,transparent 0 79px,#0f161c 82px 90px,transparent 93px 173px),
+        repeating-linear-gradient(0deg,#191e25bd 0 3px,#52636c82 3px 5px,transparent 5px 8px),
+        repeating-linear-gradient(90deg,#263640 0 7px,#435261 9px 16px,#171b25 22px 26px,#91a7b6 30px 35px,#101218 37px 42px);
+    background-size:174px 100%;filter:blur(2px);border-top:7px solid #10151b;
+}
+.floodlights {
+    height:54%;top:-18%;
+    background:
+        radial-gradient(ellipse 9% 6%,#fff 0 42%,#c8ebff73 58%,transparent 100%) 0 0/15% 100%,
+        radial-gradient(ellipse 35% 50%,#b7e3ff63,transparent) 0 0/15% 100%;
+}
+.barrier {
+    top:48%;height:19%;border-block:3px solid #88949e;box-shadow:0 -6px #14181d;
+    background:linear-gradient(112deg,#161a20 0 54%,#828f9b 56% 68%,#141820 70% 72%,#46501f 74% 89%,#161a20 91%) 0 0/10% 100%;
+    filter:blur(1px)
+}
+.asphalt {
+    top:67%;height:33%;
+    background:
+        repeating-linear-gradient(0deg,transparent 0 4px,#0a0e1120 4px 6px),
+        linear-gradient(#12151a,#393f48 14%,#14171b 17%,#363939 29%,#484b4d 74%,#282c33);
+}
+.kerb {
+    top:94%;height:4%;transform:skewX(-40deg);
+    background:repeating-linear-gradient(90deg,#121313 0 5%,#d0ff1c 5.2% 9.8%,#151719 10%);
+    border-top:2px solid #eee;filter:blur(1px)
+}
+.car-position {
+    position:absolute;bottom:10.5%;left:37%;width:56%;max-width:1100px;
+    translate:calc(var(--position) * .115) 0;
+}
+.formula {display:block;width:100%;height:auto;overflow:visible}
+.rotor {transform-origin:0 0}
+.tail-light {position:absolute;top:69%;width:24%;right:97%;height:2%;background:linear-gradient(to left,#ff6741,transparent);filter:blur(1px)}
+.finish {
+    position:absolute;right:0;bottom:0;width:22px;height:100%;opacity:.25;
+    background:repeating-conic-gradient(#fff 0 25%,transparent 0 50%) 0 0/22px 22px;
+    mask-image:linear-gradient(transparent,black);
+}
+
+@media(prefers-reduced-motion:no-preference) {
+    .race-copy h1 em i {
+        animation:launch-letter .58s cubic-bezier(.14,.8,.28,1) backwards;
+        animation-delay:calc(.14s + var(--order)*.027s);
+    }
+    .race-photo img.current {animation:camera-push 9.2s ease-out both}
+    .race-photo {transition:scale .68s cubic-bezier(.16,.7,.24,1)}
+    .race-cover[data-boost=true] .race-photo {scale:1.11;transition-duration:.46s}
+    .race-cover[data-boost=true] .boost:before {animation:boost-fuel 2.5s linear}
+    .race-cover[data-boost=true] .boost path {animation:rush .5s ease-in-out infinite alternate}
+    .boost path:nth-child(2) {animation-delay:.1s!important}
+    .boost path:nth-child(3) {animation-delay:.2s!important}
+    .race-photo:before {
+        content:'';position:absolute;top:0;bottom:0;left:-34%;width:27%;
+        background:linear-gradient(90deg,transparent,#e4ecff1a 56%,#fff3 63%,transparent 75%);
+        mix-blend-mode:screen;z-index:1;animation:spotlight 4.5s ease-in infinite;
+    }
+    .race-cover[data-playing=false] .race-photo img.current,.race-cover[data-playing=false] .race-photo:before {animation-play-state:paused}
+    .circuit .grandstand {animation:track-pan 3s linear infinite}
+    .circuit .floodlights {animation:road-pan 3.3s linear infinite}
+    .circuit .barrier {animation:road-pan .95s linear infinite}
+    .circuit .kerb {animation:road-pan .47s linear infinite}
+    .circuit .rotor {animation:spin-hub .51s linear infinite}
+    .circuit .formula {animation:suspension .29s ease-in-out infinite alternate}
+    .circuit .tail-light {animation:exhaust .48s ease-in-out infinite alternate}
+    .replay[data-running=false] .circuit * {animation-play-state:paused}
+    .replay[data-running=false] .tail-light {opacity:0}
+    .replay[data-running=true][data-start=false] .car-position {transition:translate 1.55s linear}
+    .replay[data-running=true][data-start=false]:after {transition:width .7s cubic-bezier(.15,.74,.26,1)}
+    .replay-numbers b {animation:shift .35s ease-out}
+    @keyframes track-pan {from {translate:-1px}to {translate:-174px}}
+    @keyframes road-pan {to {translate:-30%}}
+    @keyframes spin-hub {to {transform:rotate(360deg)}}
+    @keyframes exhaust {to {opacity:.55;scale:1.15 1}}
+    @keyframes suspension {0%,70% {translate:0 .45px} 45%,100% {translate:0 -.7px}}
+    @keyframes launch-letter {from{opacity:0;transform:perspective(300px) rotateX(-68deg) translate3d(-15px,44%,0)}}
+    @keyframes camera-push {
+        from {transform:translateX(3%) scale(1.09)}
+        12% {transform:scale(1)}
+        to {transform:translateX(-1.1%) scale(1.07)}
+    }
+    @keyframes boost-fuel {from{transform:scaleX(1)}to{transform:scaleX(0)}}
+    @keyframes rush {to{opacity:.2}from{opacity:1}}
+    @keyframes spotlight {from{transform:skew(-32deg) translateX(0)}40%,100%{transform:skew(-32deg) translateX(620%)}}
+}
+
+/* Layout and chart feedback is brief, even when the user moves quickly
+   between reports. Only the plotted paths are clipped, never text or tools. */
+@media screen and (prefers-reduced-motion:no-preference) {
+    :is(.dashboard-heading,.analysis-intro,.lab>header,.workspace-preview) {
+        position:relative;overflow:hidden;isolation:isolate;
+    }
+    :is(.dashboard-heading,.analysis-intro,.lab>header,.workspace-preview):after {
+        content:'';position:absolute;inset:0 auto 0 -30%;width:25%;pointer-events:none;
+        background:linear-gradient(90deg,transparent 25%,#f5fffc21 88%,#cefe02a3 89% 91%,transparent 91% 96%,#e6ff1880 97%);
+        animation:spotlight 3s ease-in-out both;
+    }
+    :is(.dashboard-heading,.analysis-intro,.lab>header) h1,.account-form-inner h1,.explorer h1 {
+        animation:grid-start .6s cubic-bezier(.17,.85,.17,1) backwards
+    }
+    .lab-chart .recharts-line {animation:draw-plot .65s ease-out backwards}
+    .lab-chart .recharts-line ~ .recharts-line {animation-delay:.13s}
+    .stats b,.result-metrics dd,.lab-stats strong {animation:shift .38s ease-out backwards}
+    .recharts-bar-rectangle path {transition:filter .2s}
+    .recharts-bar-rectangle:hover path {filter:brightness(1.18)}
+    .preview-bars button[aria-pressed=true] i {animation:confirm-bar .47s ease-out}
+    .tool-categories .category-icon svg,.feature-tile strong span,.template-grid a span,.store-nav .nav-register span {transition:translate .26s,rotate .26s}
+    .feature-tile strong span {display:inline-block}
+    .tool-categories a:is(:hover,:focus-visible) svg {rotate:-9deg;translate:0 -3px}
+    :is(.feature-tile,.template-grid a,.nav-register):is(:hover,:focus-visible) span:last-child {translate:3px -3px}
+    .tool-categories a,.feature-tile,.template-grid a {transition:transform .28s,border-color .25s,background .3s}
+    .feature-tile:after,.template-grid a:after {
+        content:'';position:absolute;inset:auto 0 0;height:3px;background:var(--race);transform-origin:left;
+        transform:scaleX(0);transition:transform .45s cubic-bezier(.25,.81,.3,1)
+    }
+    :is(.template-grid a,.feature-tile):is(:hover,:focus-visible):after {transform:scaleX(1)}
+    .store-nav .nav-extra.active:after {animation:progress .34s ease-out backwards;transform-origin:left}
+    @supports (animation-timeline:scroll()) {
+        .store-bar:after {
+            content:'';position:absolute;inset:auto 0 -1px;height:2px;pointer-events:none;
+            background:linear-gradient(90deg,#718900,var(--race));transform-origin:left;
+            animation:progress linear both;animation-timeline:scroll(root);
+        }
+        .gallery-section .feature-tile img {animation:slide-card linear both;animation-timeline:view()}
+    }
+    @keyframes progress {from{transform:scaleX(0)}to{transform:scaleX(1)}}
+    @keyframes slide-card {from{translate:0 -4%;scale:1.1}to{translate:0 4%;scale:1.1}}
+    @keyframes draw-plot {from{clip-path:inset(-10px 100% -10px -10px)}to{clip-path:inset(-10px)}}
+    @keyframes confirm-bar {from{filter:brightness(1.9)}to{filter:brightness(1)}}
+}
+
+@media(max-width:1000px) {
+    .car-position {width:57%;left:36%}
+    .replay-numbers {gap:12px}
+    .replay-numbers b {font-size:3.4rem}
+    .replay-board .race-label {font-size:.65rem}
+}
+@media(max-width:740px) {
+    .race-cover[data-slide="1"] .race-copy h1 em {font-size:.91em}
+    .replay-board {
+        padding:24px 0 min(50vw,240px);min-height:0;gap:9px;
+        display:grid;grid-template-columns:1fr auto;align-items:center;
+    }
+    .replay-board .race-label {grid-column:1/-1}
+    .replay-numbers b {font-size:clamp(2.1rem,9vw,3.4rem)}
+    .replay-numbers span {font-size:.67rem}
+    .replay-controls {gap:4px;margin:0}
+    .replay-controls button {min-width:37px;padding:0}
+    .replay-controls button:has(svg) {font-size:.78rem;min-width:82px;gap:6px}
+    .replay-controls svg {width:10px}
+    .circuit {top:auto;height:min(49vw,230px)}
+    .circuit:after {background:linear-gradient(#080b0f,transparent 45%)}
+    .car-position {width:85%;left:2%}
+    .finish {height:36%;width:13px;background-size:13px 13px}
+    .race-controls button.boost {padding-inline:11px}
+}
+@media(max-width:545px) {
+    .race-controls button.boost {gap:5px;font-size:.7rem}
+    .boost svg {width:23px}
+    .slide-meter span {display:none}
+    .slide-meter button {width:28px}
+    .race-controls {gap:6px}
+}
+@media(max-width:365px) {
+    .race-controls button.boost {padding:0;width:42px}
+    .boost span {display:none}
+    .replay-numbers {gap:7px}
+}
+@media(max-width:355px) {
+    .replay-controls button:has(svg) {min-width:65px;font-size:.75rem}
+    .replay-controls button {min-width:33px}
+    .replay-numbers span {font-size:.6rem;letter-spacing:0}
+    .replay-controls svg {display:none}
+    .replay-numbers b {font-size:1.95rem}
+}

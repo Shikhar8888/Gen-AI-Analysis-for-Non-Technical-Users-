@@ -11,6 +11,7 @@
 import React, { useMemo, useState } from 'react'
 const CountryMap=React.lazy(()=>import('./CountryMap'))
 import DenseScatter from './DenseScatter'
+import {useReducedMotion} from './TrackMotion'
 import {
     BarChart, Bar, LineChart, Line, PieChart, Pie, Cell,
     ScatterChart, Scatter, ZAxis,
@@ -88,7 +89,7 @@ function ChartRenderer(props) {
 }
 
 function Plot({ data, visualization, anomalies, compact = false, accent }) {
-    const animate = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const animate = !useReducedMotion()
     const COLORS=[accent,...palette.filter(c=>c!==accent)]
     const [distribution, setDistribution] = useState('')
     const chartData = useMemo(() => {

@@ -5,6 +5,7 @@ import { useAuth } from '../hooks/useAuth'
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import '../styles/account.css'
 import api from '../api/axiosClient'
+import {useReducedMotion} from './TrackMotion'
 
 function GoogleButton({openSession,setError}){
     const target=React.useRef(null)
@@ -39,6 +40,7 @@ const sales = [
 ]
 
 function WorkspacePreview() {
+    const reduced = useReducedMotion()
     return (
         <aside className="workspace-preview" aria-label="Sample analysis">
             <div className="preview-heading">
@@ -61,7 +63,7 @@ function WorkspacePreview() {
                             <XAxis dataKey="month" tickLine={false} axisLine={false} tick={{ fill: '#c5cbd0', fontSize: 11 }} />
                             <YAxis width={44} ticks={[0, 15, 30, 45]} domain={[0, 45]} tickFormatter={v => '$' + v + 'k'} tickLine={false} axisLine={false} tick={{ fill: '#c5cbd0', fontSize: 10 }} />
                             <Tooltip formatter={v => ['$' + (v * 1000).toLocaleString(), 'Sales']} contentStyle={{ color: '#1d1d1f' }} />
-                            <Area dataKey="value" type="linear" stroke="#cef508" strokeWidth={3} fill="url(#sales-fill)" fillOpacity={1} dot={{ r: 3.5, fill: "white", strokeWidth: 2 }} isAnimationActive={false} />
+                            <Area dataKey="value" type="linear" stroke="#cef508" strokeWidth={3} fill="url(#sales-fill)" fillOpacity={1} dot={{ r: 3.5, fill: "white", strokeWidth: 2 }} isAnimationActive={!reduced} animationDuration={740} />
                         </AreaChart>
                     </ResponsiveContainer>
                 </div>

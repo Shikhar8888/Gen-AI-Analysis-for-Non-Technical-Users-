@@ -11,6 +11,7 @@ import './styles/workspace.css'
 import '@fontsource/barlow-condensed/latin-900-italic.css'
 import '@fontsource-variable/space-grotesk'
 import './styles/racing.css'
+import './styles/raceMotion.css'
 
 ReactDOM.createRoot(document.getElementById('root')).render(
     <React.StrictMode>

@@ -101,7 +101,7 @@ export default function Explorer({fileId}) {
                 {selector('Timeline','date',report.dates,'None')}
             </fieldset>
             <p className="report-scope">{title} · {report.total.toLocaleString()} source rows {settings.value!==null?' · '+settings.category+' = '+settings.value:''} · Numeric summaries skip missing values.</p>
-            <div className="stats">{report.stats.map(([name,val])=><div key={name}><small>{name}</small><b title={String(val)}>{val?.toLocaleString(undefined,{maximumFractionDigits:4})??'—'}</b></div>)}</div>
+            <div className="stats">{report.stats.map(([name,val])=><div key={name}><small>{name}</small><b key={val} title={String(val)}>{val?.toLocaleString(undefined,{maximumFractionDigits:4})??'—'}</b></div>)}</div>
             <div className="plot-grid">{report.cards.map(card=><article key={card.query}><h3>{card.query}</h3>
                 <ChartRenderer data={card.data} visualization={card.visualization} compact/>
                 {card.data.length>0 && <details><summary>See exact values</summary><table><tbody>{card.data.map((row,i)=><tr key={i}><th>{row.group}</th><td>{row.value??'—'}</td></tr>)}</tbody></table></details>}
