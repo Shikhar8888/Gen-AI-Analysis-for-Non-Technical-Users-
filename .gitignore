@@ -36,6 +36,8 @@ build/
 node_modules/
 frontend/dist/
 frontend/build/
+frontend/public/samples/
+.netlify/
 .npm
 
 # ── IDE & Editor ──────────────────────────────────────────

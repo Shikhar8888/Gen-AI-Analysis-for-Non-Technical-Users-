@@ -1,6 +1,7 @@
 import React, {useState, useEffect, useRef} from 'react'
 import {Link, useSearchParams, useLocation} from 'react-router-dom'
 import api from '../api/axiosClient'
+import {sampleCSV, sampleReport, templates} from '../api/samples'
 import {getMyDatasets} from '../api/datasets'
 import {useAuth} from '../hooks/useAuth'
 import {DashboardContext} from '../context/DashboardContext'
@@ -19,7 +20,7 @@ export const guides = {
 
 export function Gallery() {
     const [items,setItems] = useState([])
-    useEffect(()=>{api.get('/studio/templates').then(r=>setItems(r.data)).catch(()=>setItems([]))},[])
+    useEffect(()=>{templates().then(setItems).catch(()=>setItems([]))},[])
     return <section className="sample-gallery" id="examples">
         <div className="eyebrow">01 / TRY A SPREADSHEET</div><h2>Start with a question.</h2>
         <div className="template-grid">{items.map((t,i)=><Link key={t.name} to={'/demo?sample='+i}>
@@ -50,7 +51,7 @@ export default function Explorer({fileId}) {
 
     useEffect(()=>{
         if (user) getMyDatasets().then(setFiles).catch(()=>{})
-        if (demo) api.get('/studio/templates').then(r=>setExamples(r.data)).catch(()=>{})
+        if (demo) templates().then(setExamples).catch(()=>{})
         if (fileId) anchor.current?.scrollIntoView({block:'start'})
     },[user,fileId,demo])
     useEffect(()=>{
@@ -58,8 +59,9 @@ export default function Explorer({fileId}) {
         setPending(true)
         setError('')
         setPinned(false)
-        const endpoint = demo ? 'samples/'+sample : 'overview/'+encodeURIComponent(file)
-        api.post('/studio/'+endpoint,opts).then(r=>{if(active)setReport(r.data)})
+        const request = demo ? sampleReport(sample, opts)
+            : api.post('/studio/overview/'+encodeURIComponent(file),opts).then(r=>r.data)
+        request.then(data=>{if(active)setReport(data)})
             .catch(e=>{if(active){setReport(null); setError(typeof e.response?.data?.detail === 'string'?e.response.data.detail:'Could not open this report. Try again.')}})
             .finally(()=>{if(active)setPending(false)})
         return ()=>{active=false}
@@ -83,7 +85,7 @@ export default function Explorer({fileId}) {
                 setReport(null);setOpts(settings||{});setParams({dataset:e.target.value})
             }}>{files.map(f=><option key={f.dataset_id} value={f.dataset_id}>{f.filename}</option>)}</select></label>}
             <button onClick={()=>setOpts({})}>Reset filters</button>
-            {demo && <a href={'/api/studio/samples/'+sample}>Sample CSV ↓</a>}
+            {demo && <a href={sampleCSV(sample)} download={'aether-'+sample+'.csv'}>Sample CSV ↓</a>}
             <Link className="hot" to="/upload">Upload a file ↗</Link>
         </div>
         {error && <p role="alert">{error}</p>}

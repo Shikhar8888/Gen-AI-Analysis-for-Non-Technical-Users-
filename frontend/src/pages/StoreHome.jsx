@@ -4,13 +4,17 @@ import { useAuth } from '../hooks/useAuth'
 import {Gallery} from '../components/Explorer'
 import {useNavigate} from 'react-router-dom'
 import WorkspaceGallery from '../components/WorkspaceGallery'
+import {signInOptions} from '../api/auth'
 
 export default function StoreHome() {
     const navigate=useNavigate()
     const { user, loading } = useAuth()
+    React.useEffect(() => {
+        if (import.meta.env.VITE_API_URL && !loading && !user) signInOptions().catch(()=>{})
+    }, [loading, user])
     if (user) return <Navigate to="/dashboard" replace />
-    if (loading) return <p role="status">Opening workspace…</p>
     return <>
+        {loading && <p role="status">Connecting to your workspace… You can explore a sample while you wait.</p>}
         <header className="edition-hero" onDragOver={e=>e.preventDefault()} onDrop={e=>{
             e.preventDefault()
             if(e.dataTransfer.files[0]){

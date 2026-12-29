@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
-import { loginUser, registerUser } from '../api/auth'
+import { loginUser, registerUser, signInOptions } from '../api/auth'
 import { useAuth } from '../hooks/useAuth'
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import '../styles/account.css'
@@ -10,7 +10,7 @@ function GoogleButton({openSession,setError}){
     const target=React.useRef(null)
     React.useEffect(()=>{
         let active=true
-        api.get('/connect/options').then(({data})=>{
+        signInOptions().then(({data})=>{
             if(!active||!data.google)return
             function render(){
                 if(!active)return
@@ -88,6 +88,12 @@ export default function AccountPage({ registering = false }) {
     const [visible, setVisible] = useState(false)
     const [error, setError] = useState('')
     const [busy, setBusy] = useState(false)
+    const [slow, setSlow] = useState(false)
+    React.useEffect(() => {
+        if (!busy) return
+        const timer = setTimeout(() => setSlow(true), 4000)
+        return () => clearTimeout(timer)
+    }, [busy])
 
     if (user) return <Navigate to={returnTo} replace />
 
@@ -105,6 +111,7 @@ export default function AccountPage({ registering = false }) {
             setError(errorMessage(err))
         } finally {
             setBusy(false)
+            setSlow(false)
         }
     }
 
@@ -141,6 +148,7 @@ export default function AccountPage({ registering = false }) {
                                 onClick={() => setVisible(v => !v)}>{visible ? 'Hide' : 'Show'}</button>
                         </div>
                         {error && <p className="account-error" role="alert">{error}</p>}
+                        {slow && <p role="status">Connecting to the workspace. This can take up to a minute after a quiet period. Keep this tab open.</p>}
                         <button className="account-submit" disabled={busy || loading}>
                             {busy ? 'Please wait…' : action} <span aria-hidden="true">→</span>
                         </button>

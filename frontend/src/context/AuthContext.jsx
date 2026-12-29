@@ -33,8 +33,8 @@ export function AuthProvider({ children }) {
                 setUser(profile)
                 setToken(stored)
             }
-        }).catch(() => {
-            if (active) clearSession()
+        }).catch(error => {
+            if (active && [401,403].includes(error.response?.status)) clearSession()
         }).finally(() => {
             if (active) setLoading(false)
         })

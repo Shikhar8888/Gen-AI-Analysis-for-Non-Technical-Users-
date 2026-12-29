@@ -4,6 +4,19 @@
 
 import axiosClient from './axiosClient'
 
+// Start loading the sign-in options when a visitor arrives. Reuse that request
+// on the login page, including if the API is still starting.
+let optionsRequest
+export function signInOptions() {
+    if (!optionsRequest) {
+        optionsRequest = axiosClient.get('/connect/options').catch(error => {
+            optionsRequest = undefined
+            throw error
+        })
+    }
+    return optionsRequest
+}
+
 export async function loginUser(username, password) {
     const res = await axiosClient.post('/auth/login', { username, password })
     return res.data
