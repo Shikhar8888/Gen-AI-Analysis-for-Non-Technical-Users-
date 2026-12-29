@@ -14,7 +14,8 @@ Endpoints:
 """
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, FiniteFloat
+import pandas as pd
 from typing import Optional
 from sqlalchemy.orm import Session
 
@@ -32,7 +33,7 @@ class CreateAlertRequest(BaseModel):
     dataset_id: str
     column_name: str
     condition: str        # gt, lt, eq, gte, lte
-    threshold: float
+    threshold: FiniteFloat
     label: Optional[str] = None
 
 
@@ -46,7 +47,11 @@ def create_alert(
     if req.condition not in ("gt", "lt", "eq", "gte", "lte"):
         raise HTTPException(status_code=400, detail="Condition must be: gt, lt, eq, gte, lte")
 
-    _verify_dataset_access(req.dataset_id, current_user.id, db)
+    source = _verify_dataset_access(req.dataset_id, current_user.id, db)
+    df = load_dataframe(source["filepath"])
+    if (req.column_name not in df or not pd.api.types.is_numeric_dtype(df[req.column_name])
+            or pd.api.types.is_bool_dtype(df[req.column_name]) or not df[req.column_name].notna().any()):
+        raise HTTPException(400, "Select a column containing numeric values.")
     alert = SmartAlert(
         user_id=current_user.id,
         dataset_id=req.dataset_id,

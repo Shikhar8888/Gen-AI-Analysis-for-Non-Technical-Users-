@@ -149,7 +149,7 @@ function Compare() {
                                                             color: d.delta_pct > 0 ? '#10B981' : d.delta_pct < 0 ? '#EF4444' : 'var(--color-text-muted)',
                                                             padding: '2px 8px', borderRadius: 12, fontSize: '0.75rem',
                                                         }}>
-                                                        {d.delta_pct > 0 ? '+' : ''}{d.delta_pct}%
+                                                        {d.delta_pct == null ? 'No baseline' : (d.delta_pct > 0 ? '+' : '') + d.delta_pct + '%'}
                                                     </span>
                                                 </td>
                                             </tr>

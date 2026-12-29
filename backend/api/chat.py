@@ -80,6 +80,9 @@ def send_chat_message(
         active_dataset = user_datasets[req.dataset_id]
         schema_context = active_dataset.get("schema_summary", "")
         dataset_info = active_dataset.get("filename", "Unknown")
+    elif req.dataset_id:
+        from fastapi import HTTPException
+        raise HTTPException(404, "Dataset unavailable. Select another file.")
     elif user_datasets:
         # Auto-pick the first dataset if none selected
         first_id = list(user_datasets.keys())[0]

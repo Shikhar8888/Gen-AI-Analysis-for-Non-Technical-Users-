@@ -19,7 +19,7 @@ from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
-from typing import Optional
+from typing import Literal, Optional
 from sqlalchemy.orm import Session
 
 from auth.jwt_handler import get_current_user
@@ -65,8 +65,9 @@ class ForecastRequest(BaseModel):
     dataset_id: str
     x_column: str
     y_column: str
-    periods: Optional[int] = 5
-    method: Optional[str] = "linear"  # "linear" or "moving_average"
+    periods: int = Field(5, ge=1, le=20)
+    method: Literal["linear", "moving_average"] = "linear"
+    aggregation: Literal["sum", "mean"] = "mean"
 
 
 class QueryHistoryItem(BaseModel):
@@ -417,6 +418,7 @@ def clean_dataset(
 def forecast_query(
     req: ForecastRequest,
     current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ):
     """
     Predictive Analytics — forecast future values using
@@ -426,23 +428,13 @@ def forecast_query(
 
     df = load_dataframe(dataset["filepath"])
 
-    # Run the query first to get grouped/aggregated data if needed
-    data = df.to_dict("records")
-    columns = list(df.columns)
-
-    # If columns don't exist, return error
-    if req.x_column not in columns or req.y_column not in columns:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Columns '{req.x_column}' or '{req.y_column}' not found. Available: {columns}"
-        )
-
     result = forecast(
-        data=data,
+        data=df,
         x_column=req.x_column,
         y_column=req.y_column,
-        periods=req.periods or 5,
-        method=req.method or "linear",
+        periods=req.periods,
+        method=req.method,
+        aggregation=req.aggregation,
     )
 
     if "error" in result:
