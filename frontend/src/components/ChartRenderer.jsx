@@ -18,7 +18,7 @@ import {
     ReferenceDot,
 } from 'recharts'
 
-const palette = ['#ee563b', '#7764cb', '#16846e', '#cf8524', '#ba4894', '#4478b8']
+const palette = ['#739900', '#4782df', '#f18849', '#a368d2', '#159d92', '#da547a']
 const tooltipStyle = { background: 'var(--color-bg-card)', border: '1px solid var(--color-border)', borderRadius: 8, color: 'var(--color-text-primary)' }
 
 // ── Histogram: bucket values into bins ─────────────────────

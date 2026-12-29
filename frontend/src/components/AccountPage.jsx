@@ -53,15 +53,15 @@ function WorkspacePreview() {
                         <AreaChart data={sales.map(([month, value]) => ({ month, value }))} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
                             <defs>
                                 <linearGradient id="sales-fill" x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="0%" stopColor="#1683ff" stopOpacity={0.34} />
-                                    <stop offset="100%" stopColor="#1683ff" stopOpacity={0.02} />
+                                    <stop offset="0%" stopColor="#c6ef16" stopOpacity={0.34} />
+                                    <stop offset="100%" stopColor="#c6ef16" stopOpacity={0.02} />
                                 </linearGradient>
                             </defs>
-                            <CartesianGrid stroke="#d6e1ee" vertical={false} strokeDasharray="3 5" />
-                            <XAxis dataKey="month" tickLine={false} axisLine={false} tick={{ fill: '#586577', fontSize: 11 }} />
-                            <YAxis width={44} ticks={[0, 15, 30, 45]} domain={[0, 45]} tickFormatter={v => '$' + v + 'k'} tickLine={false} axisLine={false} tick={{ fill: '#586577', fontSize: 10 }} />
+                            <CartesianGrid stroke="#383e40" vertical={false} strokeDasharray="3 5" />
+                            <XAxis dataKey="month" tickLine={false} axisLine={false} tick={{ fill: '#c5cbd0', fontSize: 11 }} />
+                            <YAxis width={44} ticks={[0, 15, 30, 45]} domain={[0, 45]} tickFormatter={v => '$' + v + 'k'} tickLine={false} axisLine={false} tick={{ fill: '#c5cbd0', fontSize: 10 }} />
                             <Tooltip formatter={v => ['$' + (v * 1000).toLocaleString(), 'Sales']} contentStyle={{ color: '#1d1d1f' }} />
-                            <Area dataKey="value" type="linear" stroke="#0066cc" strokeWidth={3} fill="url(#sales-fill)" fillOpacity={1} dot={{ r: 3.5, fill: "white", strokeWidth: 2 }} isAnimationActive={false} />
+                            <Area dataKey="value" type="linear" stroke="#cef508" strokeWidth={3} fill="url(#sales-fill)" fillOpacity={1} dot={{ r: 3.5, fill: "white", strokeWidth: 2 }} isAnimationActive={false} />
                         </AreaChart>
                     </ResponsiveContainer>
                 </div>

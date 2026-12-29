@@ -1,78 +1,160 @@
-import React, {useEffect, useState} from 'react'
-import {Link, Navigate, useNavigate} from 'react-router-dom'
-import {useAuth} from '../hooks/useAuth'
-import {Gallery} from '../components/Explorer'
+import React, { useEffect, useRef, useState } from 'react'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { useAuth } from '../hooks/useAuth'
+import { Gallery } from '../components/Explorer'
 import WorkspaceGallery from '../components/WorkspaceGallery'
-import {signInOptions} from '../api/auth'
-import {sampleReport} from '../api/samples'
+import { signInOptions } from '../api/auth'
+import { sampleReport } from '../api/samples'
+import car from '../assets/aether-racing.webp'
+import helmet from '../assets/aether-driver.webp'
+import track from '../assets/aether-track.webp'
+import { TrackMotion, usePlayback } from '../components/TrackMotion'
 
 const months = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')
+const features = [
+    { image: car, label: 'AI data analysis', title: 'Data at', accent: 'full speed.',
+        copy: 'Turn a spreadsheet into a dashboard. Ask questions in plain English and see the numbers behind each chart.',
+        to: '/upload', action: 'Upload a dataset' },
+    { image: helmet, label: 'Query & chat', title: 'Ask your', accent: 'next question.',
+        copy: 'Find your top products, compare regions or follow a trend. Ask Gemini about the data in your file.',
+        to: '/query', action: 'Ask a question' },
+    { image: track, label: 'Forecasting', title: 'Look', accent: 'ahead.',
+        copy: 'Project the next 20 periods from your data, then compare your forecast with a What-If scenario.',
+        to: '/forecast', action: 'Build a forecast' },
+]
+
+function Arrow({back=false}) {
+    return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
+        style={back?{transform:'rotate(180deg)'}:undefined} aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>
+}
 
 function RevenuePreview() {
-    const [values,setValues]=useState([])
-    const [month,setMonth]=useState(null)
-    const [error,setError]=useState(false)
+    const [values,setValues] = useState([])
+    const [month,setMonth] = useState(null)
+    const [error,setError] = useState(false)
     useEffect(()=>{
-        let active=true
+        let active = true
         sampleReport(0).then(report=>{
-            if(active) setValues(report.cards.find(c=>c.visualization.chart_type==='line').data.map(row=>row.value))
+            const line = report.cards.find(c=>c.visualization.chart_type==='line')
+            if (active) setValues(line.data.map(row=>row.value))
         }).catch(()=>{if(active)setError(true)})
         return ()=>{active=false}
     },[])
-    const total=values.reduce((a,b)=>a+b,0)
-    const top=Math.max(...values)
-    return <article className="revenue-preview" aria-label="Interactive sample revenue chart">
-        <div className="preview-heading"><span>Sales report</span><small>Sample data</small></div>
-        <div className="preview-stat">
-            <span>Revenue · {month===null?'Full year':months[month]} 2025</span>
-            <strong aria-live="polite">{values.length?(month===null?total:values[month]).toLocaleString('en-US'):'—'}</strong>
-            {month!==null && <button onClick={()=>setMonth(null)}>Full year ↺</button>}
+    const total = values.reduce((a,b)=>a+b,0)
+    const top = Math.max(...values)
+    return <section className="telemetry" aria-label="Interactive sample revenue chart">
+        <div className="telemetry-inner">
+            <div className="preview-stat">
+                <div className="race-label"><i/>Sample data / {month===null?'2025':months[month]+' 2025'}</div>
+                <div aria-live="polite"><strong key={String(month)+total}>{values.length?(month===null?total:values[month]).toLocaleString('en-US'):'—'}</strong> Revenue</div>
+            </div>
+            <div className="preview-bars">
+                {error && <p>Open the sample report to retry.</p>}
+                {values.map((value,i)=><button key={i} aria-label={months[i]+' revenue '+value}
+                    aria-pressed={month===i} data-peak={month===null&&value===top}
+                    onClick={()=>setMonth(month===i?null:i)} title={months[i]+' · '+value.toLocaleString('en-US')}>
+                    <i style={{height:70*value/top+'%',animationDelay:i*30+'ms'}}/><small>{months[i]}</small>
+                </button>)}
+            </div>
+            <div className="telemetry-info">
+                {month===null ? <><small>Peak month</small><b>{values.length?months[values.indexOf(top)]+' · '+top.toLocaleString('en-US'):'—'}</b></>
+                    : <><small>{(100*values[month]/total).toFixed(1)}% of total</small><button onClick={()=>setMonth(null)}>Full year ↺</button></>}
+            </div>
+            <Link className="telemetry-link" to="/demo">View report <Arrow/></Link>
         </div>
-        <div className="preview-bars">
-            {error && <p>Open the demo to reload the chart.</p>}
-            {values.map((value,i)=><button key={i} aria-label={months[i]+' revenue '+value}
-                aria-pressed={month===i} data-peak={month===null&&value===top}
-                onClick={()=>setMonth(month===i?null:i)} title={months[i]+' · '+value.toLocaleString('en-US')}>
-                <i style={{height:84*value/top+'%',animationDelay:i*33+'ms'}}/><small>{months[i]}</small>
-            </button>)}
+    </section>
+}
+
+function Showcase({loading}) {
+    const navigate = useNavigate()
+    const container = useRef(null)
+    const {paused,setPaused,reduced,playing} = usePlayback(container)
+    const [index, setIndex] = useState(0)
+    const [hovering,setHovering] = useState(false)
+    const [dragging,setDragging] = useState(false)
+    const gesture = useRef(null)
+    const feature = features[index]
+    const step = direction=>setIndex(i=>(i+direction+features.length)%features.length)
+    const advancing = playing && !hovering && !dragging
+    return <header className="race-cover" data-slide={index} data-dragging={dragging} ref={container}
+        data-playing={playing} data-advancing={advancing}
+        onFocus={e=>{if(e.target.matches(':focus-visible')) setPaused(true)}}
+        onKeyDown={e=>{
+            if (e.key==='ArrowRight' || e.key==='ArrowLeft') {
+                e.preventDefault()
+                step(e.key==='ArrowRight'?1:-1)
+                setPaused(true)
+            }
+        }}
+        aria-label="Aether features" aria-roledescription="carousel"
+        onTouchStart={e=>{gesture.current=e.touches[0]}}
+        onTouchEnd={e=>{
+            const start=gesture.current, end=e.changedTouches[0]
+            if(!start || !end)return
+            const dx=start.clientX-end.clientX
+            if(Math.abs(dx)>60 && Math.abs(dx)>2*Math.abs(start.clientY-end.clientY))step(Math.sign(dx))
+            gesture.current=null
+        }}
+        onDragOver={e=>{e.preventDefault();if(e.dataTransfer.types.includes('Files'))setDragging(true)}}
+        onDragLeave={e=>{if(!e.currentTarget.contains(e.relatedTarget))setDragging(false)}}
+        onDrop={e=>{
+            e.preventDefault()
+            setDragging(false)
+            if(e.dataTransfer.files[0]){
+                window.pendingSpreadsheet=e.dataTransfer.files[0]
+                navigate('/upload')
+            }
+        }}>
+        <div className="race-photo" aria-hidden="true">
+            {features.map(({image},i)=><img alt="" src={image} key={image} className={i===index?'current':''}
+                fetchPriority={i===index?'high':'low'} draggable={false}/>)}
+            <TrackMotion scene={index} playing={playing}/>
         </div>
-        <footer><small>{month===null?'Select a month to inspect':(100*values[month]/total).toFixed(1)+'% of the year'}</small>
-            <Link to="/demo">View report ↗</Link></footer>
-    </article>
+        <div className="race-wipe" key={'wipe'+index} aria-hidden="true"/>
+        <div className="race-inner">
+            <div aria-live={advancing?'off':'polite'} aria-atomic="true">
+                <div className="race-copy">
+                    <div className="race-label"><span className="speed-mark"/>{feature.label}</div>
+                    <h1 key={index}><span>{feature.title}</span><em>{feature.accent}</em></h1>
+                    <p key={'intro'+index}>{feature.copy}</p>
+                    <div className="race-actions" onPointerEnter={()=>setHovering(true)} onPointerLeave={()=>setHovering(false)}>
+                        <Link to={feature.to}>{feature.action} <Arrow/></Link>
+                        <Link to="/demo"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="currentColor"><path d="M5 2 18 10 5 18Z"/></svg>Try a sample</Link>
+                    </div>
+                </div>
+            </div>
+            {loading && <small role="status">Opening your workspace…</small>}
+            <div className="race-controls">
+                <div className="slide-meter">
+                    <span>0{index+1}</span>
+                    {features.map(({label},i)=><button key={label} aria-label={'Show '+label} aria-pressed={index===i} onClick={()=>setIndex(i)}>
+                        {index===i && <i onAnimationEnd={event=>{if(event.animationName==='lap-clock' && advancing)step(1)}}/>}
+                    </button>)}
+                    <span>0{features.length}</span>
+                </div>
+                {!reduced && <button className="motion-toggle" aria-label={paused?'Play slideshow':'Pause slideshow'}
+                    onClick={()=>setPaused(value=>!value)}>
+                    <svg viewBox="0 0 20 20" width="18" height="18" fill="currentColor" aria-hidden="true">
+                        <path d={paused?'M4 2 18 10 4 18Z':'M4 3h4v14H4zM12 3h4v14h-4z'}/>
+                    </svg>
+                </button>}
+                <button onClick={()=>step(-1)} aria-label="Previous feature"><Arrow back/></button>
+                <button onClick={()=>step(1)} aria-label="Next feature"><Arrow/></button>
+            </div>
+        </div>
+    </header>
 }
 
 export default function StoreHome() {
-    const navigate=useNavigate()
     const {user,loading}=useAuth()
     useEffect(()=>{
         if (import.meta.env.VITE_API_URL && !loading && !user) signInOptions().catch(()=>{})
     },[loading,user])
     if(user) return <Navigate to="/dashboard" replace />
     return <>
-        <header className="studio-cover" onDragOver={e=>e.preventDefault()} onDrop={e=>{
-            e.preventDefault()
-            if(e.dataTransfer.files[0]){
-                window.pendingSpreadsheet=e.dataTransfer.files[0]
-                navigate('/upload')
-            }
-        }}>
-            <svg className="silk" viewBox="0 0 1000 550" preserveAspectRatio="none" aria-hidden="true">
-                {Array.from({length:64},(_,i)=><path key={i} d={`M -20 ${425+i*3} C 220 ${520-i*2} 410 ${610+i} 580 ${335-i*4} S 860 ${-230+i*11} 1050 ${160+i*6}`}/>)}
-            </svg>
-            <div className="cover-inner">
-                <div className="cover-copy">
-                    <div className="eyebrow">Aether / Data studio</div>
-                    <h1>Find the story<br/>in <em>your data.</em></h1>
-                    <p>Drop in a spreadsheet. Ask a question in plain English and explore the numbers behind every chart.</p>
-                    <div className="cover-links">
-                        <Link to="/upload">Upload a dataset <span>↗</span></Link>
-                        <Link to="/demo">Try a sample <span>→</span></Link>
-                    </div>
-                    {loading && <small role="status">Opening your workspace… Samples are ready now.</small>}
-                </div>
-                <RevenuePreview/>
-            </div>
-        </header>
+        <Showcase loading={loading}/>
+        <RevenuePreview/>
         <Gallery/><WorkspaceGallery/>
+        <footer className="race-footer"><span>Aether / Data studio</span><a href="#top">Back to top ↑</a></footer>
     </>
 }

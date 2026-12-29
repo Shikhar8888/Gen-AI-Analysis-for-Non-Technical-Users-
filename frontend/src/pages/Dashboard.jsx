@@ -158,7 +158,6 @@ function Dashboard() {
 
             <div className="controls"><Link to="/workspace">Reports &amp; sharing ↗</Link><Link to="/demo">Examples ↗</Link>
                 <span role="status">{sync}</span></div>
-            <WorkspaceGallery />
             <RecentDatasets />
 
             {/* ── KPI Cards ───────────────────────────────────── */}
@@ -380,6 +379,7 @@ function Dashboard() {
                 </div>
             )}
 
+            <WorkspaceGallery />
             {/* Confirmation dialog for Clear All */}
             <ConfirmModal
                 open={showClearConfirm}

@@ -9,6 +9,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource-variable/space-grotesk": "^6.0.1",
+    "@fontsource/barlow-condensed": "^6.0.1",
     "axios": "^1.13.5",
     "html2canvas": "^1.4.1",
     "jspdf": "^4.2.0",

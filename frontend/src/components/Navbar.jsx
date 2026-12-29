@@ -47,10 +47,11 @@ export default function Navbar() {
     return <header className="store-bar">
         <nav className="store-nav" aria-label="Main navigation">
             <Link className="store-brand" to={user ? '/dashboard' : '/'} aria-label={user ? 'Aether dashboard' : 'Aether home'}>
-                <span className="aether-mark" aria-hidden="true"><i /><i /><i /></span>Aether
+                <svg className="race-symbol" viewBox="0 0 48 30" aria-hidden="true"><path fill="currentColor" d="M2 28 23 2h10L12 28zm13 0L35 3l11 25H34l-3-8-6 8z"/></svg>Aether
             </Link>
+            <NavLink className="nav-extra nav-first" to={user?'/dashboard':'/'}>{user?'Dashboard':'Overview'}</NavLink>
             <details ref={menu} className="store-tools">
-                <summary>Tools</summary>
+                <summary>Tools <svg viewBox="0 0 12 8" width="11" height="8" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="m1 1 5 5 5-5"/></svg></summary>
                 <div className="tools-menu">
                     {NAV_GROUPS.map(group => <section key={group.title}>
                         <h2>{group.title}</h2>
@@ -70,7 +71,7 @@ export default function Navbar() {
                     </NavLink>
                 </> : <>
                     <Link state={state} to="/login" className="nav-login">Sign in</Link>
-                    <Link state={state} to="/register" className="nav-register">Create account</Link>
+                    <Link state={state} to="/register" className="nav-register">Create account <span aria-hidden="true">↗</span></Link>
                 </>}
             </div>
         </nav>

@@ -22,9 +22,10 @@ export function Gallery() {
     const [items,setItems] = useState([])
     useEffect(()=>{templates().then(setItems).catch(()=>setItems([]))},[])
     return <section className="sample-gallery" id="examples">
-        <div className="eyebrow">Sample library</div><h2>Explore a dataset.</h2>
+        <div className="eyebrow">Sample library</div><h2>Explore a dataset<span>.</span></h2>
         <div className="template-grid">{items.map((t,i)=><Link key={t.name} to={'/demo?sample='+i}>
-            <small>{String(i+1).padStart(2,'0')} / {t.name}</small><strong>{t.metric} by {t.dimension.toLowerCase()}</strong><span>↗</span>
+            <i className="sample-number" aria-hidden="true">{String(i+1).padStart(2,'0')}</i>
+            <small>{t.name}</small><strong>{t.metric} by {t.dimension.toLowerCase()}</strong><span>↗</span>
         </Link>)}</div>
         <nav className="guide-links">{Object.entries(guides).map(([url,[title]])=><Link key={url} to={'/'+url}>{title}</Link>)}</nav>
     </section>
