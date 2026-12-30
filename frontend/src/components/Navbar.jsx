@@ -2,12 +2,14 @@ import React, { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import NotificationBell from './NotificationBell'
+import PalettePicker from './PalettePicker'
 import { NAV_GROUPS } from './workspaceTools'
 
 export default function Navbar() {
     const { user } = useAuth()
     const { pathname, search, state } = useLocation()
     const menu = useRef(null)
+    const colors = useRef(null)
     const [isDark, setIsDark] = useState(() => {
         const saved = localStorage.getItem('theme')
         return saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches
@@ -24,23 +26,28 @@ export default function Navbar() {
 
     useEffect(() => {
         function dismiss(event) {
-            if (!menu.current?.open) return
-            if (event.type === 'keydown') {
-                if (event.key !== 'Escape') return
-                menu.current.querySelector('summary').focus()
-            } else if (menu.current.contains(event.target)) return
-            menu.current.open = false
+            for (const panel of [menu.current,colors.current]) {
+                if (!panel?.open) continue
+                if (event.type === 'keydown') {
+                    if (event.key !== 'Escape') return
+                    panel.querySelector('summary').focus()
+                } else if (panel.contains(event.target)) continue
+                panel.open = false
+            }
         }
         function closeOnHistoryNavigation() {
             if (menu.current) menu.current.open = false
+            if (colors.current) colors.current.open = false
         }
         window.addEventListener('popstate', closeOnHistoryNavigation)
         document.addEventListener('pointerdown', dismiss)
         document.addEventListener('keydown', dismiss)
+        document.addEventListener('focusin', dismiss)
         return () => {
             window.removeEventListener('popstate', closeOnHistoryNavigation)
             document.removeEventListener('pointerdown', dismiss)
             document.removeEventListener('keydown', dismiss)
+            document.removeEventListener('focusin', dismiss)
         }
     }, [])
 
@@ -62,6 +69,7 @@ export default function Navbar() {
             <NavLink className="nav-extra" to={user?'/query':'/demo'}>{user?'Query':'Sample report'}</NavLink>
             {user && <NavLink className="nav-extra" to="/forecast">Forecast</NavLink>}
             <div className="store-actions">
+                <PalettePicker panel={colors}/>
                 {user ? <>
                     <NotificationBell />
                     <button className="theme-control" onClick={() => setIsDark(value => !value)}

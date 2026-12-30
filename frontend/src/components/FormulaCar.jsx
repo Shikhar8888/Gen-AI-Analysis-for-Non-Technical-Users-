@@ -4,7 +4,7 @@ import React from 'react'
 const Wheel = ({x}) => (
     <g transform={`translate(${x} 148)`}>
         <circle r="71" fill="url(#slick)" stroke="#646a71" strokeWidth="1.5"/>
-        <circle r="63" fill="none" stroke="#c2f50a" strokeWidth="3"/>
+        <circle r="63" fill="none" stroke="var(--race)" strokeWidth="3"/>
         <circle r="49" fill="#080a0c" stroke="#4c545e" strokeWidth="2"/>
         <circle r="39" fill="url(#alloy)"/>
         <circle r="32" fill="#13171a"/>
@@ -14,7 +14,7 @@ const Wheel = ({x}) => (
             <path d="M-45-32A55 55 0 0 1 3-55M45 32A55 55 0 0 1-3 55" stroke="#adb3b9" fill="none" strokeWidth="4"/>
         </g>
         <circle r="12" fill="#151919" stroke="#778188" strokeWidth="2"/>
-        <circle r="6" fill="#d4ff14"/>
+        <circle r="6" fill="var(--race)"/>
     </g>
 )
 
@@ -26,8 +26,8 @@ export default function FormulaCar() {
                 <stop offset=".56" stopColor="#0f1114"/><stop offset=".89" stopColor="#030405"/><stop offset="1" stopColor="#4d5459"/>
             </linearGradient>
             <linearGradient id="paint" x1="0" y1="0" x2=".4" y2="1">
-                <stop stopColor="#f6ff8a"/><stop offset=".5" stopColor="#d2ff05"/>
-                <stop offset=".85" stopColor="#97c300"/><stop offset="1" stopColor="#4a6501"/>
+                <stop stopColor="var(--paint-highlight)"/><stop offset=".5" stopColor="var(--race)"/>
+                <stop offset=".85" stopColor="var(--paint-body)"/><stop offset="1" stopColor="var(--paint-shade)"/>
             </linearGradient>
             <radialGradient id="slick" cx=".5" cy=".53" r=".56">
                 <stop offset=".68" stopColor="#17191b"/><stop offset=".85" stopColor="#090a0c"/>
@@ -61,10 +61,10 @@ export default function FormulaCar() {
         <path d="M206 196 338 181Q443 170 473 101L559 97Q580 97 598 118L624 151 602 142 540 118Q468 197 318 199Z"
             fill="url(#paint)"/>
         <path d="M508 105 553 103 585 122 565 149 531 153Z" fill="#080a0e"/>
-        <path d="M288 155 327 116 372 109 314 156Z" fill="#c3fc0a"/>
+        <path d="M288 155 327 116 372 109 314 156Z" fill="var(--race)"/>
         <path d="M359 110 385 107 401 152H383L373 126 346 155 323 156Z" fill="#f7f9fa"/>
         <path d="M233 191 345 204 636 176 665 187 647 210 97 210 63 189Z" fill="url(#carbon)"/>
-        <path d="M262 209 645 207 666 190" fill="none" stroke="#c5fc05" strokeWidth="3"/>
+        <path d="M262 209 645 207 666 190" fill="none" stroke="var(--race)" strokeWidth="3"/>
         <path d="M666 139 806 151 646 176M711 140 824 155 728 182" fill="none" stroke="#14171b" strokeWidth="8"/>
         <path d="M872 205 880 158 924 162 983 182 993 211H860Z" fill="url(#carbon)" stroke="#868c90"/>
         <path d="M884 163 978 184 981 192 886 171ZM876 207H993V212H876Z" fill="url(#paint)"/>

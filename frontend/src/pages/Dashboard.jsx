@@ -29,6 +29,19 @@ import ConfirmModal from '../components/ConfirmModal'
 
 const ResponsiveGridLayout = WidthProvider(Responsive)
 
+// Expand only the copy used for export. The user's saved grid stays untouched.
+async function capturePanel(element) {
+    const {default:html2canvas} = await import('html2canvas')
+    return html2canvas(element,{
+        backgroundColor:getComputedStyle(document.body).backgroundColor,
+        scale:2,
+        onclone:(_doc,copy)=>{
+            copy.classList.add('panel-snapshot')
+            copy.scrollTop=0
+        }
+    })
+}
+
 // Filter options for chart types
 const FILTER_OPTIONS = [
     { value: 'metric', label: 'Metric' },
@@ -115,18 +128,25 @@ function Dashboard() {
 
     // ── Export: PDF ──────────────────────────────────────
     const handleExportPDF = useCallback(async () => {
-        const html2canvas = (await import('html2canvas')).default
         const { jsPDF } = await import('jspdf')
-        const element = dashboardRef.current
-        if (!element) return
-
-        const canvas = await html2canvas(element, { backgroundColor: getComputedStyle(document.body).backgroundColor, scale: 2 })
-        const imgData = canvas.toDataURL('image/png')
-        const pdf = new jsPDF('l', 'mm', 'a4')
-        const pdfWidth = pdf.internal.pageSize.getWidth()
-        const pdfHeight = (canvas.height * pdfWidth) / canvas.width
-        pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight)
-        pdf.save('dashboard-report.pdf')
+        if (!dashboardRef.current) return
+        const tiles = [...dashboardRef.current.querySelectorAll('.rgl-panel')]
+        tiles.sort((a,b)=>{
+            const A=a.getBoundingClientRect(), B=b.getBoundingClientRect()
+            return A.top-B.top || A.left-B.left
+        })
+        let pdf
+        for (const tile of tiles) {
+            const canvas = await capturePanel(tile)
+            const orientation = canvas.width>canvas.height ? 'l' : 'p'
+            if (pdf) pdf.addPage('a4',orientation)
+            else pdf = new jsPDF({orientation,unit:'mm',format:'a4',compress:true})
+            const {pageSize} = pdf.internal
+            const scale = Math.min((pageSize.getWidth()-16)/canvas.width,(pageSize.getHeight()-16)/canvas.height)
+            const width = canvas.width*scale
+            pdf.addImage(canvas, 'PNG', (pageSize.getWidth()-width)/2, 8, width, canvas.height*scale)
+        }
+        pdf?.save('dashboard-report.pdf')
     }, [])
 
     // ── Export: Excel ────────────────────────────────────
@@ -138,10 +158,9 @@ function Dashboard() {
 
     // ── Export: Image ────────────────────────────────────
     const handleExportImage = useCallback(async (panelId) => {
-        const html2canvas = (await import('html2canvas')).default
         const element = document.getElementById(`panel-${panelId}`)
         if (!element) return
-        const canvas = await html2canvas(element, { backgroundColor: getComputedStyle(document.body).backgroundColor, scale: 2 })
+        const canvas = await capturePanel(element)
         const link = document.createElement('a')
         link.download = `chart-${panelId}.png`
         link.href = canvas.toDataURL('image/png')
@@ -265,8 +284,8 @@ function Dashboard() {
                     <ResponsiveGridLayout
                         className="dashboard-rgl"
                         layouts={{ lg: currentLayout }}
-                        breakpoints={{ lg: 1200, md: 900, sm: 600, xs: 0 }}
-                        cols={{ lg: 12, md: 8, sm: 4, xs: 2 }}
+                        breakpoints={{ lg: 960, md: 720, sm: 480, xs: 0 }}
+                        cols={{ lg: 12, md: 6, sm: 4, xs: 3 }}
                         rowHeight={100}
                         margin={[16, 16]}
                         containerPadding={[0, 0]}
@@ -327,7 +346,7 @@ function Dashboard() {
                                 </div>
 
                                 {/* Panel Export Buttons */}
-                                <div style={{ display: 'flex', gap: '4px', marginBottom: 'var(--space-sm)' }}>
+                                <div className="panel-actions" style={{ display: 'flex', gap: '4px', marginBottom: 'var(--space-sm)' }}>
                                     <button
                                         className="btn btn-secondary"
                                         onClick={() => handleExportExcel(panel)}

@@ -76,7 +76,6 @@ body {font-family:var(--font-family)}
 .store-bar .store-tools {position:static}
 .store-bar .tools-menu {left:0;right:0;top:100%;border-radius:0 0 10px 10px}
 .store-bar .tools-menu a:hover {color:var(--color-accent);text-decoration:underline}
-.app-container:has(.race-cover) {background:#0c0e0f}
 .app-container:has(.race-cover) .main-content {padding:0;max-width:none;width:100%}
 .page-animate:has(.race-cover)>:is(.sample-gallery,.gallery-section,.race-footer) {
     width:var(--track-width);margin-inline:auto;
@@ -97,14 +96,6 @@ body {font-family:var(--font-family)}
     transition:opacity .55s ease,transform 1s cubic-bezier(.2,.67,.26,1);transform:scale(1.035);
 }
 .race-photo img.current {opacity:1;transform:scale(1)}
-.race-photo img:first-child {
-    left:auto;width:82%;object-position:38% center;
-    mask-image:linear-gradient(to right,transparent,#000 25%);
-}
-.race-photo:after {
-    content:'';background:linear-gradient(90deg,#060709 0%,#060709ef 14%,#060709ca 32%,#06070926 52%,transparent 68%),
-        linear-gradient(0deg,#060709b8,transparent 22%);
-}
 .race-inner {width:var(--track-width);margin:auto;display:grid;align-items:center;min-height:clamp(550px,44.5vw,820px);padding:clamp(58px,5.25vw,96px) 0 clamp(100px,7.7vw,144px)}
 .race-label,.telemetry-info small,.eyebrow,.feature-tile>span,.race-footer {
     display:flex;align-items:center;gap:13px;
@@ -251,7 +242,6 @@ body {font-family:var(--font-family)}
 .app-container .notes,.app-container .question-composer {border:1px solid var(--color-border);border-left:4px solid var(--color-accent);border-radius:8px}
 .app-container .chat-bubble {color:#090a0b;background:var(--race);box-shadow:0 4px 22px #0708083d}
 .app-container .chat-send-btn,.app-container .avatar {background:var(--race);color:#101203}
-.app-container:has(.account-shell) {background:#101214}
 .account-shell {color:#f9fafb;color-scheme:dark}
 .account-shell .account-intro,.account-shell .account-switch {color:#c0c6ca}
 .account-shell .account-form input {background:#1c2023;border-color:#474d50;color:#fff}
@@ -310,16 +300,11 @@ body {font-family:var(--font-family)}
 @media(prefers-reduced-motion:reduce) {
     .app-container *,.app-container *:after,.app-container *:before {transition:none!important;animation:none!important;scroll-behavior:auto!important}
 }
-@media(min-width:1760px){
-    .race-photo img:first-child {width:max(76%,1470px)}
-    .race-photo:after {background:linear-gradient(90deg,#060709 21%,#060709de 32%,transparent 58%)}
-}
 @media(max-width:1100px){
     :root {--track-width:91%}
     .store-bar .store-actions {gap:14px}
     .race-inner {min-height:530px}
     .race-copy h1 {font-size:8.8vw}
-    .race-photo img:first-child {width:91%;object-position:38% center}
     .race-copy p {max-width:40vw}
     .telemetry-inner {gap:24px}
     .tool-categories {grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -329,8 +314,6 @@ body {font-family:var(--font-family)}
     .store-nav {gap:22px;min-height:66px}
     .race-actions {gap:10px}
     .race-actions a {padding:0 16px;gap:9px;font-size:.88rem}
-    .race-photo:after {background:linear-gradient(90deg,#060709 0,#060709e0 31%,#0607099c 45%,#06070910 68%),linear-gradient(0deg,#06070999,transparent 26%)}
-    .race-photo img:first-child {width:100%;object-position:35% center}
     .race-copy p {max-width:44vw}
     .telemetry-info {display:none}
     .telemetry-inner {grid-template-columns:1fr 1.8fr auto}
@@ -339,9 +322,6 @@ body {font-family:var(--font-family)}
 @media(max-width:740px){
     .race-inner {min-height:0;padding:36px 0 clamp(298px,71vw,422px)}
     .race-photo {top:auto;bottom:0;height:clamp(295px,68vw,430px)}
-    .race-photo img,.race-photo img:first-child {width:100%;mask-image:none;object-position:70% center}
-    .race-photo img:first-child {object-position:58% center}
-    .race-photo:after {background:linear-gradient(#060709 0%,transparent 27%,transparent 72%,#060709fa)}
     .race-controls {bottom:10px}
     .race-copy h1 {font-size:clamp(4rem,16.1vw,6.7rem);margin:14px 0 19px}
     .race-copy p {max-width:44ch;font-size:1rem;line-height:1.45}
@@ -378,7 +358,6 @@ body {font-family:var(--font-family)}
     .store-bar .store-actions {gap:8px}
     .store-nav .store-brand {font-size:1rem}
     .race-controls>button {height:40px;width:40px}
-    .race-photo img:first-child {height:90%;top:6%}
     .race-copy p {min-height:4.35em}
     .telemetry-link svg {width:16px}
 }

@@ -2,9 +2,33 @@ import React, {memo, useEffect, useRef} from 'react'
 import FormulaCar from './FormulaCar'
 import {usePlayback} from './TrackMotion'
 
+// Two identical halves make the skyline loop without a visible join.
+function Skyline() {
+    return <svg viewBox="0 0 2400 120" preserveAspectRatio="none" className="skyline">
+        <defs>
+            <pattern id="office" width="11" height="9" patternUnits="userSpaceOnUse">
+                <path d="M1 1h4v2H1zM7 1h2v2H7zM2 6h3v1H2z" fill="white"/>
+            </pattern>
+            <g id="district">
+                {[54,87,40,65,95,49,24,65,83,108,70,46,52,40,97,60,66,36,78,42,93,76,53,34].map((h,i)=>
+                    <g key={i} className="tower" transform={`translate(${i*50} ${120-h})`}>
+                        <path d="M22 0v-12" stroke="currentColor" strokeWidth="2"/>
+                        {h>80 && <circle cx="22" cy="-12" r="2" fill="#ff776b"/>}
+                        <rect x="8" y="-4" width="28" height="8" fill="currentColor"/>
+                        <rect width="46" height={h} fill="currentColor"/>
+                        <rect x="4" y="4" width="34" height={h-6} fill="url(#office)" opacity={.1+.08*(i%4)}/>
+                        {i%2===0 && <path d={`M2 ${h}V1h42`} fill="none" stroke={i%3?'var(--trail)':'var(--flare)'} strokeWidth="2"/>}
+                    </g>)}
+            </g>
+        </defs>
+        <use href="#district"/><use href="#district" x="1200"/>
+    </svg>
+}
+
 const Circuit = memo(function Circuit() {
     return <div className="circuit" aria-hidden="true">
         <div className="grandstand"/>
+        <Skyline/>
         <div className="floodlights"/>
         <div className="barrier"/>
         <div className="asphalt"/>

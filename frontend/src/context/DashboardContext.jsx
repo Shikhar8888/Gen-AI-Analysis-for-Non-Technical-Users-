@@ -9,11 +9,11 @@ export const DashboardContext = createContext(null)
 const defaultLayoutItem = (id, index) => ({
     i: id,
     x: (index % 2) * 6,   // 2 columns in a 12-col grid
-    y: Math.floor(index / 2) * 4,
+    y: Math.floor(index / 2) * 7,
     w: 6,
-    h: 4,
+    h: 7,
     minW: 3,
-    minH: 2,
+    minH: 4,
 })
 
 export function DashboardProvider({ children }) {

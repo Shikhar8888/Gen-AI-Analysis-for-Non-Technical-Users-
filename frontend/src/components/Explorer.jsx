@@ -19,15 +19,51 @@ export const guides = {
 }
 
 export function Gallery() {
-    const [items,setItems] = useState([])
-    useEffect(()=>{templates().then(setItems).catch(()=>setItems([]))},[])
-    return <section className="sample-gallery" id="examples">
-        <div className="eyebrow">Sample library</div><h2>Explore a dataset<span>.</span></h2>
-        <div className="template-grid">{items.map((t,i)=><Link key={t.name} to={'/demo?sample='+i}>
-            <i className="sample-number" aria-hidden="true">{String(i+1).padStart(2,'0')}</i>
-            <small>{t.name}</small><strong>{t.metric} by {t.dimension.toLowerCase()}</strong><span>↗</span>
-        </Link>)}</div>
-        <nav className="guide-links">{Object.entries(guides).map(([url,[title]])=><Link key={url} to={'/'+url}>{title}</Link>)}</nav>
+    const [items,setItems] = useState(null)
+    const prefix = React.useId()
+    useEffect(()=>{
+        let active = true
+        templates().then(rows=>{if(active)setItems(rows)}).catch(()=>{if(active)setItems([])})
+        return ()=>{active=false}
+    },[])
+
+    // Decorative wire sculptures. None of these paths encode sample values.
+    const designs = [
+        ['M-45 0 Q-44 -35 -5 -34 T45 0 Q36 31 0 29 T-45 0Z', n=>`rotate(${n*9}) translate(${n*.8-7} 0)`],
+        ['M0 -49 A49 49 0 1 1 0 49 A49 49 0 1 1 0 -49', n=>`rotate(32) scale(${(n+1)/18} 1)`],
+        ['M0 -25 50 0 0 25 -50 0Z', n=>`translate(0 ${n*3-25}) rotate(${n*2-17})`],
+        ['M-55 4 Q-29 -52 0 0 T55 -7', n=>`rotate(-24) translate(0 ${n*3-25})`],
+        ['M-37 -37 H37 V37 H-37Z', n=>`rotate(${n*4}) scale(${1-n*.044})`],
+        ['M0 -21 Q-27 -46 0 -51 Q29 -39 0 -21Z', n=>`rotate(${n*20}) scale(.62 1)`],
+        ['M-36 0 A36 19 0 1 0 36 0 A36 19 0 1 0 -36 0', n=>`rotate(-32) translate(0 ${n*3.5-30})`],
+        ['M-47 15 -16 -24 18 4 46 -18 22 22 -13 -4Z', n=>`translate(0 ${n*2.6-21}) skewX(${n-9})`],
+        ['M-31 -21 14 -21 14 24 M-31 24 14 -21', n=>`translate(${n*3-20} ${27-n*3})`],
+    ]
+    function sculpture(index) {
+        const [path,transform] = designs[index%designs.length]
+        const id = prefix+'-art-'+index
+        return <svg className="sample-art" viewBox="-60 -60 120 120" aria-hidden="true" focusable="false">
+            <defs>
+                <linearGradient id={id} gradientUnits="userSpaceOnUse" x1="-45" y1="-20" x2="45" y2="25">
+                    <stop stopColor="var(--glint)"/><stop offset=".5" stopColor="var(--pulse)"/>
+                    <stop offset="1" stopColor="var(--flare)"/>
+                </linearGradient>
+            </defs>
+            <g stroke={`url(#${id})`} strokeWidth="1.45" fill="none" strokeLinejoin="round" strokeLinecap="round">
+                {Array.from({length:18},(_,n)=><path key={n} d={path} transform={transform(n)} opacity={.38+n*.036}/>)}
+            </g>
+        </svg>
+    }
+
+    return <section className="sample-gallery" id="examples" aria-labelledby="samples-title">
+        <div className="eyebrow">Sample library</div><h2 id="samples-title">Explore a dataset<span>.</span></h2>
+        {items?.length ? <div className="template-grid">{items.map((t,i)=><Link key={t.name} to={'/demo?sample='+i}>
+            {sculpture(i)}
+            <small><i aria-hidden="true">{String(i+1).padStart(2,'0')}</i>{t.name}</small>
+            <strong>{t.metric} <br/>by {t.dimension.toLowerCase()}</strong>
+            <span aria-hidden="true">↗</span>
+        </Link>)}</div> : <p role="status">{items?'Sample files are unavailable right now.':'Loading sample files…'}</p>}
+        <nav className="guide-links" aria-label="Analysis guides">{Object.entries(guides).map(([url,[title]])=><Link key={url} to={'/'+url}>{title}</Link>)}</nav>
     </section>
 }
 

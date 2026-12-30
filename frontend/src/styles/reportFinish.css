@@ -1,0 +1,194 @@
+/* Keep the working surfaces calmer than the racing scenes. Colour is
+   concentrated in the summaries, plotted marks and interactive details. */
+:root {
+    --report-cyan:#53dffa;
+    --report-orchid:#c7a7ff;
+    --report-coral:#ff9f76;
+    --report-lime:#cff358;
+    --report-base:#12162b;
+    --report-header:#212744;
+    --report-rule:#343d5d;
+    --report-wash:#9873ff1c;
+    --report-hover:#55c9ff11;
+    --report-shadow:0 10px 25px #0408202e;
+}
+:root[data-theme=light] {
+    --report-cyan:#006783;
+    --report-orchid:#643bbe;
+    --report-coral:#aa3f1a;
+    --report-lime:#4c6900;
+    --report-base:#fff;
+    --report-header:#eceffd;
+    --report-rule:#d7dbec;
+    --report-wash:#9464f811;
+    --report-hover:#22b8ec12;
+    --report-shadow:0 8px 22px #272b6f0d;
+}
+
+/* Overview and pinned metrics */
+/* These panels are also read by html2canvas. Keep their tokens in hex or
+   rgba so that exporting doesn't depend on CSS Color 4 support. */
+.rgl-dashboard {
+    --color-bg-secondary:var(--report-base);
+    --color-bg-card:var(--report-base);
+    --color-bg-card-high:var(--report-header);
+    --color-bg-hover:var(--report-header);
+    --color-bg-input:var(--report-base);
+    --color-border:var(--report-rule);
+    --color-border-ghost:var(--report-rule);
+    --color-accent-glow:var(--report-hover);
+    --gradient-primary:linear-gradient(120deg,var(--report-orchid),var(--report-cyan));
+}
+.rgl-dashboard .rgl-panel {overflow:auto;scrollbar-width:thin;padding:18px}
+.rgl-dashboard .panel-title {overflow-wrap:anywhere}
+.rgl-dashboard .panel-header {margin-bottom:10px}
+.rgl-dashboard .rgl-panel>* {flex-shrink:0}
+.rgl-dashboard .rgl-panel .panel-chart-area {overflow:visible;flex:1 0 auto}
+.rgl-dashboard .chart-container {margin:0 0 8px;padding:0;border:0;background:transparent}
+.rgl-dashboard .rgl-panel.panel-snapshot {
+    height:auto!important;overflow:visible;transform:none!important;animation:none!important;
+    box-shadow:none;transition:none!important
+}
+.panel-snapshot :is(.panel-actions,.drag-grip,.panel-header button,.react-resizable-handle,.no-print) {display:none!important}
+.panel-snapshot * {animation:none!important;transition:none!important}
+.app-container :is(.stats>div,.kpi-card,.lab-stats>div) {
+    --detail:var(--report-cyan);
+    position:relative;
+    color:var(--color-text-primary);
+    border:1px solid var(--report-rule);
+    background:linear-gradient(115deg,var(--report-base) 42%,var(--report-hover)),var(--report-base);
+    box-shadow:var(--report-shadow);
+}
+.app-container :is(.stats>div,.kpi-card):nth-child(4n+3) {--detail:var(--report-orchid)}
+.app-container :is(.stats>div,.kpi-card):nth-child(4n+4) {--detail:var(--report-coral)}
+.app-container .stats>div:nth-child(2) {
+    color:white;border-color:#2e3961;
+    background:linear-gradient(120deg,#172046 32%,#164968);
+}
+.app-container .stats>div:nth-child(2) b {color:#7eeaff}
+.app-container .stats>div:first-child {
+    color:#111623;border-color:var(--race);
+    background:var(--gradient-primary);
+}
+.app-container .stats>div:nth-child(n+3) b {color:var(--detail)}
+.stats>div:after,.kpi-card:after {
+    content:'';position:absolute;right:12px;top:12px;width:20px;height:9px;
+    background:repeating-linear-gradient(90deg,currentColor 0 4px,transparent 4px 7px);
+    opacity:.35;transform:skewX(-27deg);pointer-events:none;
+}
+.stats>div small {display:block;padding-right:18px;line-height:1.35}
+.app-container .kpi-card .kpi-value {
+    color:var(--detail);-webkit-text-fill-color:currentColor;
+    background:none;font-weight:700;overflow-wrap:anywhere;
+}
+.app-container .kpi-card:first-child {--detail:var(--report-lime)}
+.app-container .kpi-card:before {background:var(--detail)}
+.dashboard-controls h3 {--gradient-primary:linear-gradient(105deg,var(--report-cyan),var(--report-orchid))}
+.app-container :is(.kpi-value,.stats b,.result-metrics dd,.lab-stats strong,.recharts-tooltip-wrapper,table) {
+    font-variant-numeric:tabular-nums;
+}
+.result-metrics>div {background:linear-gradient(120deg,#111731 40%,#282659)}
+.result-metrics>div:nth-child(even) {background:linear-gradient(120deg,#101832 40%,#153b54)}
+.result-metrics>div:nth-child(even) dt {color:#76edff}
+
+/* The chart, its native colour control and title share a palette. */
+.app-container :is(.plot-grid>article,.lab article,.lab form,.result-section>.chart-shell>.chart-container,.dashboard-panel,.chat-msg.assistant .with-chart) {
+    background:linear-gradient(150deg,var(--report-wash),transparent 36%),var(--report-base);
+    border-color:var(--report-rule);
+    box-shadow:var(--report-shadow);
+}
+:is(.plot-grid,.chat-msg,.dashboard-panel,.result-values) .chart-container {background:transparent}
+.chart-shell {--color-border:var(--report-rule)}
+.plot-title {margin-bottom:1rem}
+.plot-title h4 {
+    display:flex;align-items:center;gap:8px;
+    margin:0;color:var(--plot-tone);font:650 .83rem/1.4 var(--font-family);overflow-wrap:anywhere;
+}
+.plot-title svg {flex-shrink:0}
+.chart-shell .plot-title p {
+    margin:5px 0 0;color:var(--color-text-muted);font-size:.79rem;
+    line-height:1.45;overflow-wrap:anywhere;
+}
+.chart-shell .plot-actions {gap:7px;margin:12px 0}
+.chart-shell .plot-actions :is(button,select,input) {
+    background:var(--report-base);border:1px solid var(--report-rule);
+    font:600 .8rem/1.25 var(--font-family);color:var(--color-text-primary);
+}
+.chart-shell .plot-actions input[type=color] {height:32px;width:34px;padding:3px;border-radius:7px}
+.plot-actions input[type=color]::-webkit-color-swatch-wrapper {padding:0}
+.plot-actions input[type=color]::-webkit-color-swatch {border:0;border-radius:4px}
+.chart-shell .plot-actions :is(button,select,input):hover {border-color:var(--plot-tone);color:var(--plot-tone)}
+:is(.lab-chart,.chart-shell) .recharts-default-tooltip {
+    max-width:min(300px,68vw);overflow-wrap:anywhere;
+    box-shadow:0 8px 18px #060b2326;font-size:.85rem;
+}
+.chart-shell :is(.recharts-legend-item-text,.recharts-tooltip-item,.recharts-pie-label-text) {
+    color:var(--color-text-secondary)!important;fill:var(--color-text-secondary);font-size:.81rem;
+}
+.chart-shell .recharts-pie-sector path {stroke:var(--report-base);stroke-width:2px}
+.chart-shell .recharts-cartesian-axis-line,.chart-shell .recharts-cartesian-axis-tick-line {stroke:var(--report-rule)}
+.chart-shell:fullscreen {background:var(--report-base)}
+.chart-shell:fullscreen .chart-container {background:transparent;box-shadow:none}
+
+/* Actual, projected and adjusted numbers use the same colours as their lines. */
+.lab {--observed:var(--report-cyan);--projected:var(--report-lime);--adjusted:var(--report-coral)}
+.app-container .lab-stats>div {
+    border-left:3px solid var(--detail);box-shadow:none;
+    background:var(--report-hover);border-radius:4px 10px 10px 4px;
+}
+.app-container .lab-stats>div:nth-child(2) {--detail:var(--projected);background:#94c7000d}
+.app-container .lab-stats>div:last-child {--detail:var(--report-orchid);background:var(--report-wash)}
+.app-container .projection:has(.lab-legend span:nth-child(4)) .lab-stats>div:last-child {
+    --detail:var(--adjusted);background:#ef764114;
+}
+.lab-stats strong {color:var(--detail)}
+.lab-legend span:nth-child(3):before {background:repeating-linear-gradient(90deg,var(--projected) 0 6px,transparent 6px 10px)}
+.lab .lab-toggle button[aria-pressed=true] {background:var(--report-orchid);color:var(--report-base);border-color:transparent}
+.lab .impact span {background:var(--report-header)}
+.lab .impact i {background:linear-gradient(110deg,var(--report-orchid),var(--observed))}
+.lab .impact>div+div i {background:var(--adjusted)}
+
+/* Results, supporting tables and chat */
+.answer-heading>span,.insight-panel h4,.result-values summary,.plot-grid summary,.lab details summary {color:var(--report-orchid)}
+.app-container :is(.notes,.insight-panel,.result-values) {
+    background:linear-gradient(115deg,var(--report-wash),transparent),var(--report-base);
+    border-color:var(--report-rule);box-shadow:none;
+}
+.app-container .notes {border-left-color:var(--report-orchid)}
+.app-container .insight-highlight:before {background:var(--report-orchid)}
+:is(.plot-grid details,.lab,.data-table-container) table {border-spacing:0}
+:is(.plot-grid details,.lab) table :is(td,th) {padding:9px 12px;border-bottom:1px solid var(--report-rule)}
+.plot-grid details table {margin-top:12px}
+:is(.data-table,.lab table) thead th {background:var(--report-header);color:var(--color-text-secondary)}
+:is(.plot-grid details table,.lab table,.data-table) tbody tr:hover :is(td,th) {background:var(--report-hover)}
+.chat-panel .chat-msg.user .chat-msg-bubble {background:var(--gradient-primary);color:#10142a}
+.chat-panel .chat-msg.assistant .chat-msg-bubble {color:var(--color-text-primary)}
+.chat-panel .with-chart .result-values {padding:10px}
+.chat-panel .with-chart .result-values .chart-container {padding:8px 0}
+
+@media screen and (prefers-reduced-motion:no-preference) {
+    .chart-shell .plot-actions :is(button,input,select),.lab-toggle button {
+        transition:color .16s,background-color .16s,border-color .16s;
+    }
+    .stats>div:after,.kpi-card:after {transition:translate .25s,opacity .25s}
+    :is(.stats>div,.kpi-card):hover:after {translate:-4px 0;opacity:.65}
+    .plot-title svg {animation:trace-icon .5s ease-out}
+    @keyframes trace-icon {from{opacity:.3;transform:translateX(-5px)}}
+}
+@media(max-width:480px) {
+    .stats>div:after {display:none}
+    .stats>div small {padding-right:0}
+    .chat-panel .with-chart .plot-actions {gap:4px}
+    .chat-panel .with-chart .plot-actions :is(button,select) {padding-inline:6px}
+    :is(.plot-grid details,.lab) table :is(td,th) {padding:8px 5px}
+}
+@media print {
+    .app-container .explorer {
+        --color-text-muted:#35435b;--color-text-secondary:#25334b;--color-text-primary:#111;
+        --report-rule:#c8c9d5;--report-orchid:#4b288c;
+    }
+    .app-container .explorer :is(.stats>div:nth-child(n),.plot-grid>article,.notes,.chart-container) {
+        color:#111;background:white;box-shadow:none;border-color:var(--report-rule)
+    }
+    .app-container .explorer .stats>div:nth-child(n) b,.plot-title h4 {color:#111}
+}
