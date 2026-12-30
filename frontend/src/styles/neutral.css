@@ -1,0 +1,125 @@
+/* Shared surfaces and controls. Reserve hue for data, warnings and status. */
+:root {
+    --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --display: var(--font-family);
+    --color-bg-primary: #141517;
+    --color-bg-secondary: #191a1c;
+    --color-bg-card: #1c1d20;
+    --color-bg-input: #151619;
+    --color-bg-hover: #292b2e;
+    --color-bg-card-high: #242629;
+    --color-bg-card-highest: #303236;
+    --color-bg-surface: var(--color-bg-secondary);
+    --color-bg-surface-bright: var(--color-bg-card-high);
+    --color-text-primary: #f3f4f5;
+    --color-text-secondary: #c3c6cb;
+    --color-text-muted: #a8adb4;
+    --color-border: #383b40;
+    --color-border-ghost: #313338;
+    --action: #f0f1f3;
+    --action-hover: #d9dce0;
+    --on-action: #181a1d;
+    --data-ink: #b9cce3;
+    --color-text-on-primary: var(--on-action);
+    --color-text-on-container: var(--on-action);
+    --color-accent: var(--action);
+    --color-accent-hover: var(--action-hover);
+    --color-accent-deep: var(--action);
+    --color-accent-container: var(--action);
+    --color-accent-inverse: var(--on-action);
+    --color-border-focus: var(--data-ink);
+    --color-accent-glow: var(--color-bg-hover);
+    --color-secondary: var(--color-text-secondary);
+    --color-secondary-container: var(--color-bg-card-high);
+    --color-tertiary: var(--color-text-secondary);
+    --color-tertiary-container: var(--color-bg-card-highest);
+    --color-info: var(--data-ink);
+    --gradient-primary: var(--action);
+    --gradient-hero: var(--color-text-primary);
+    --gradient-card: var(--color-bg-card);
+    --gradient-glow: none;
+    --glass-bg: var(--color-bg-card);
+    --glass-blur: none;
+    --shadow-sm: 0 1px 2px #10141906;
+    --shadow-card: none;
+    --border-radius-md: 8px;
+    --border-radius-lg: 10px;
+    --border-radius-xl: 12px;
+    --border-radius-2xl: 14px;
+}
+:root[data-theme=light] {
+    --color-bg-primary: #fafafa;
+    --color-bg-secondary: #f5f6f7;
+    --color-bg-card: #fff;
+    --color-bg-input: #fff;
+    --color-bg-hover: #f0f1f2;
+    --color-bg-card-high: #f5f6f7;
+    --color-bg-card-highest: #e8eaed;
+    --color-text-primary: #1b1d21;
+    --color-text-secondary: #4d525a;
+    --color-text-muted: #656b74;
+    --color-border: #dfe1e4;
+    --color-border-ghost: #e7e8eb;
+    --action: #202327;
+    --action-hover: #383c42;
+    --on-action: #fff;
+    --data-ink: #435d79;
+}
+html,body,#root,.app-container,.app-container:has(.account-shell) {
+    background:var(--color-bg-primary); color:var(--color-text-primary); font-family:var(--font-family);
+}
+html { scroll-behavior:auto }
+body { line-height:1.5; -webkit-font-smoothing:antialiased }
+button,input,select,textarea { font-family:inherit }
+::selection { background:var(--action); color:var(--on-action) }
+:where(a,button,summary,input,textarea,select):focus-visible { outline:2px solid var(--data-ink); outline-offset:3px }
+.app-container:has(.store-bar) .main-content {
+    width:100%; max-width:1280px; padding:clamp(28px,3.2vw,48px) clamp(18px,4vw,56px) 88px; margin-inline:auto;
+}
+.app-container .btn-primary,.app-container .workspace-upload,.app-container button.hot {
+    background:var(--action); color:var(--on-action); border:1px solid transparent;
+    box-shadow:none; border-radius:7px; font-weight:600;
+}
+.app-container :is(.btn-primary,.workspace-upload,button.hot):hover {
+    background:var(--action-hover); color:var(--on-action); box-shadow:none; transform:none;
+}
+.app-container :is(.input-field,.btn-secondary,.btn-ghost,.btn-icon) { border-radius:7px; box-shadow:none }
+.app-container :is(.card,.glass-card,.kpi-card,.upload-zone,.question-composer) {
+    border:1px solid var(--color-border); border-radius:10px; background:var(--color-bg-card); box-shadow:none;
+}
+.app-container .upload-zone { border-style:dashed }
+.app-container .upload-zone:is(:hover,.dragover) { border-color:var(--color-text-secondary); background:var(--color-bg-hover) }
+.app-container .upload-icon { color:var(--color-text-secondary); background:none }
+.app-container :is(.upload-zone,.card,.kpi-card,.btn,.btn-secondary):hover { transform:none; box-shadow:none }
+.app-container .avatar { color:var(--on-action); background:var(--action) }
+.app-container :is(.page-title,.page-subtitle,.profile-heading) { overflow-wrap:anywhere }
+.app-container .page-title {
+    font:650 clamp(1.65rem,2.7vw,2.2rem)/1.2 var(--font-family); letter-spacing:-.036em; color:var(--color-text-primary);
+    background:none; -webkit-text-fill-color:currentColor; text-transform:none;
+}
+.app-container .page-subtitle { color:var(--color-text-secondary); line-height:1.5 }
+.app-container .workspace-start { text-align:center; padding-block:44px }
+.workspace-start p { margin-block:8px; color:var(--color-text-secondary) }
+
+/* Static UI, including third-party layout and chart transitions. */
+#root *,#root *::before,#root *::after {
+    animation:none !important;
+    transition:none !important;
+    scroll-behavior:auto !important;
+}
+.app-container .spinner { display:none }
+.analysis-workbench .question-composer .speech {
+    display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin:16px 0 0;
+    font-size:.86rem; color:var(--color-text-secondary); font-weight:500;
+}
+.question-composer .speech select { padding:6px 9px; font-size:.85rem }
+.question-composer .voice-btn { background:var(--color-bg-card); color:var(--color-text-secondary); border-radius:7px }
+.question-composer .voice-btn.recording { color:var(--color-danger) }
+.question-composer .voice-btn:hover { transform:none; background:var(--color-bg-hover) }
+.dataset-start { text-decoration:underline; text-underline-offset:3px }
+@media(max-width:580px) {
+    .analysis-workbench .grid-2 { gap:14px; margin-bottom:0 }
+    .analysis-workbench .input-group { margin-bottom:0 }
+    .question-composer .query-input-container button[type=submit] { width:100%; justify-content:center }
+    .question-composer .query-input-container #analysis-question { flex:1 1 140px }
+}

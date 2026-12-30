@@ -1,0 +1,322 @@
+/* Reports use opaque colors so the same surface can be printed or captured by html2canvas. */
+:root {
+    --report-base:#202225;
+    --report-header:#292c30;
+    --report-rule:#383c41;
+    --report-hover:#2a2d31;
+    --report-cyan:#95badb;
+    --report-lime:#b6c8bb;
+    --report-coral:#dab08a;
+}
+:root[data-theme=light] {
+    --report-base:#fff;
+    --report-header:#f6f7f8;
+    --report-rule:#e1e3e6;
+    --report-hover:#f4f5f6;
+    --report-cyan:#315e86;
+    --report-lime:#466759;
+    --report-coral:#926037;
+}
+:root, :root[data-theme=light] {
+    --report-orchid:var(--color-text-primary);
+    --report-shadow:none;
+    --report-wash:transparent;
+}
+
+/* Shared page headings */
+.page-animate :is(.dashboard-heading,.analysis-intro,.lab>header) {
+    background:none;
+    border:none;
+    padding:0;
+    margin:0 0 24px;
+    color:var(--color-text-primary);
+    overflow-wrap:anywhere;
+}
+.lab>header,.lab-row {
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    justify-content:space-between;
+    gap:16px;
+}
+.page-animate .lab>header { margin-bottom:12px }
+.page-animate :is(.page-title,.explorer h1,.lab h1) {
+    margin:0 0 8px;
+    font:650 clamp(1.85rem,3.1vw,2.5rem)/1.16 var(--font-family);
+    color:var(--color-text-primary);
+    letter-spacing:-.03em;
+    text-transform:none;
+}
+.dashboard-heading .page-subtitle,.analysis-intro p {
+    color:var(--color-text-secondary);
+    margin:6px 0 0;
+    line-height:1.55;
+}
+.page-animate .eyebrow {
+    margin-bottom:8px;
+    font:550 .84rem/1.4 var(--font-family);
+    color:var(--color-text-secondary);
+    letter-spacing:0;
+    text-transform:none;
+}
+.eyebrow::before,.stats>div::after,.kpi-card::after,.kpi-card::before,.upload-zone::before { content:none }
+.page-animate :is(.gallery-section,.sample-gallery,.explorer) h2 {
+    margin:0 0 20px;
+    font:650 clamp(1.4rem,2.3vw,1.8rem)/1.22 var(--font-family);
+    color:var(--color-text-primary);
+    text-transform:none;
+    letter-spacing:-.035em;
+}
+.page-animate :is(.dataset-library h2,.dashboard-empty h2,.explorer h3,.lab h2,.answer-heading h2) {
+    color:var(--color-text-primary);
+    font:620 clamp(1.12rem,1.7vw,1.32rem)/1.32 var(--font-family);
+    letter-spacing:-.025em;
+}
+
+/* Sample datasets and workspace entry points */
+.sample-gallery,.gallery-section {
+    width:100%;
+    margin:48px auto;
+    padding-top:36px;
+    border-top:1px solid var(--color-border);
+}
+.sample-gallery .template-grid,.gallery-section .feature-tiles { gap:14px }
+.sample-gallery .template-grid a,.gallery-section .feature-tile {
+    position:relative;
+    padding:20px;
+    min-height:0;
+    color:var(--color-text-primary);
+    border:1px solid var(--color-border);
+    border-radius:10px;
+    box-shadow:none;
+    background:var(--color-bg-card);
+    text-decoration:none;
+    gap:9px;
+    overflow-wrap:anywhere;
+}
+.sample-gallery .template-grid a { padding-right:46px; justify-content:start }
+.sample-gallery .template-grid a strong,.gallery-section .feature-tile h3 {
+    margin:0;
+    max-width:none;
+    font:620 1.06rem/1.35 var(--font-family);
+    letter-spacing:-.015em;
+}
+.sample-gallery .template-grid a small,.gallery-section .feature-kind {
+    color:var(--color-text-secondary);
+    font:500 .83rem/1.4 var(--font-family);
+    text-transform:none;
+    letter-spacing:0;
+}
+.sample-gallery .template-grid :is(small i,br,.sample-art),.gallery-section .feature-kind i { display:none }
+.sample-gallery .template-grid a span {
+    top:18px;
+    right:18px;
+    color:var(--color-text-muted);
+    font:500 1rem/1.25 var(--font-family);
+}
+.sample-gallery .guide-links { gap:6px 20px; margin:20px 0 0 }
+.sample-gallery .guide-links a {
+    padding-block:6px;
+    font-size:.85rem;
+    color:var(--color-text-secondary);
+    text-decoration-color:var(--color-border);
+}
+.sample-gallery .guide-links a:hover { color:var(--color-text-primary); text-decoration-color:currentColor }
+.gallery-section .feature-tile strong { margin-top:auto; padding-top:8px; font-weight:550 }
+.gallery-section .tool-categories {
+    grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr));
+    margin:20px 0 0;
+    gap:8px;
+}
+.gallery-section .tool-categories a {
+    flex-direction:row;
+    text-align:left;
+    padding:10px;
+    min-height:44px;
+    font:530 .88rem/1.25 var(--font-family);
+    border-radius:7px;
+    overflow-wrap:anywhere;
+}
+.gallery-section .tool-categories a:nth-child(n) .category-icon {
+    flex:none;
+    width:20px;
+    height:20px;
+    background:none;
+    color:var(--color-text-secondary);
+    box-shadow:none;
+    border:none;
+    transform:none;
+}
+.gallery-section .category-icon svg { width:100%; height:100% }
+.sample-gallery .template-grid a:is(:hover,:focus-visible),.gallery-section :is(.feature-tile,.tool-categories a):is(:hover,:focus-visible) {
+    background:var(--color-bg-hover);
+    border-color:var(--color-text-muted);
+    color:var(--color-text-primary);
+    text-decoration:none;
+    transform:none;
+}
+
+/* Tables, chart panels and forms */
+.app-container :is(.dataset-library,.dashboard-empty,.question-composer,.lab form,.lab article,
+    .explorer article,.sheet-box,.insight-panel,.notes,.result-values,.dashboard-panel,.result-section>.chart-shell>.chart-container) {
+    background:var(--color-bg-card);
+    border:1px solid var(--color-border);
+    border-radius:10px;
+    box-shadow:none;
+    backdrop-filter:none;
+}
+.app-container .dashboard-panel { background:var(--report-base); border-color:var(--report-rule) }
+/* Keep the grid's positioning transforms intact, including during live resize. */
+.rgl-dashboard .react-grid-item:is(.react-draggable-dragging,.resizing) {
+    box-shadow:0 0 0 2px var(--color-text-secondary) !important;
+}
+.rgl-dashboard .react-grid-item.react-grid-placeholder {
+    background:var(--report-hover) !important;
+    border:1px dashed var(--color-text-muted) !important;
+}
+.rgl-dashboard .react-resizable-handle::after { border-color:var(--color-text-muted) }
+.rgl-dashboard .react-resizable-handle:hover::after { border-color:var(--color-text-primary) }
+.dataset-library,.dashboard-empty { padding:clamp(18px,2.2vw,28px) }
+.dataset-library :is(a,button),.lab form a,.chat-workbench { text-underline-offset:3px; text-decoration:underline }
+.dataset-library :is(a,button):hover,.lab form a:hover { color:var(--color-text-primary) }
+.page-animate .upload-zone {
+    padding:clamp(38px,6vw,84px) 18px;
+    background:var(--color-bg-card);
+    border:1px dashed var(--color-text-muted);
+    border-radius:10px;
+    overflow-wrap:anywhere;
+}
+.page-animate .upload-zone:is(:hover,:focus-visible,.dragover) {
+    transform:none;
+    box-shadow:none;
+    background:var(--color-bg-hover);
+    border-color:var(--color-text-primary);
+}
+.upload-zone .upload-icon { margin:0 auto 14px; font:500 2.25rem/1 var(--font-family); filter:none }
+.explorer { padding-top:0 }
+.app-container :is(.stats>div:nth-child(n),.kpi-card,.lab-stats>div:nth-child(n),.result-metrics>div:nth-child(n)) {
+    background:var(--report-base);
+    color:var(--color-text-primary);
+    box-shadow:none;
+}
+.app-container :is(.stats>div:nth-child(n),.kpi-card,.lab-stats>div:nth-child(n)) {
+    border:1px solid var(--report-rule);
+    border-radius:9px;
+}
+.app-container :is(.stats>div:nth-child(n) b,.result-metrics dd,.kpi-card .kpi-value,.lab-stats strong) {
+    color:var(--color-text-primary);
+    background:none;
+    -webkit-text-fill-color:currentColor;
+    font:640 clamp(1.35rem,2.5vw,2rem)/1.2 var(--font-family);
+    font-variant-numeric:tabular-nums;
+    letter-spacing:-.035em;
+    overflow-wrap:anywhere;
+}
+.app-container :is(.stats>div small,.result-metrics>div:nth-child(n) dt,.kpi-label) {
+    color:var(--color-text-secondary);
+    font:540 .84rem/1.35 var(--font-family);
+    padding:0;
+    text-transform:none;
+    letter-spacing:0;
+}
+.app-container .projection:has(.lab-legend span:nth-child(4)) .lab-stats>div:last-child { background:var(--report-base) }
+.app-container .dashboard-controls h3,.app-container .stat-value {
+    background:none;
+    color:var(--color-text-primary);
+    -webkit-text-fill-color:currentColor !important;
+}
+.plot-title h4 { color:var(--color-text-primary) }
+.plot-title svg { color:var(--plot-tone) }
+.lab .impact i { background:var(--observed) }
+.lab .lab-check input { accent-color:var(--color-text-primary) }
+.app-container :is(.history-item:hover,.voice-btn:hover,.shimmer,.library [role=status]:not(:empty)) {
+    background:var(--color-bg-hover);
+    color:var(--color-text-primary);
+    box-shadow:none;
+}
+
+/* Keep the same focus and action contrast on signed-in and public reports. */
+.app-container :is(.controls :is(button,select,input,a),.speech select,.question-example,.pill,.follow,.jump,
+    .lab>header a,.lab button,.lab select,.lab .lab-toggle button,.lab input:not([type=checkbox])) {
+    border-radius:7px;
+    font-family:var(--font-family);
+}
+.app-container :is(.controls :is(a,button),.question-example,.pill,.follow,.jump,.lab>header a,.lab button[type=button]):hover {
+    border-color:var(--color-text-muted);
+    background:var(--color-bg-hover);
+    color:var(--color-text-primary);
+}
+.app-container :is(.workspace-upload,.dashboard-empty a,.lab button[type=submit],.controls .hot,.lab .lab-toggle button[aria-pressed=true]) {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    padding:10px 16px;
+    min-height:42px;
+    color:var(--color-bg-card);
+    background:var(--color-text-primary);
+    border:1px solid transparent;
+    border-radius:7px;
+    font:600 .91rem/1.3 var(--font-family);
+    cursor:pointer;
+}
+.app-container :is(.workspace-upload,.dashboard-empty a,.lab button[type=submit],.controls .hot):hover {
+    background:var(--color-text-secondary);
+    color:var(--color-bg-card);
+    border-color:transparent;
+}
+.page-animate .controls [role=status] { font-size:.83rem; color:var(--color-text-secondary); align-self:center }
+.app-container .jump { box-shadow:none }
+
+/* Floating chat and its result panel */
+.app-container :is(.chat-bubble,.chat-send-btn),.chat-panel .chat-msg.user .chat-msg-bubble {
+    background:var(--color-text-primary);
+    color:var(--color-bg-card);
+    box-shadow:none;
+}
+.app-container .chat-bubble {
+    width:auto;
+    min-width:52px;
+    height:44px;
+    border-radius:24px;
+    padding:0 17px;
+    font:600 .94rem/1 var(--font-family);
+}
+.app-container :is(.chat-bubble,.chat-send-btn):hover:not(:disabled) { transform:none; background:var(--color-text-secondary) }
+.app-container .chat-panel {
+    bottom:80px;
+    border-radius:12px;
+    background:var(--color-bg-card);
+    box-shadow:0 12px 40px #0002;
+}
+.chat-panel .chat-header,.chat-panel .chat-header .btn-icon {
+    color:var(--color-text-primary);
+    background:var(--color-bg-card);
+    border-color:var(--color-border);
+}
+.chat-panel .chat-msg.assistant .chat-msg-bubble {
+    background:var(--color-bg-secondary);
+    border-color:var(--color-border-ghost);
+}
+.chat-panel .chat-msg.assistant .with-chart { background:var(--color-bg-card) }
+.chat-panel .chat-header .btn-icon:hover { background:var(--color-bg-hover) }
+.chat-panel .chat-messages { flex:1 1 auto; min-height:0 }
+.chat-panel .chat-start { padding:16px 0; min-height:min(125px,20dvh) }
+@media (max-width:900px) {
+    .sample-gallery .template-grid { grid-template-columns:repeat(2,minmax(0,1fr)) }
+}
+@media (max-width:680px) {
+    .sample-gallery,.gallery-section { margin:32px 0; padding-top:26px }
+    .sample-gallery .template-grid,.gallery-section .feature-tiles { grid-template-columns:1fr; gap:9px }
+    .sample-gallery .template-grid a,.gallery-section .feature-tile { padding-block:15px; gap:5px }
+    .gallery-section .tool-categories { grid-template-columns:repeat(2,minmax(0,1fr)) }
+    .gallery-section .tool-categories a { padding:8px; font-size:.81rem }
+    .chat-panel { max-height:calc(100dvh - 102px) }
+    .app-container .chat-bubble { bottom:18px; right:14px }
+}
+@media (max-height:440px) {
+    .app-container .chat-panel { inset:6px 8px 6px auto; max-height:none; z-index:1001 }
+    .chat-panel :is(.chat-header,.chat-source,.chat-input-area) { padding-block:5px }
+}
+@media print {
+    .app-container .explorer { --color-bg-card:#fff; --report-base:#fff; --report-header:#f6f7f8; --report-rule:#ccc }
+}

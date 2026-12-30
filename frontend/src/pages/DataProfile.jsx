@@ -15,7 +15,7 @@ import {
     XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend,
 } from 'recharts'
 
-const COLORS = ['#1878d3', '#a855f7', '#3498db', '#2ecc71', '#f1c40f', '#e74c3c', '#1abc9c', '#e67e22']
+const COLORS = ['#526d86','#637d71','#93684a','#74648d','#945665','#6c7988','#867953','#496f79']
 const tooltipStyle = { background: 'var(--color-bg-card)', border: '1px solid var(--color-border)', borderRadius: 8, color: 'var(--color-text-primary)' }
 
 function DataProfile() {
@@ -99,7 +99,7 @@ function DataProfile() {
                         {/* ── Missing Values Bar Chart ────────── */}
                         <div className="card">
                             <h3 style={{ color: 'var(--color-accent)', marginBottom: 'var(--space-md)' }}>
-                                📉 Missing Values by Column
+                                Missing Values by Column
                             </h3>
                             {profile.missing_values.some(m => m.missing_count > 0) ? (
                                 <ResponsiveContainer width="100%" height={300}>
@@ -107,13 +107,13 @@ function DataProfile() {
                                         <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
                                         <XAxis dataKey="column" tick={{ fill: 'var(--color-text-muted)', fontSize: 11 }} angle={-30} textAnchor="end" height={80} />
                                         <YAxis tick={{ fill: 'var(--color-text-muted)', fontSize: 12 }} />
-                                        <Tooltip contentStyle={tooltipStyle} />
-                                        <Bar dataKey="missing_count" fill="#e74c3c" radius={[4, 4, 0, 0]} name="Missing Count" />
+                                        <Tooltip isAnimationActive={false} contentStyle={tooltipStyle} />
+                                        <Bar isAnimationActive={false} dataKey="missing_count" fill="var(--data-ink)" radius={[4, 4, 0, 0]} name="Missing Count" />
                                     </BarChart>
                                 </ResponsiveContainer>
                             ) : (
                                 <p style={{ color: 'var(--color-success)', textAlign: 'center', padding: '2rem' }}>
-                                    ✅ No missing values detected!
+                                    No missing values detected!
                                 </p>
                             )}
                         </div>
@@ -121,11 +121,11 @@ function DataProfile() {
                         {/* ── Data Type Distribution Pie ──────── */}
                         <div className="card">
                             <h3 style={{ color: 'var(--color-accent)', marginBottom: 'var(--space-md)' }}>
-                                🔤 Data Type Distribution
+                                Data Type Distribution
                             </h3>
                             <ResponsiveContainer width="100%" height={300}>
                                 <PieChart>
-                                    <Pie
+                                    <Pie isAnimationActive={false}
                                         data={Object.entries(profile.data_types.distribution).map(([name, value]) => ({ name, value }))}
                                         dataKey="value"
                                         nameKey="name"
@@ -138,7 +138,7 @@ function DataProfile() {
                                             <Cell key={i} fill={COLORS[i % COLORS.length]} />
                                         ))}
                                     </Pie>
-                                    <Tooltip contentStyle={tooltipStyle} />
+                                    <Tooltip isAnimationActive={false} contentStyle={tooltipStyle} />
                                     <Legend />
                                 </PieChart>
                             </ResponsiveContainer>
@@ -148,7 +148,7 @@ function DataProfile() {
                     {/* ── Column Types Table ──────────────────── */}
                     <div className="card" style={{ marginTop: 'var(--space-lg)' }}>
                         <h3 style={{ color: 'var(--color-accent)', marginBottom: 'var(--space-md)' }}>
-                            📋 Column Details
+                            Column Details
                         </h3>
                         <div className="data-table-container">
                             <table className="data-table">
@@ -199,7 +199,7 @@ function DataProfile() {
                     {profile.categorical_summary.length > 0 && (
                         <div className="card" style={{ marginTop: 'var(--space-lg)' }}>
                             <h3 style={{ color: 'var(--color-accent)', marginBottom: 'var(--space-md)' }}>
-                                🏷️ Top Values — Categorical Columns
+                                Top Values — Categorical Columns
                             </h3>
                             <div className="grid-2" style={{ gap: 'var(--space-md)' }}>
                                 {profile.categorical_summary.map((cat) => (
@@ -233,7 +233,7 @@ function DataProfile() {
                     {profile.numeric_summary.length > 0 && (
                         <div className="card" style={{ marginTop: 'var(--space-lg)' }}>
                             <h3 style={{ color: 'var(--color-accent)', marginBottom: 'var(--space-md)' }}>
-                                📊 Numeric Column Statistics
+                                Numeric Column Statistics
                             </h3>
                             <div className="data-table-container">
                                 <table className="data-table">
@@ -272,7 +272,7 @@ function DataProfile() {
                     {profile.correlation_matrix.length > 0 && (
                         <div className="card" style={{ marginTop: 'var(--space-lg)' }}>
                             <h3 style={{ color: 'var(--color-accent)', marginBottom: 'var(--space-md)' }}>
-                                🔗 Correlation Matrix
+                                Correlation Matrix
                             </h3>
                             <div className="data-table-container">
                                 <table className="data-table">

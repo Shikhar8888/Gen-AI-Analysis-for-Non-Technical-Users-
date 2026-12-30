@@ -179,14 +179,18 @@ function VoiceRecorder({ onTranscript }) {
                 type="button" className={`voice-btn ${recording ? 'recording' : ''}`}
                 onClick={recording ? stopRecording : startRecording}
                 disabled={processing}
+                aria-label={processing ? 'Processing voice input' : recording ? 'Stop recording' : 'Start voice input'}
                 title={recording ? 'Stop recording' : 'Start voice input'}
             >
-                {processing ? '⏳' : recording ? '⏹' : '🎤'}
+                {processing ? '…' : <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" fill="none">
+                    {recording ? <rect x="6" y="6" width="12" height="12" rx="1" fill="currentColor"/> :
+                        <><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5m-3 0h6"/></>}
+                </svg>}
             </button>
             {/* Live recording indicator */}
             {recording && (
                 <span className="recording-indicator">
-                    🔴 Listening...
+                    Listening…
                 </span>
             )}
             {/* Live transcript preview */}

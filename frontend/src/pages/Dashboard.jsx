@@ -175,29 +175,22 @@ function Dashboard() {
             <header className="dashboard-heading">
                 <div><h1 className="page-title">Dashboard</h1>
                     <p className="page-subtitle">{user.username}’s Aether AI workspace</p></div>
-                <Link className="workspace-upload" to="/upload">Upload a dataset <span aria-hidden="true">↑</span></Link>
+                <Link className="workspace-upload" to="/upload">Upload a dataset</Link>
             </header>
 
-            <div className="controls"><Link to="/workspace">Reports &amp; sharing ↗</Link><Link to="/demo">Examples ↗</Link>
+            <div className="controls"><Link to="/workspace">Reports &amp; sharing</Link><Link to="/demo">Examples</Link>
                 <span role="status">{sync}</span></div>
             <RecentDatasets />
 
             {/* ── KPI Cards ───────────────────────────────────── */}
-            {panels.length > 0 && <div className="grid-4" style={{ animation: 'fadeIn 0.5s ease' }}>
+            {panels.length > 0 && <div className="grid-4">
                 {[
-                    { value: kpis.totalPanels, label: 'Pinned Charts', icon: '📊' },
-                    { value: Object.keys(kpis.chartTypes).length, label: 'Chart Types', icon: '📈' },
-                    { value: kpis.avgDataSize, label: 'Avg Data Rows', icon: '📋' },
-                    { value: Object.entries(kpis.chartTypes).sort((a, b) => b[1] - a[1])[0]?.[0] || '—', label: 'Most Used Type', icon: '⭐' },
+                    { value: kpis.totalPanels, label: 'Pinned Charts' },
+                    { value: Object.keys(kpis.chartTypes).length, label: 'Chart Types' },
+                    { value: kpis.avgDataSize, label: 'Avg Data Rows' },
+                    { value: Object.entries(kpis.chartTypes).sort((a, b) => b[1] - a[1])[0]?.[0] || '—', label: 'Most Used Type' },
                 ].map((kpi, i) => (
-                    <div key={i} className="card kpi-card" style={{ animation: `fadeIn ${0.3 + i * 0.1}s ease` }}>
-                        <div style={{
-                            fontSize: '1.2rem',
-                            marginBottom: '0.5rem',
-                            opacity: 0.7,
-                        }}>
-                            {kpi.icon}
-                        </div>
+                    <div key={i} className="card kpi-card">
                         <div className="kpi-value">{kpi.value}</div>
                         <div className="kpi-label">{kpi.label}</div>
                     </div>
@@ -206,18 +199,14 @@ function Dashboard() {
 
             {/* ── Filter & Controls Bar ───────────────────────── */}
             {panels.length > 0 && (
-                <div className="dashboard-controls" style={{ marginTop: 'var(--space-xl)', animation: 'fadeIn 0.8s ease' }}>
+                <div className="dashboard-controls" style={{ marginTop: 'var(--space-xl)' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
                         <h3 style={{
                             margin: 0,
                             fontSize: '0.95rem',
                             fontWeight: 700,
-                            background: 'var(--gradient-primary)',
-                            WebkitBackgroundClip: 'text',
-                            WebkitTextFillColor: 'transparent',
-                            backgroundClip: 'text',
                         }}>
-                            📊 Pinned Charts
+                            Pinned charts
                         </h3>
 
                         {/* Drag hint */}
@@ -257,7 +246,7 @@ function Dashboard() {
                             disabled={filteredPanels.length === 0}
                             style={{ padding: '0.3rem 0.75rem', fontSize: '0.75rem', borderRadius: '6px' }}
                         >
-                            📥 Export PDF
+                            Export PDF
                         </button>
                         <button
                             className="btn btn-secondary"
@@ -271,7 +260,7 @@ function Dashboard() {
                                 borderColor: 'rgba(239,68,68,0.2)',
                             }}
                         >
-                            🗑 Clear All
+                            Clear all
                         </button>
                     </div>
                 </div>
@@ -309,7 +298,7 @@ function Dashboard() {
                                 key={panel.id}
                                 id={`panel-${panel.id}`}
                                 className="card dashboard-panel rgl-panel"
-                                style={{ animation: `fadeIn ${0.3 + i * 0.05}s ease` }}
+
                             >
                                 {/* Panel Header — acts as drag handle */}
                                 <div className="panel-header panel-drag-handle">
@@ -355,14 +344,14 @@ function Dashboard() {
                                         onClick={() => handleExportExcel(panel)}
                                         style={{ padding: '3px 10px', fontSize: '0.65rem', borderRadius: '6px' }}
                                     >
-                                        📊 Excel
+                                        Excel
                                     </button>
                                     <button
                                         className="btn btn-secondary"
                                         onClick={() => handleExportImage(panel.id)}
                                         style={{ padding: '3px 10px', fontSize: '0.65rem', borderRadius: '6px' }}
                                     >
-                                        🖼️ Image
+                                        Image
                                     </button>
                                 </div>
 
@@ -407,7 +396,7 @@ function Dashboard() {
                 open={showClearConfirm}
                 title="Clear All Charts?"
                 message="This will remove all pinned charts from your dashboard. This action cannot be undone."
-                confirmLabel="🗑 Clear All"
+                confirmLabel="Clear all"
                 onConfirm={() => { clearPanels(); setShowClearConfirm(false) }}
                 onCancel={() => setShowClearConfirm(false)}
             />

@@ -41,7 +41,7 @@ function SaveQueryModal({ open, onClose, datasetId, query, graphType }) {
         <div className="modal-overlay" onClick={onClose}>
             <div className="modal-content" onClick={e => e.stopPropagation()}>
                 <h3 style={{ color: 'var(--color-accent)', marginBottom: 'var(--space-md)' }}>
-                    💾 Save Query Template
+                    Save Query Template
                 </h3>
                 <p style={{ fontSize: '0.85rem', color: 'var(--color-text-secondary)', marginBottom: 'var(--space-md)' }}>
                     Save this query for one-click re-use later.
@@ -78,7 +78,7 @@ function SaveQueryModal({ open, onClose, datasetId, query, graphType }) {
                         Cancel
                     </button>
                     <button className="btn btn-primary" onClick={handleSave} disabled={saving || !name.trim()}>
-                        {saving ? '⏳ Saving...' : '💾 Save'}
+                        {saving ? 'Saving...' : 'Save'}
                     </button>
                 </div>
             </div>

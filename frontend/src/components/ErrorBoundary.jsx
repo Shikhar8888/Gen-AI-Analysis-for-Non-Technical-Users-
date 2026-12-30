@@ -62,14 +62,14 @@ class ErrorBoundary extends React.Component {
                             onClick={this.handleRetry}
                             style={{ padding: '0.6rem 1.5rem' }}
                         >
-                            🔄 Try Again
+                            Try Again
                         </button>
                         <button
                             className="btn btn-secondary"
                             onClick={() => window.location.href = '/dashboard'}
                             style={{ padding: '0.6rem 1.5rem' }}
                         >
-                            🏠 Go Home
+                            Go Home
                         </button>
                     </div>
                     {this.state.error && (

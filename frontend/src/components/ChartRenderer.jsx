@@ -11,7 +11,6 @@
 import React, { useMemo, useState, useSyncExternalStore } from 'react'
 const CountryMap=React.lazy(()=>import('./CountryMap'))
 import DenseScatter from './DenseScatter'
-import {useReducedMotion} from './TrackMotion'
 import {
     BarChart, Bar, LineChart, Line, PieChart, Pie, Cell,
     ScatterChart, Scatter, ZAxis,
@@ -20,8 +19,8 @@ import {
 } from 'recharts'
 
 // Keep the native colour picker, SVG marks and legend in sync on theme changes.
-const night = ['#bc9aff', '#53dffa', '#ff986c', '#cfef56', '#ff89ca', '#53deb0']
-const day = ['#6940c6', '#00688a', '#b04217', '#526c04', '#ae236c', '#04735a']
+const night = ['#b9cce3', '#8bbcb3', '#e6ba8a', '#b6a7d1', '#e4a3a4', '#bbc49e']
+const day = ['#435d79', '#39776f', '#9a6227', '#71618e', '#a34f54', '#697944']
 const lightTheme = () => document.documentElement.dataset.theme === 'light'
 function subscribeTheme(update) {
     const observer = new MutationObserver(update)
@@ -109,7 +108,6 @@ function ChartRenderer(props) {
 }
 
 function Plot({ data, visualization, anomalies, compact = false, accent, palette }) {
-    const animate = !useReducedMotion()
     const COLORS=[accent,...palette.filter(c=>c!==accent)]
     const [distribution, setDistribution] = useState('')
     const chartData = useMemo(() => {
@@ -216,9 +214,9 @@ function Plot({ data, visualization, anomalies, compact = false, accent, palette
                         <CartesianGrid vertical={horizontal} horizontal={!horizontal} strokeDasharray="3 5" stroke="var(--color-border)" />
                         {horizontal?<XAxis type="number" tick={{fill:'var(--color-text-muted)',fontSize:11}}/>:<XAxis dataKey={x_axis} tick={{fill:'var(--color-text-muted)',fontSize:11}}/>}
                         {horizontal?<YAxis type="category" width={compact?75:115} dataKey={x_axis} tickFormatter={v=>String(v).slice(0,compact?10:16)} tick={{fill:'var(--color-text-muted)',fontSize:11}}/>:<YAxis tick={{fill:'var(--color-text-muted)',fontSize:11}}/>}
-                        <Tooltip contentStyle={tooltipStyle} cursor={{fill:accent,fillOpacity:.10}} />
+                        <Tooltip isAnimationActive={false} contentStyle={tooltipStyle} cursor={{fill:accent,fillOpacity:.10}} />
                         <Legend />
-                        {measures.map((measure, index) => <Bar key={measure} isAnimationActive={animate} animationDuration={400} name={visualization.display_label||measure} dataKey={measure} fill={COLORS[index % COLORS.length]} radius={horizontal?[0,5,5,0]:[5,5,0,0]} />)}
+                        {measures.map((measure, index) => <Bar key={measure} isAnimationActive={false} name={visualization.display_label||measure} dataKey={measure} fill={COLORS[index % COLORS.length]} radius={horizontal?[0,5,5,0]:[5,5,0,0]} />)}
                         {!horizontal&&anomalyDots.map((d) => <ReferenceDot key={d.key} x={d.x} y={d.y} r={8} fill="#e74c3c" stroke="#fff" strokeWidth={2} />)}
                     </BarChart>
                 </ResponsiveContainer>
@@ -236,9 +234,9 @@ function Plot({ data, visualization, anomalies, compact = false, accent, palette
                         <CartesianGrid vertical={false} strokeDasharray="3 5" stroke="var(--color-border)" />
                         <XAxis dataKey={x_axis} tick={{ fill: 'var(--color-text-muted)', fontSize: 12 }} />
                         <YAxis tick={{ fill: 'var(--color-text-muted)', fontSize: 12 }} />
-                        <Tooltip contentStyle={tooltipStyle} />
+                        <Tooltip isAnimationActive={false} contentStyle={tooltipStyle} />
                         <Legend />
-                        {measures.map((measure, index) => <Line key={measure} name={visualization.display_label||measure} type="linear" dataKey={measure} stroke={COLORS[index % COLORS.length]} strokeWidth={2.5} dot={chartData.length <= 80 ? { r: 3 } : false} isAnimationActive={animate && chartData.length <= 80} animationDuration={450} />)}
+                        {measures.map((measure, index) => <Line key={measure} name={visualization.display_label||measure} type="linear" dataKey={measure} stroke={COLORS[index % COLORS.length]} strokeWidth={2.5} dot={chartData.length <= 80 ? { r: 3 } : false} isAnimationActive={false} />)}
                         {anomalyDots.map((d) => <ReferenceDot key={d.key} x={d.x} y={d.y} r={8} fill="#e74c3c" stroke="#fff" strokeWidth={2} />)}
                     </LineChart>
                 </ResponsiveContainer>
@@ -257,10 +255,10 @@ function Plot({ data, visualization, anomalies, compact = false, accent, palette
                 <ChartTitle icon="donut" label="Donut chart" reason={reason} />
                 <ResponsiveContainer width="100%" height={compact ? 205 : 350}>
                     <PieChart>
-                        <Pie data={pieData} isAnimationActive={animate} animationDuration={400} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius="42%" outerRadius="73%" label={compact ? false : entry => entry.name + ' ' + (entry.percent * 100).toFixed(1) + '%'}>
+                        <Pie data={pieData} isAnimationActive={false} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius="42%" outerRadius="73%" label={compact ? false : entry => entry.name + ' ' + (entry.percent * 100).toFixed(1) + '%'}>
                             {pieData.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
                         </Pie>
-                        <Tooltip contentStyle={tooltipStyle} />
+                        <Tooltip isAnimationActive={false} contentStyle={tooltipStyle} />
                         <Legend />
                     </PieChart>
                 </ResponsiveContainer>
@@ -291,8 +289,8 @@ function Plot({ data, visualization, anomalies, compact = false, accent, palette
                         <YAxis dataKey="y" name={y_axis} tick={{ fill: 'var(--color-text-muted)', fontSize: 12 }}
                             label={{ value: y_axis, angle: -90, position: 'insideLeft', fill: 'var(--color-text-muted)', fontSize: 12 }} />
                         <ZAxis range={[40, 40]} />
-                        <Tooltip contentStyle={tooltipStyle} cursor={{ strokeDasharray: '3 3' }} />
-                        <Scatter data={scatterData} isAnimationActive={animate} animationDuration={400} fill={accent} fillOpacity={0.75} />
+                        <Tooltip isAnimationActive={false} contentStyle={tooltipStyle} cursor={{ strokeDasharray: '3 3' }} />
+                        <Scatter data={scatterData} isAnimationActive={false} fill={accent} fillOpacity={0.75} />
                     </ScatterChart>
                 </ResponsiveContainer>
             </div>
@@ -314,8 +312,8 @@ function Plot({ data, visualization, anomalies, compact = false, accent, palette
                         <XAxis dataKey="range" tick={{ fill: 'var(--color-text-muted)', fontSize: 10 }} interval="preserveStartEnd" />
                         <YAxis tick={{ fill: 'var(--color-text-muted)', fontSize: 12 }}
                             label={{ value: 'Count', angle: -90, position: 'insideLeft', fill: 'var(--color-text-muted)' }} />
-                        <Tooltip contentStyle={tooltipStyle} cursor={{fill:accent,fillOpacity:.1}} formatter={(v) => [v, 'Count']} />
-                        <Bar dataKey="count" isAnimationActive={animate} animationDuration={400} fill={accent} radius={[2, 2, 0, 0]} />
+                        <Tooltip isAnimationActive={false} contentStyle={tooltipStyle} cursor={{fill:accent,fillOpacity:.1}} formatter={(v) => [v, 'Count']} />
+                        <Bar dataKey="count" isAnimationActive={false} fill={accent} radius={[2, 2, 0, 0]} />
                     </BarChart>
                 </ResponsiveContainer>
             </div>

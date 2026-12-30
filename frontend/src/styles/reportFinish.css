@@ -61,16 +61,6 @@
 }
 .app-container :is(.stats>div,.kpi-card):nth-child(4n+3) {--detail:var(--report-orchid)}
 .app-container :is(.stats>div,.kpi-card):nth-child(4n+4) {--detail:var(--report-coral)}
-.app-container .stats>div:nth-child(2) {
-    color:white;border-color:#2e3961;
-    background:linear-gradient(120deg,#172046 32%,#164968);
-}
-.app-container .stats>div:nth-child(2) b {color:#7eeaff}
-.app-container .stats>div:first-child {
-    color:#111623;border-color:var(--race);
-    background:var(--gradient-primary);
-}
-.app-container .stats>div:nth-child(n+3) b {color:var(--detail)}
 .stats>div:after,.kpi-card:after {
     content:'';position:absolute;right:12px;top:12px;width:20px;height:9px;
     background:repeating-linear-gradient(90deg,currentColor 0 4px,transparent 4px 7px);

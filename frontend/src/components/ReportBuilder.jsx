@@ -180,15 +180,15 @@ function ReportBuilder({ open, onClose, query, result, insights, narration }) {
         <div className="modal-overlay" onClick={onClose}>
             <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '480px' }}>
                 <h3 style={{ color: 'var(--color-accent)', marginBottom: 'var(--space-md)' }}>
-                    📄 Generate PDF Report
+                    Generate PDF Report
                 </h3>
 
                 <div className="input-group" style={{ marginBottom: 'var(--space-md)' }}>
                     <label>Report Type</label>
                     <div style={{ display: 'flex', gap: '0.5rem' }}>
                         {[
-                            { value: 'summary', label: '📋 Executive Summary', desc: 'Insights & narration only' },
-                            { value: 'detailed', label: '📊 Detailed Analysis', desc: 'Insights + data table' },
+                            { value: 'summary', label: 'Executive Summary', desc: 'Insights & narration only' },
+                            { value: 'detailed', label: 'Detailed Analysis', desc: 'Insights + data table' },
                         ].map(opt => (
                             <button
                                 key={opt.value}
@@ -220,7 +220,7 @@ function ReportBuilder({ open, onClose, query, result, insights, narration }) {
                 <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>
                     <button className="btn btn-secondary" onClick={onClose} disabled={generating}>Cancel</button>
                     <button className="btn btn-primary" onClick={generatePDF} disabled={generating}>
-                        {generating ? '⏳ Generating...' : '📄 Generate PDF'}
+                        {generating ? 'Generating...' : 'Generate PDF'}
                     </button>
                 </div>
             </div>

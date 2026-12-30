@@ -51,7 +51,7 @@ function Compare() {
             {/* Dataset Pickers */}
             <div className="grid-2" style={{ marginBottom: 'var(--space-lg)' }}>
                 <div className="input-group">
-                    <label>📁 Dataset A (Before)</label>
+                    <label>Dataset A (Before)</label>
                     <select aria-label="Baseline dataset" disabled={loading} className="input-field" value={dsId1} onChange={e => {setDsId1(e.target.value);setResult(null);setError('')}}>
                         <option value="">— Select baseline dataset —</option>
                         {datasets.filter(d => d.in_memory).map(d => (
@@ -62,7 +62,7 @@ function Compare() {
                     </select>
                 </div>
                 <div className="input-group">
-                    <label>📁 Dataset B (After)</label>
+                    <label>Dataset B (After)</label>
                     <select aria-label="Comparison dataset" disabled={loading} className="input-field" value={dsId2} onChange={e => {setDsId2(e.target.value);setResult(null);setError('')}}>
                         <option value="">— Select comparison dataset —</option>
                         {datasets.filter(d => d.in_memory).map(d => (
@@ -80,25 +80,24 @@ function Compare() {
                 disabled={loading || !dsId1 || !dsId2}
                 style={{ marginBottom: 'var(--space-lg)' }}
             >
-                {loading ? '⏳ Comparing...' : '🔍 Compare Datasets'}
+                {loading ? 'Comparing...' : 'Compare Datasets'}
             </button>
 
             {error && <div className="alert alert-error">{error}</div>}
 
             {/* Results */}
             {result && (
-                <div style={{ animation: 'fadeIn 0.4s ease' }}>
+                <div>
                     {/* Summary KPIs */}
                     <div className="grid-4" style={{ marginBottom: 'var(--space-lg)' }}>
                         {[
-                            { value: result.summary.rows_added, label: 'Rows Added', color: '#10B981', icon: '➕' },
-                            { value: result.summary.rows_removed, label: 'Rows Removed', color: '#EF4444', icon: '➖' },
-                            { value: result.summary.columns_added, label: 'Cols Added', color: '#3B82F6', icon: '📊' },
-                            { value: result.summary.stat_changes, label: 'Stat Changes', color: '#F59E0B', icon: '📈' },
+                            { value: result.summary.rows_added, label: 'Rows Added' },
+                            { value: result.summary.rows_removed, label: 'Rows Removed' },
+                            { value: result.summary.columns_added, label: 'Cols Added' },
+                            { value: result.summary.stat_changes, label: 'Stat Changes' },
                         ].map((kpi, i) => (
                             <div key={i} className="card kpi-card">
-                                <div style={{ fontSize: '1.2rem', marginBottom: '0.5rem' }}>{kpi.icon}</div>
-                                <div className="kpi-value" style={{ color: kpi.color }}>{kpi.value}</div>
+                                <div className="kpi-value">{kpi.value}</div>
                                 <div className="kpi-label">{kpi.label}</div>
                             </div>
                         ))}
@@ -120,7 +119,7 @@ function Compare() {
                     {result.stat_deltas?.length > 0 && (
                         <div className="card" style={{ marginBottom: 'var(--space-lg)' }}>
                             <h3 style={{ color: 'var(--color-accent)', marginBottom: 'var(--space-md)', fontSize: '0.95rem' }}>
-                                📊 Statistical Changes
+                                Statistical Changes
                             </h3>
                             <div style={{ overflowX: 'auto' }}>
                                 <table className="diff-table">
@@ -164,7 +163,7 @@ function Compare() {
                     {result.sample_added?.length > 0 && (
                         <div className="card" style={{ marginBottom: 'var(--space-lg)' }}>
                             <h3 style={{ color: '#10B981', marginBottom: 'var(--space-md)', fontSize: '0.95rem' }}>
-                                ➕ Sample Added Rows ({result.summary.rows_added} total)
+                                Sample Added Rows ({result.summary.rows_added} total)
                             </h3>
                             <div style={{ overflowX: 'auto', maxHeight: '300px' }}>
                                 <table className="diff-table">
@@ -187,7 +186,7 @@ function Compare() {
                     {result.sample_removed?.length > 0 && (
                         <div className="card" style={{ marginBottom: 'var(--space-lg)' }}>
                             <h3 style={{ color: '#EF4444', marginBottom: 'var(--space-md)', fontSize: '0.95rem' }}>
-                                ➖ Sample Removed Rows ({result.summary.rows_removed} total)
+                                Sample Removed Rows ({result.summary.rows_removed} total)
                             </h3>
                             <div style={{ overflowX: 'auto', maxHeight: '300px' }}>
                                 <table className="diff-table">
@@ -210,7 +209,7 @@ function Compare() {
                     {(result.columns_added?.length > 0 || result.columns_removed?.length > 0) && (
                         <div className="card">
                             <h3 style={{ color: 'var(--color-accent)', marginBottom: 'var(--space-md)', fontSize: '0.95rem' }}>
-                                🔄 Column Changes
+                                Column Changes
                             </h3>
                             {result.columns_added.length > 0 && (
                                 <div style={{ marginBottom: '0.5rem' }}>

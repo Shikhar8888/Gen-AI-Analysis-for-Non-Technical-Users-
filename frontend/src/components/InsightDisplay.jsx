@@ -24,27 +24,16 @@ function InsightDisplay({ insights, narration, suggestions, onSuggestionClick })
 
             {/* ── AI Narration ─────────────────────────────────── */}
             {narration && (
-                <div className="card" style={{
-                    borderLeft: '3px solid var(--color-accent)',
-                    background: 'linear-gradient(135deg, var(--color-bg-card) 0%, var(--color-bg-secondary) 100%)',
-                    position: 'relative',
-                    overflow: 'hidden',
-                }}>
-                    {/* Decorative glow */}
-                    <div style={{
-                        position: 'absolute', top: 0, right: 0, width: 120, height: 120,
-                        background: 'radial-gradient(circle, var(--color-accent-glow) 0%, transparent 70%)',
-                        pointerEvents: 'none',
-                    }} />
+                <div className="card">
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.6rem' }}>
-                        <span style={{ fontSize: '1.1rem' }}>🤖</span>
+
                         <h4 style={{ margin: 0, color: 'var(--color-accent)', fontSize: '0.95rem', fontWeight: 700 }}>
                             Result summary
                         </h4>
                     </div>
                     <p style={{
                         margin: 0, fontSize: '0.9rem', lineHeight: 1.65,
-                        color: 'var(--color-text-primary)', fontStyle: 'italic',
+                        color: 'var(--color-text-primary)',
                     }}>
                         {narration}
                     </p>
@@ -55,7 +44,7 @@ function InsightDisplay({ insights, narration, suggestions, onSuggestionClick })
             {highlights.length > 0 && (
                 <div className="insight-panel">
                     <h4 style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                        <span>💡</span> Key Insights
+                        Key Insights
                         {insights?.summary && insights.summary !== narration &&
                             <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', fontWeight: 400, marginLeft: 4 }}>
                                 {insights.summary}
@@ -89,7 +78,7 @@ function InsightDisplay({ insights, narration, suggestions, onSuggestionClick })
             {suggestions?.length > 0 && (
                 <div className="card" style={{ padding: '1rem 1.25rem' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.75rem' }}>
-                        <span style={{ fontSize: '1rem' }}>💬</span>
+
                         <h4 style={{ margin: 0, fontSize: '0.9rem', color: 'var(--color-text-secondary)', fontWeight: 600 }}>
                             Suggested Follow-up Queries
                         </h4>

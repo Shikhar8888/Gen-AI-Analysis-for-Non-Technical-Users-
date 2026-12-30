@@ -1,0 +1,207 @@
+.home-intro {
+    display: grid;
+    grid-template-columns: minmax(0, .96fr) minmax(0, 1.04fr);
+    gap: clamp(32px, 6vw, 88px);
+    align-items: center;
+    padding: clamp(28px, 4.6vw, 70px) 0 clamp(16px, 3vw, 46px);
+    color: var(--color-text-primary);
+    scroll-margin-top: 120px;
+}
+.home-intro[data-dragging=true] {
+    outline: 2px dashed var(--color-text-muted);
+    outline-offset: 6px;
+}
+.home-copy h1 {
+    margin: 0;
+    color: inherit;
+    font: 650 clamp(2.7rem, 4.7vw, 4.4rem)/1.07 var(--font-family);
+    letter-spacing: -.038em;
+    text-wrap: balance;
+}
+.home-copy p {
+    max-width: 44ch;
+    margin: 22px 0 28px;
+    color: var(--color-text-secondary);
+    font-size: clamp(1rem, 1.35vw, 1.15rem);
+    line-height: 1.6;
+    text-wrap: pretty;
+}
+.home-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+.home-actions a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    padding: 10px 18px;
+    min-height: 46px;
+    font-size: .95rem;
+    font-weight: 600;
+    color: var(--color-text-primary);
+    background: var(--color-bg-card);
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    text-decoration: none;
+}
+.home-actions a:hover { background: var(--color-bg-hover) }
+.home-actions a:first-child {
+    color: var(--color-bg-primary);
+    background: var(--color-text-primary);
+    border-color: var(--color-text-primary);
+}
+.home-actions a:first-child:hover { background: var(--color-text-secondary) }
+.home-copy > small {
+    display: block;
+    margin-top: 14px;
+    color: var(--color-text-muted);
+    font-size: .86rem;
+}
+
+.home-preview {
+    --axis: 32px;
+    margin: 0;
+    padding: clamp(20px, 2.3vw, 32px);
+    background: var(--color-bg-card);
+    border: 1px solid var(--color-border);
+    border-radius: 14px;
+    font-variant-numeric: tabular-nums;
+}
+.home-preview-status {
+    display: grid;
+    place-items: center;
+    min-height: 360px;
+    text-align: center;
+    color: var(--color-text-secondary);
+}
+.home-preview figcaption, .home-insight, .home-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+}
+.home-preview figcaption { font-size: 1rem; font-weight: 600 }
+.home-preview figcaption small, .home-revenue span {
+    color: var(--color-text-muted);
+    font-size: .85rem;
+    font-weight: 400;
+}
+.home-revenue {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    margin-top: 14px;
+}
+.home-revenue strong {
+    color: var(--color-text-primary);
+    font-size: clamp(2rem, 3.1vw, 2.65rem);
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -.045em;
+}
+.home-plot {
+    position: relative;
+    height: clamp(128px, 12vw, 174px);
+    margin: 30px 0 44px;
+    color: var(--color-text-muted);
+}
+.home-scale, .home-months {
+    position: absolute;
+    inset: 0;
+    display: flex;
+}
+.home-scale {
+    flex-direction: column;
+    justify-content: space-between;
+    font-size: .74rem;
+}
+.home-scale span {
+    height: 0;
+    line-height: 0;
+    display: flex;
+    justify-content: space-between;
+}
+.home-scale span::after {
+    content: '';
+    width: calc(100% - var(--axis));
+    border-top: 1px solid var(--color-border);
+}
+.home-months { left: var(--axis) }
+.home-months button {
+    display: flex;
+    flex: 1 1 0;
+    min-width: 0;
+    position: relative;
+    align-items: end;
+    justify-content: center;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    padding: 0;
+    cursor: pointer;
+    font: inherit;
+}
+.home-months button span {
+    width: 66%;
+    max-width: 26px;
+    border-radius: 3px 3px 0 0;
+    background: #7488a2;
+}
+.home-months button small {
+    position: absolute;
+    top: calc(100% + 8px);
+    font-size: clamp(.68rem, .88vw, .77rem);
+}
+.home-months button:is(:hover, :focus-visible, [aria-pressed=true]) {
+    color: var(--color-text-primary);
+    font-weight: 700;
+}
+.home-months button:is(:hover, :focus-visible, [aria-pressed=true]) span {
+    background: var(--color-text-primary);
+}
+.home-insight {
+    min-height: 40px;
+    padding-top: 14px;
+    border-top: 1px solid var(--color-border);
+    color: var(--color-text-secondary);
+    font-size: .875rem;
+}
+.home-insight button {
+    background: transparent;
+    border: none;
+    padding: 0;
+    min-height: 26px;
+    cursor: pointer;
+    font: inherit;
+    font-weight: 600;
+}
+.home-insight button, .home-footer a, .home-preview-status a {
+    color: var(--color-text-primary);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+.home-footer {
+    padding: 24px 0;
+    color: var(--color-text-muted);
+    border-top: 1px solid var(--color-border);
+    font-size: .875rem;
+}
+
+@media (max-width: 860px) {
+    .home-intro { grid-template-columns: minmax(0, 1fr); gap: 30px }
+    .home-copy h1 { max-width: 16ch; font-size: clamp(2.35rem, 8vw, 3.4rem) }
+    .home-copy p { max-width: 54ch; margin: 16px 0 22px }
+}
+@media (max-width: 500px), (min-width: 861px) and (max-width: 1050px) {
+    .home-months button:nth-child(even) small { display: none }
+    .home-preview { --axis: 27px; padding: 18px 14px }
+    .home-preview-status { min-height: 320px }
+    .home-actions a { padding-inline: 12px; font-size: .875rem }
+}
+@media (max-width: 365px) {
+    .home-actions a { width: 100% }
+    .home-preview figcaption { align-items: start; flex-direction: column }
+}

@@ -83,7 +83,6 @@ function History() {
             <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '1.5rem', alignItems: 'center' }}>
                 {/* Search */}
                 <div style={{ flex: 1, minWidth: 220, position: 'relative' }}>
-                    <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', fontSize: '1rem', pointerEvents: 'none' }}>🔍</span>
                     <input
                         id="history-search"
                         type="text"
@@ -151,7 +150,7 @@ function History() {
             {/* ── Loading / Error ──────────────────────────────── */}
             {loading && (
                 <div style={{ display: 'flex', justifyContent: 'center', padding: '2rem' }}>
-                    <div className="spinner" />
+                    <span role="status">Loading history…</span>
                 </div>
             )}
             {error && <div className="alert alert-error">{error}</div>}
@@ -210,7 +209,7 @@ function History() {
                                     style={{ padding: '3px 10px', fontSize: '0.72rem' }}
                                     title="Re-run this query"
                                 >
-                                    🔄 Re-run
+                                    Re-run
                                 </button>
                                 <button
                                     className="btn btn-secondary"
@@ -218,7 +217,7 @@ function History() {
                                     style={{ padding: '3px 10px', fontSize: '0.72rem' }}
                                     title="Copy query text"
                                 >
-                                    📋 Copy
+                                    Copy
                                 </button>
                             </div>
                         </div>

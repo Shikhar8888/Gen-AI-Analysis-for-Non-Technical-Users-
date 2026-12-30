@@ -27,11 +27,11 @@ const JOIN_TYPES = [
 ]
 
 const CHART_OPTIONS = [
-    { value: 'auto',      label: '🔄 Auto (AI selects)' },
-    { value: 'bar',       label: '📊 Bar Chart' },
-    { value: 'line',      label: '📈 Line Chart' },
-    { value: 'pie',       label: '🥧 Pie Chart' },
-    { value: 'table',     label: '📋 Data Table' },
+    { value: 'auto',      label: 'Auto (AI selects)' },
+    { value: 'bar',       label: 'Bar Chart' },
+    { value: 'line',      label: 'Line Chart' },
+    { value: 'pie',       label: 'Pie Chart' },
+    { value: 'table',     label: 'Data Table' },
 ]
 
 function MultiQuery() {
@@ -73,7 +73,7 @@ function MultiQuery() {
                 if (data.common_columns?.length > 0) {
                     setJoinOn(data.common_columns[0])
                 } else {
-                    setColsError('⚠️ No common columns found. These datasets may not be joinable.')
+                    setColsError('No common columns found. These datasets may not be joinable.')
                 }
             })
             .catch(() => { if (active) setColsError('Failed to fetch common columns.') })
@@ -251,7 +251,7 @@ function MultiQuery() {
                         className="btn btn-secondary"
                         style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}
                     >
-                        {previewLoading ? '⏳ Loading...' : '👁️ Preview Merged Data'}
+                        {previewLoading ? 'Loading...' : 'Preview Merged Data'}
                     </button>
                 </div>
             )}
@@ -260,7 +260,7 @@ function MultiQuery() {
             {preview && (
                 <div className="card" style={{ padding: '1.5rem', marginBottom: '1.5rem', overflowX: 'auto' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-                        <h2 style={{ fontSize: '1.1rem', fontWeight: 600 }}>📋 Merged Preview</h2>
+                        <h2 style={{ fontSize: '1.1rem', fontWeight: 600 }}>Merged Preview</h2>
                         <span style={{ fontSize: '0.85rem', color: 'var(--color-text-muted)' }}>
                             {preview.merged_rows} rows × {preview.merged_cols} columns
                             &nbsp;·&nbsp;{joinHow.toUpperCase()} JOIN on <code style={{ color: 'var(--color-accent)' }}>{joinOn}</code>
@@ -337,14 +337,14 @@ function MultiQuery() {
                                 className="btn btn-primary"
                                 style={{ flex: 1 }}
                             >
-                                {loading ? '⏳ Analysing...' : '🔍 Analyse'}
+                                {loading ? 'Analysing...' : 'Analyse'}
                             </button>
                         </div>
                     </form>
 
                     {error && (
                         <div style={{ color: '#f87171', background: 'rgba(248,113,113,0.1)', padding: '0.75rem 1rem', borderRadius: 8, marginTop: '0.75rem' }}>
-                            ⚠️ {error}
+                            {error}
                         </div>
                     )}
                 </div>
@@ -359,7 +359,7 @@ function MultiQuery() {
                         marginBottom: '1rem', alignItems: 'center',
                     }}>
                         <span style={{ fontSize: '0.78rem', background: 'rgba(139,92,246,0.15)', color: '#a78bfa', padding: '0.25rem 0.75rem', borderRadius: 20, border: '1px solid rgba(139,92,246,0.3)' }}>
-                            🔗 {result.join_info?.join_how?.toUpperCase()} JOIN on {result.join_info?.join_on}
+                            {result.join_info?.join_how?.toUpperCase()} JOIN on {result.join_info?.join_on}
                         </span>
                         <span style={{ fontSize: '0.78rem', background: 'rgba(16,185,129,0.1)', color: '#34d399', padding: '0.25rem 0.75rem', borderRadius: 20, border: '1px solid rgba(16,185,129,0.3)' }}>
                             {result.join_info?.merged_rows} merged rows

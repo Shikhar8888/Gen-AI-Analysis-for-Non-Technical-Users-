@@ -30,16 +30,16 @@ import { getSavedQueries, deleteSavedQuery } from '../api/savedQueries'
 // Available chart type options for the dropdown
 const CHART_OPTIONS = [
     { value: 'auto',      label: 'Automatic · best fit' },
-    { value: 'bar',       label: '📊 Bar Chart' },
-    { value: 'line',      label: '📈 Line Chart' },
-    { value: 'pie',       label: '🥧 Pie Chart' },
-    { value: 'scatter',   label: '🔵 Scatter Plot' },
-    { value: 'histogram', label: '📉 Histogram' },
-    { value: 'heatmap',   label: '🌡️ Heatmap' },
+    { value: 'bar',       label: 'Bar Chart' },
+    { value: 'line',      label: 'Line Chart' },
+    { value: 'pie',       label: 'Pie Chart' },
+    { value: 'scatter',   label: 'Scatter Plot' },
+    { value: 'histogram', label: 'Histogram' },
+    { value: 'heatmap',   label: 'Heatmap' },
     { value: 'map', label: 'Country map' },
     { value: 'box', label: 'Box plot' },
     { value: 'bullet', label: 'Actual vs target' },
-    { value: 'table',     label: '📋 Data Table' },
+    { value: 'table',     label: 'Data Table' },
 ]
 
 function Query() {
@@ -278,8 +278,8 @@ function Query() {
     return (
         <>
         <div className="analysis-workbench">
-            <header className="analysis-intro"><h1 className="page-title">Ask your data.</h1>
-                <p>Choose a file. Ask a question. See the answer.</p></header>
+            <header className="analysis-intro"><h1 className="page-title">Ask your data</h1>
+                <p>Select a dataset and enter a question in plain language.</p></header>
 
             {/* Dataset Picker + Chart Type */}
             <div className="grid-2" style={{ marginBottom: 'var(--space-md)' }}>
@@ -337,12 +337,12 @@ function Query() {
                         id="analysis-question" type="text"
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
-                        placeholder="e.g., Show average sales by region"
+                        placeholder="Average sales by region"
                         disabled={loading}
                     />
                     <VoiceRecorder onTranscript={handleTranscript} />
                     <button className="btn btn-primary" type="submit" disabled={loading || !datasetId || !query.trim()}>
-                        {loading ? '⏳ Analysing...' : 'Run query ↗'}
+                        {loading ? 'Analysing...' : 'Run query'}
                     </button>
                 </div>
                 {datasetId && previewData && <button type="button" className="question-example" disabled={loading}
@@ -350,7 +350,7 @@ function Query() {
                     Try “{starterQuestion}”</button>}
                 <label className="speech">Voice language <select defaultValue={localStorage.getItem('speech')||'en-IN'} onChange={e=>localStorage.setItem('speech',e.target.value)}>
                     <option value="en-IN">English (India)</option><option value="hi-IN">हिन्दी</option><option value="en-US">English (US)</option>
-                </select> Type in English, Hindi or Hinglish.</label>
+                </select></label>
                 <p className="analysis-disclosure">When Gemini is enabled, it receives your question, column names and types, and recent questions and calculation details for this dataset.</p>
             </form>
 
@@ -398,21 +398,21 @@ function Query() {
                                     disabled={addedToDashboard}
                                     style={{ padding: '0.4rem 1rem', fontSize: '0.85rem' }}
                                 >
-                                    {addedToDashboard ? '✓ Pinned' : '📌 Add to Dashboard'}
+                                    {addedToDashboard ? '✓ Pinned' : 'Add to Dashboard'}
                                 </button>
                                 <button
                                     className="btn btn-secondary"
                                     onClick={handleExportExcel}
                                     style={{ padding: '0.4rem 1rem', fontSize: '0.85rem' }}
                                 >
-                                    📊 Excel{previewOnly ? " · first " + exportRows.length + " rows" : ""}
+                                    Excel{previewOnly ? " · first " + exportRows.length + " rows" : ""}
                                 </button>
                                 <button
                                     className="btn btn-secondary"
                                     onClick={handleExportImage}
                                     style={{ padding: '0.4rem 1rem', fontSize: '0.85rem' }}
                                 >
-                                    🖼️ Image
+                                    Image
                                 </button>
                                 <button
                                     className="btn btn-secondary"
@@ -421,25 +421,25 @@ function Query() {
                                     title="Read the AI narration aloud"
                                     style={{ padding: '0.4rem 1rem', fontSize: '0.85rem' }}
                                 >
-                                    {ttsLoading ? '⏳...' : ttsAudio ? '⏹️ Stop' : '🔊 Read Aloud'}
+                                    {ttsLoading ? 'Loading…' : ttsAudio ? 'Stop' : 'Read Aloud'}
                                 </button>
                                 <button
                                     className="btn btn-secondary"
                                     onClick={() => setShowSaveModal(true)}
                                     style={{ padding: '0.4rem 1rem', fontSize: '0.85rem' }}
                                 >
-                                    💾 Save Query
+                                    Save Query
                                 </button>
                                 <button
                                     className="btn btn-secondary"
                                     onClick={() => setShowReportModal(true)}
                                     style={{ padding: '0.4rem 1rem', fontSize: '0.85rem' }}
                                 >
-                                    📄 PDF Report
+                                    PDF Report
                                 </button>
                                 {addedToDashboard && (
                                     <Link to="/dashboard" className="btn btn-primary" style={{ padding: '0.4rem 1rem', fontSize: '0.85rem' }}>
-                                        📊 View Dashboard
+                                        View Dashboard
                                     </Link>
                                 )}
                             </div>
@@ -451,7 +451,7 @@ function Query() {
                             <code className="history-code">{result.generated_code}</code></details>
                         {result.validation_warnings?.length > 0 && (
                             <div className="alert alert-info" style={{ marginTop: 'var(--space-sm)' }}>
-                                ⚠️ Warnings: {result.validation_warnings.join(', ')}
+                                Warnings: {result.validation_warnings.join(', ')}
                             </div>
                         )}
                     </div>
@@ -460,7 +460,7 @@ function Query() {
                     {result.anomalies?.anomaly_count > 0 && (
                         <div className="card" style={{ marginTop: 'var(--space-md)', borderLeft: '3px solid var(--color-danger)' }}>
                             <h4 style={{ color: 'var(--color-danger)', marginBottom: 'var(--space-sm)' }}>
-                                ⚠️ {result.anomalies.anomaly_count} Anomal{result.anomalies.anomaly_count === 1 ? 'y' : 'ies'} Detected
+                                {result.anomalies.anomaly_count} Anomal{result.anomalies.anomaly_count === 1 ? 'y' : 'ies'} Detected
                             </h4>
                             <ul style={{ margin: 0, paddingLeft: '1.2rem', fontSize: '0.85rem', color: 'var(--color-text-secondary)' }}>
                                 {result.anomalies.insights.map((msg, i) => (
@@ -484,7 +484,6 @@ function Query() {
 
                     {/* Link to dedicated Data Cleaning page */}
                     <div className="card" style={{ marginTop: 'var(--space-lg)', display: 'flex', alignItems: 'center', gap: '0.75rem', padding: 'var(--space-md) var(--space-lg)' }}>
-                        <span style={{ fontSize: '1.2rem' }}>🧹</span>
                         <div style={{ flex: 1 }}>
                             <div style={{ fontWeight: 600, fontSize: '0.9rem', color: 'var(--color-text-primary)' }}>Need to clean your data?</div>
                             <div style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)' }}>Remove duplicates, fill missing values, and more</div>
@@ -506,7 +505,7 @@ function Query() {
                         fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: 6,
                     }}
                 >
-                    ⚙️ Anomaly Thresholds {showThresholds ? '▲' : '▼'}
+                    Anomaly thresholds {showThresholds ? '▲' : '▼'}
                 </button>
                 {showThresholds && (
                     <div className="card" style={{ marginTop: '0.6rem', padding: '1rem 1.25rem', display: 'flex', gap: '2rem', flexWrap: 'wrap' }}>
@@ -551,7 +550,7 @@ function Query() {
                 <div className="card" style={{ marginBottom: 'var(--space-md)', padding: 'var(--space-md) var(--space-lg)' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
                         <h4 style={{ color: 'var(--color-accent)', fontSize: '0.85rem', margin: 0 }}>
-                            📋 Dataset Columns ({previewData.columns.length})
+                            Dataset Columns ({previewData.columns.length})
                         </h4>
                         <span style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)' }}>
                             Click a column name to add it to your query
@@ -567,23 +566,14 @@ function Query() {
                                     fontSize: '0.75rem',
                                     borderRadius: 16,
                                     border: '1px solid var(--color-border)',
-                                    background: col.semantic_type === 'numeric'
-                                        ? 'rgba(108,99,255,0.12)'
-                                        : col.semantic_type === 'datetime'
-                                            ? 'rgba(52,152,219,0.12)'
-                                            : 'rgba(46,204,113,0.12)',
-                                    color: col.semantic_type === 'numeric'
-                                        ? '#6c63ff'
-                                        : col.semantic_type === 'datetime'
-                                            ? '#3498db'
-                                            : '#2ecc71',
+                                    background: 'var(--color-bg-card)',
+                                    color: 'var(--color-text-primary)',
                                     cursor: 'pointer',
                                     transition: 'all 0.15s',
                                 }}
                                 title={`${col.semantic_type} — ${col.unique_count} unique values`}
                             >
-                                {col.semantic_type === 'numeric' ? '🔢' : col.semantic_type === 'datetime' ? '📅' : '🏷️'}
-                                {' '}{col.name}
+                                {col.name} <span style={{color:'var(--color-text-muted)'}}>({col.semantic_type})</span>
                             </button>
                         ))}
                     </div>
@@ -599,7 +589,7 @@ function Query() {
             {conversationHistory.length > 0 && (
                 <div className="card" style={{ marginBottom: 'var(--space-lg)', maxHeight: '200px', overflowY: 'auto' }}>
                     <h4 style={{ color: 'var(--color-accent)', marginBottom: 'var(--space-sm)', fontSize: '0.85rem' }}>
-                        💬 Conversation ({conversationHistory.length} queries)
+                        Conversation ({conversationHistory.length} queries)
                     </h4>
                     {conversationHistory.map((item, i) => (
                         <div key={i} style={{

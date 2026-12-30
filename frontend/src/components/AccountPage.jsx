@@ -3,9 +3,7 @@ import { Link, Navigate, useLocation } from 'react-router-dom'
 import { loginUser, registerUser, signInOptions } from '../api/auth'
 import { useAuth } from '../hooks/useAuth'
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import '../styles/account.css'
 import api from '../api/axiosClient'
-import {Identity} from './Identity'
 
 function GoogleButton({openSession,setError}){
     const target=React.useRef(null)
@@ -42,32 +40,24 @@ const sales = [
 function WorkspacePreview() {
     return (
         <aside className="workspace-preview" aria-label="Sample analysis">
-            <div className="preview-heading">
-                <span className="preview-caption">Sample analysis</span>
-                <h2>How did sales change this year?</h2>
-            </div>
             <figure className="sample-report">
-                <figcaption>Monthly sales <span>January – June</span></figcaption>
-                <p className="report-total">$42,000 <span>June sales</span></p>
+                <figcaption>Monthly sales <span>Sample data</span></figcaption>
+                <p className="report-total">$42,000 <span>in June</span></p>
                 <div className="sales-trend" role="img" aria-label="Monthly sales in thousands: January 24, February 28, March 26, April 34, May 38, June 42.">
                     <ResponsiveContainer width="100%" height="100%">
                         <AreaChart data={sales.map(([month, value]) => ({ month, value }))} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
-                            <defs>
-                                <linearGradient id="sales-fill" x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="0%" stopColor="var(--race)" stopOpacity={0.34} />
-                                    <stop offset="100%" stopColor="var(--race)" stopOpacity={0.02} />
-                                </linearGradient>
-                            </defs>
-                            <CartesianGrid stroke="#383e40" vertical={false} strokeDasharray="3 5" />
-                            <XAxis dataKey="month" tickLine={false} axisLine={false} tick={{ fill: '#c5cbd0', fontSize: 11 }} />
-                            <YAxis width={44} ticks={[0, 15, 30, 45]} domain={[0, 45]} tickFormatter={v => '$' + v + 'k'} tickLine={false} axisLine={false} tick={{ fill: '#c5cbd0', fontSize: 10 }} />
-                            <Tooltip formatter={v => ['$' + (v * 1000).toLocaleString(), 'Sales']} contentStyle={{ color: '#1d1d1f' }} />
-                            <Area dataKey="value" type="linear" stroke="var(--race)" strokeWidth={3} fill="url(#sales-fill)" fillOpacity={1} dot={{ r: 3.5, fill: "white", strokeWidth: 2 }} isAnimationActive={false} />
+                            <CartesianGrid stroke="var(--color-border)" vertical={false} strokeDasharray="3 4" />
+                            <XAxis dataKey="month" tickLine={false} axisLine={false} tick={{fill:'var(--color-text-muted)',fontSize:12}} />
+                            <YAxis width={44} ticks={[0, 15, 30, 45]} domain={[0, 45]} tickFormatter={v => '$' + v + 'k'} tickLine={false} axisLine={false} tick={{fill:'var(--color-text-muted)',fontSize:11}} />
+                            <Tooltip isAnimationActive={false} formatter={v => ['$' + (v * 1000).toLocaleString('en-US'), 'Sales']}
+                                contentStyle={{background:'var(--color-bg-card)',color:'var(--color-text-primary)',border:'1px solid var(--color-border)',borderRadius:6}} />
+                            <Area dataKey="value" type="linear" stroke="var(--data-ink)" strokeWidth={2.25} fill="var(--data-ink)" fillOpacity={.055} dot={{ r: 3, fill: 'var(--color-bg-card)', strokeWidth: 2 }} isAnimationActive={false} />
                         </AreaChart>
                     </ResponsiveContainer>
                 </div>
-                <p className="sample-insight">Sales grew <strong>75%</strong> from January to June.</p>
+                <p className="sample-insight">Sales rose <strong>75%</strong> from January to June.</p>
             </figure>
+            <Link to="/demo" className="sample-link">Explore a sample report <span aria-hidden="true">→</span></Link>
         </aside>
     )
 }
@@ -121,10 +111,10 @@ export default function AccountPage({ registering = false }) {
         <div className="account-shell">
             <section className="account-form-panel" aria-labelledby="account-title">
                 <div className="account-form-inner">
-                    <h1 id="account-title"><Identity mark={false}/></h1>
+                    <h1 id="account-title">{registering ? 'Create your Aether AI account' : 'Sign in to Aether AI'}</h1>
                     <p className="account-intro">{registering
-                        ? <><strong>Create an account</strong> with your Gmail address to start exploring your data.</>
-                        : <><strong>Sign in</strong> to ask questions about your data, build charts, and forecast trends.</>}</p>
+                        ? 'Use your Gmail address to start analyzing your data.'
+                        : 'Access your datasets, reports, and forecasts.'}</p>
                     <form className="account-form" onSubmit={submit}>
                         <label>{registering ? 'Username' : 'Email or username'}
                             <input value={username} onChange={e => setUsername(e.target.value)} autoComplete="username" autoCapitalize="none"
@@ -139,7 +129,7 @@ export default function AccountPage({ registering = false }) {
                                 pattern="(?=[A-Za-z0-9.]{6,30}@)[A-Za-z0-9]+([.][A-Za-z0-9]+)*@[Gg][Mm][Aa][Ii][Ll][.][Cc][Oo][Mm]"
                                 title="Use a Gmail address with 6–30 letters, numbers or single periods before @gmail.com." required />
                         </label>}
-                        <label htmlFor="account-password">Aether AI password</label>
+                        <label htmlFor="account-password">Password</label>
                         <div className="account-password">
                             <input id="account-password" type={visible ? 'text' : 'password'}
                                 value={password} onChange={e => setPassword(e.target.value)}
@@ -151,7 +141,7 @@ export default function AccountPage({ registering = false }) {
                         {error && <p className="account-error" role="alert">{error}</p>}
                         {slow && <p role="status">Connecting to the workspace. This can take up to a minute after a quiet period. Keep this tab open.</p>}
                         <button className="account-submit" disabled={busy || loading}>
-                            {busy ? 'Please wait…' : action} <span aria-hidden="true">→</span>
+                            {busy ? 'Please wait…' : action}
                         </button>
                     </form><GoogleButton openSession={openSession} setError={setError}/>
                     <p className="account-switch">

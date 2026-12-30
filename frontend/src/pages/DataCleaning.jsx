@@ -11,20 +11,20 @@ import {
     ResponsiveContainer, PieChart, Pie, Cell, Legend,
 } from 'recharts'
 
-const COLORS = ['#7C3AED','#A855F7','#3498db','#2ecc71','#f1c40f','#e74c3c','#1abc9c','#e67e22']
+const COLORS = ['#526d86','#637d71','#93684a','#74648d','#945665','#6c7988','#867953','#496f79']
 const tipStyle = { background: 'var(--color-bg-card)', border: '1px solid var(--color-border)', borderRadius: 8, color: 'var(--color-text-primary)' }
 
 const QUICK_ACTIONS = [
-    { label: 'Remove Duplicates',       icon: '🔁', instruction: 'remove duplicate rows' },
-    { label: 'Drop Null Rows',          icon: '🚫', instruction: 'drop rows with any null values' },
-    { label: 'Fill Nulls → 0',          icon: '0️⃣',  instruction: 'fill all missing values with 0' },
-    { label: 'Fill Nulls → Mean',       icon: '📊', instruction: 'fill missing numeric values with column mean' },
-    { label: 'Fill Nulls → Median',     icon: '📈', instruction: 'fill missing numeric values with column median' },
-    { label: 'Forward Fill',            icon: '⏩', instruction: 'forward fill missing values' },
-    { label: 'Trim Whitespace',         icon: '✂️',  instruction: 'strip leading and trailing whitespace from all string columns' },
-    { label: 'Lowercase Strings',       icon: '🔡', instruction: 'convert all string columns to lowercase' },
-    { label: 'Drop Constant Columns',   icon: '🗑️',  instruction: 'drop columns where all values are the same' },
-    { label: 'Auto-Convert Types',      icon: '🔄', instruction: 'convert columns to their best inferred types' },
+    { label: 'Remove Duplicates',       instruction: 'remove duplicate rows' },
+    { label: 'Drop Null Rows',          instruction: 'drop rows with any null values' },
+    { label: 'Fill Nulls → 0',          instruction: 'fill all missing values with 0' },
+    { label: 'Fill Nulls → Mean',       instruction: 'fill missing numeric values with column mean' },
+    { label: 'Fill Nulls → Median',     instruction: 'fill missing numeric values with column median' },
+    { label: 'Forward Fill',            instruction: 'forward fill missing values' },
+    { label: 'Trim Whitespace',         instruction: 'strip leading and trailing whitespace from all string columns' },
+    { label: 'Lowercase Strings',       instruction: 'convert all string columns to lowercase' },
+    { label: 'Drop Constant Columns',   instruction: 'drop columns where all values are the same' },
+    { label: 'Auto-Convert Types',      instruction: 'convert columns to their best inferred types' },
 ]
 
 function DataCleaning() {
@@ -117,13 +117,13 @@ function DataCleaning() {
 
     return (
         <div>
-            <h1 className="page-title" style={{ animation: 'fadeIn 0.4s ease' }}>Data Cleaning</h1>
-            <p className="page-subtitle" style={{ animation: 'fadeIn 0.6s ease' }}>
+            <h1 className="page-title">Data Cleaning</h1>
+            <p className="page-subtitle">
                 Clean & transform your data — Power Query–style editor
             </p>
 
             {/* Dataset Picker */}
-            <div className="card" style={{ marginBottom: 'var(--space-lg)', padding: 'var(--space-md) var(--space-lg)', animation: 'fadeIn 0.5s ease' }}>
+            <div className="card" style={{ marginBottom: 'var(--space-lg)', padding: 'var(--space-md) var(--space-lg)' }}>
                 <div style={{ display: 'flex', gap: '1rem', alignItems: 'center', flexWrap: 'wrap' }}>
                     <div className="input-group" style={{ flex: 1, minWidth: 200, margin: 0 }}>
                         <label style={{ fontSize: '0.8rem', marginBottom: 4 }}>Select Dataset</label>
@@ -144,7 +144,7 @@ function DataCleaning() {
                     {datasetId && (
                         <Link to={`/query?dataset=${datasetId}`} className="btn btn-secondary"
                             style={{ padding: '0.4rem 1rem', fontSize: '0.8rem', borderRadius: 8, textDecoration: 'none', alignSelf: 'flex-end' }}>
-                            ✦ Query This Dataset
+                            Query This Dataset
                         </Link>
                     )}
                 </div>
@@ -160,27 +160,26 @@ function DataCleaning() {
             {datasetId && profile && (
                 <>
                     {/* KPI Cards */}
-                    <div className="grid-4" style={{ marginBottom: 'var(--space-lg)', animation: 'fadeIn 0.5s ease' }}>
+                    <div className="grid-4" style={{ marginBottom: 'var(--space-lg)' }}>
                         {[
-                            { value: kpis?.rows?.toLocaleString(), label: 'Total Rows', icon: '📋', color: '#7C3AED' },
-                            { value: kpis?.cols, label: 'Columns', icon: '📊', color: '#A855F7' },
-                            { value: kpis?.missing?.toLocaleString(), label: 'Missing Values', icon: '⚠️', color: kpis?.missing > 0 ? '#F59E0B' : '#10B981' },
-                            { value: kpis?.dupes, label: 'Duplicate Rows', icon: '🔁', color: kpis?.dupes > 0 ? '#EF4444' : '#10B981' },
+                            { value: kpis?.rows?.toLocaleString(), label: 'Total Rows' },
+                            { value: kpis?.cols, label: 'Columns' },
+                            { value: kpis?.missing?.toLocaleString(), label: 'Missing Values' },
+                            { value: kpis?.dupes, label: 'Duplicate Rows' },
                         ].map((k, i) => (
-                            <div key={i} className="card kpi-card" style={{ animation: `fadeIn ${0.3 + i * 0.1}s ease` }}>
-                                <div style={{ fontSize: '1.2rem', marginBottom: '0.5rem', opacity: 0.7 }}>{k.icon}</div>
-                                <div className="kpi-value" style={{ background: `linear-gradient(135deg, ${k.color}, ${k.color}dd)`, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>{k.value}</div>
+                            <div key={i} className="card kpi-card">
+                                <div className="kpi-value">{k.value}</div>
                                 <div className="kpi-label">{k.label}</div>
                             </div>
                         ))}
                     </div>
 
                     {/* Tab Bar */}
-                    <div style={{ display: 'flex', gap: 4, marginBottom: 'var(--space-lg)', animation: 'fadeIn 0.6s ease' }}>
+                    <div style={{ display: 'flex', gap: 4, marginBottom: 'var(--space-lg)' }}>
                         {[
-                            { id: 'quality', label: '📉 Data Quality', },
-                            { id: 'clean', label: '🧹 Clean Data', },
-                            { id: 'history', label: '📜 Applied Steps', badge: history.length },
+                            { id: 'quality', label: 'Data Quality', },
+                            { id: 'clean', label: 'Clean Data', },
+                            { id: 'history', label: 'Applied Steps', badge: history.length },
                         ].map(tab => (
                             <button key={tab.id}
                                 className={`btn ${activeTab === tab.id ? 'btn-primary' : 'btn-secondary'}`}
@@ -196,12 +195,12 @@ function DataCleaning() {
 
                     {/* ─── TAB: Data Quality ──────────────────── */}
                     {activeTab === 'quality' && (
-                        <div style={{ animation: 'fadeIn 0.3s ease' }}>
+                        <div>
                             <div className="grid-2" style={{ gap: 'var(--space-lg)', marginBottom: 'var(--space-lg)' }}>
                                 {/* Missing Values Chart */}
                                 <div className="card">
                                     <h3 style={{ color: 'var(--color-accent)', marginBottom: 'var(--space-md)', fontSize: '0.95rem' }}>
-                                        📉 Missing Values by Column
+                                        Missing Values by Column
                                     </h3>
                                     {profile.missing_values?.some(m => m.missing_count > 0) ? (
                                         <ResponsiveContainer width="100%" height={280}>
@@ -209,29 +208,29 @@ function DataCleaning() {
                                                 <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
                                                 <XAxis dataKey="column" tick={{ fill: 'var(--color-text-muted)', fontSize: 11 }} angle={-25} textAnchor="end" height={70} />
                                                 <YAxis tick={{ fill: 'var(--color-text-muted)', fontSize: 12 }} />
-                                                <Tooltip contentStyle={tipStyle} />
-                                                <Bar dataKey="missing_count" fill="#e74c3c" radius={[4,4,0,0]} name="Missing" />
+                                                <Tooltip isAnimationActive={false} contentStyle={tipStyle} />
+                                                <Bar isAnimationActive={false} dataKey="missing_count" fill="var(--data-ink)" radius={[4,4,0,0]} name="Missing" />
                                             </BarChart>
                                         </ResponsiveContainer>
                                     ) : (
-                                        <p style={{ color: 'var(--color-success)', textAlign: 'center', padding: '2rem' }}>✅ No missing values!</p>
+                                        <p style={{ color: 'var(--color-success)', textAlign: 'center', padding: '2rem' }}>No missing values!</p>
                                     )}
                                 </div>
                                 {/* Type Distribution */}
                                 <div className="card">
                                     <h3 style={{ color: 'var(--color-accent)', marginBottom: 'var(--space-md)', fontSize: '0.95rem' }}>
-                                        🔤 Data Type Distribution
+                                        Data Type Distribution
                                     </h3>
                                     <ResponsiveContainer width="100%" height={280}>
                                         <PieChart>
-                                            <Pie data={Object.entries(profile.data_types?.distribution || {}).map(([name, value]) => ({ name, value }))}
+                                            <Pie isAnimationActive={false} data={Object.entries(profile.data_types?.distribution || {}).map(([name, value]) => ({ name, value }))}
                                                 dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={90}
                                                 label={({ name, value }) => `${name}: ${value}`}>
                                                 {Object.entries(profile.data_types?.distribution || {}).map((_, i) => (
                                                     <Cell key={i} fill={COLORS[i % COLORS.length]} />
                                                 ))}
                                             </Pie>
-                                            <Tooltip contentStyle={tipStyle} /><Legend />
+                                            <Tooltip isAnimationActive={false} contentStyle={tipStyle} /><Legend />
                                         </PieChart>
                                     </ResponsiveContainer>
                                 </div>
@@ -239,7 +238,7 @@ function DataCleaning() {
 
                             {/* Column Details Table */}
                             <div className="card">
-                                <h3 style={{ color: 'var(--color-accent)', marginBottom: 'var(--space-md)', fontSize: '0.95rem' }}>📋 Column Details</h3>
+                                <h3 style={{ color: 'var(--color-accent)', marginBottom: 'var(--space-md)', fontSize: '0.95rem' }}>Column Details</h3>
                                 <div className="data-table-container">
                                     <table className="data-table">
                                         <thead><tr><th>Column</th><th>Data Type</th><th>Semantic</th><th>Missing</th><th>Missing %</th></tr></thead>
@@ -271,7 +270,7 @@ function DataCleaning() {
 
                     {/* ─── TAB: Clean Data ────────────────────── */}
                     {activeTab === 'clean' && (
-                        <div style={{ animation: 'fadeIn 0.3s ease' }}>
+                        <div>
                             {/* Quick Actions Grid */}
                             <div className="card" style={{ marginBottom: 'var(--space-lg)' }}>
                                 <h3 style={{ color: 'var(--color-accent)', marginBottom: 'var(--space-sm)', fontSize: '0.95rem' }}>⚡ Quick Actions</h3>
@@ -289,7 +288,6 @@ function DataCleaning() {
                                                 display: 'flex', alignItems: 'center', gap: 8, textAlign: 'left',
                                                 justifyContent: 'flex-start', transition: 'all 0.2s ease',
                                             }}>
-                                            <span style={{ fontSize: '1.1rem' }}>{action.icon}</span>
                                             {action.label}
                                         </button>
                                     ))}
@@ -298,7 +296,7 @@ function DataCleaning() {
 
                             {/* NL Cleaning Input */}
                             <div className="card" style={{ marginBottom: 'var(--space-lg)' }}>
-                                <h3 style={{ color: 'var(--color-accent)', marginBottom: 'var(--space-sm)', fontSize: '0.95rem' }}>🧹 Natural Language Cleaning</h3>
+                                <h3 style={{ color: 'var(--color-accent)', marginBottom: 'var(--space-sm)', fontSize: '0.95rem' }}>Natural Language Cleaning</h3>
                                 <p style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', marginBottom: 'var(--space-md)' }}>
                                     Describe any cleaning operation in plain English
                                 </p>
@@ -310,7 +308,7 @@ function DataCleaning() {
                                         disabled={cleaning} />
                                     <button className="btn btn-primary" onClick={handleCleanSubmit}
                                         disabled={cleaning || !instruction.trim()} style={{ padding: '0.5rem 1.5rem' }}>
-                                        {cleaning ? '⏳ Cleaning...' : '🧹 Clean'}
+                                        {cleaning ? 'Cleaning...' : 'Clean'}
                                     </button>
                                 </div>
                                 {/* Suggestion chips */}
@@ -337,8 +335,8 @@ function DataCleaning() {
 
                             {/* Clean Result */}
                             {cleanResult && (
-                                <div className="card" style={{ borderLeft: '3px solid var(--color-success)', animation: 'fadeIn 0.3s ease' }}>
-                                    <h4 style={{ color: 'var(--color-success)', marginBottom: 'var(--space-sm)', fontSize: '0.9rem' }}>✅ Cleaning Applied Successfully</h4>
+                                <div className="card" style={{ borderLeft: '3px solid var(--color-success)' }}>
+                                    <h4 style={{ color: 'var(--color-success)', marginBottom: 'var(--space-sm)', fontSize: '0.9rem' }}>Cleaning Applied Successfully</h4>
                                     <div className="grid-3" style={{ gap: 'var(--space-md)', marginBottom: 'var(--space-md)' }}>
                                         <div style={{ textAlign: 'center' }}>
                                             <div style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--color-text-primary)' }}>{cleanResult.before_rows}</div>
@@ -382,10 +380,9 @@ function DataCleaning() {
 
                     {/* ─── TAB: Applied Steps ────────────────── */}
                     {activeTab === 'history' && (
-                        <div style={{ animation: 'fadeIn 0.3s ease' }}>
+                        <div>
                             {history.length === 0 ? (
                                 <div className="card" style={{ textAlign: 'center', padding: '3rem 2rem' }}>
-                                    <div style={{ fontSize: '3rem', marginBottom: '1rem', opacity: 0.5 }}>📜</div>
                                     <h3 style={{ color: 'var(--color-text-secondary)', marginBottom: '0.5rem', fontSize: '1rem' }}>No Steps Applied Yet</h3>
                                     <p style={{ color: 'var(--color-text-muted)', fontSize: '0.85rem' }}>
                                         Go to the <button onClick={() => setActiveTab('clean')} style={{ color: 'var(--color-accent)', background: 'none', border: 'none', cursor: 'pointer', fontWeight: 600, textDecoration: 'underline' }}>Clean Data</button> tab and apply some operations.
@@ -394,7 +391,7 @@ function DataCleaning() {
                             ) : (
                                 <div className="card">
                                     <h3 style={{ color: 'var(--color-accent)', marginBottom: 'var(--space-md)', fontSize: '0.95rem' }}>
-                                        📜 Applied Steps ({history.length})
+                                        Applied Steps ({history.length})
                                     </h3>
                                     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                                         {history.map((step, i) => (
@@ -405,7 +402,7 @@ function DataCleaning() {
                                             }}>
                                                 <div style={{
                                                     width: 28, height: 28, borderRadius: '50%', flexShrink: 0,
-                                                    background: 'linear-gradient(135deg, #7C3AED, #A855F7)',
+                                                    background: 'var(--data-ink)',
                                                     display: 'flex', alignItems: 'center', justifyContent: 'center',
                                                     fontSize: '0.75rem', fontWeight: 700, color: '#fff',
                                                 }}>{step.step}</div>
@@ -434,9 +431,8 @@ function DataCleaning() {
 
             {/* Empty state when no dataset selected */}
             {!datasetId && !profileLoading && (
-                <div className="card" style={{ textAlign: 'center', padding: '4rem 2rem', animation: 'fadeIn 0.5s ease',
-                    background: 'linear-gradient(135deg, rgba(124,58,237,0.04), rgba(219,39,119,0.02))' }}>
-                    <div style={{ fontSize: '3.5rem', marginBottom: '1rem', filter: 'drop-shadow(0 0 20px rgba(124,58,237,0.3))' }}>🧹</div>
+                <div className="card" style={{ textAlign: 'center', padding: '4rem 2rem',
+                    background: 'var(--color-bg-card)' }}>
                     <h3 style={{ color: 'var(--color-text-primary)', marginBottom: '0.75rem', fontWeight: 700, fontSize: '1.1rem' }}>Select a Dataset to Start Cleaning</h3>
                     <p style={{ color: 'var(--color-text-muted)', maxWidth: 400, margin: '0 auto', lineHeight: 1.6 }}>
                         Choose a dataset from the dropdown above, or <Link to="/upload" style={{ color: 'var(--color-accent)', fontWeight: 600 }}>upload a new one</Link> first.

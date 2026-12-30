@@ -79,8 +79,8 @@ function Upload() {
 
     return (
         <div>
-            <h1 className="page-title" style={{ animation: 'fadeIn 0.4s ease' }}>Upload Dataset</h1>
-            <p className="page-subtitle" style={{ animation: 'fadeIn 0.6s ease' }}>
+            <h1 className="page-title">Upload Dataset</h1>
+            <p className="page-subtitle">
                 Upload a CSV or Excel file for AI-powered analysis
             </p>
 
@@ -98,7 +98,7 @@ function Upload() {
                     }
                 }}
                 onClick={() => !uploading && fileInput.current?.click()}
-                style={{ animation: 'fadeIn 0.5s ease' }}
+
             >
                 <div className="upload-icon">
                     {file ? '✓' : '↑'}
@@ -162,14 +162,14 @@ function Upload() {
                 <button disabled={uploading||!sheet} onClick={importSheet}>Fetch CSV</button></div>
             </details>
             {error && (
-                <div className="alert alert-error" style={{ marginTop: 'var(--space-lg)', animation: 'fadeIn 0.3s ease' }}>
+                <div className="alert alert-error" style={{ marginTop: 'var(--space-lg)' }}>
                     {error}
                 </div>
             )}
 
             {/* Results */}
             {result && (
-                <div style={{ marginTop: 'var(--space-xl)', animation: 'fadeIn 0.4s ease' }}>
+                <div style={{ marginTop: 'var(--space-xl)' }}>
                     <div className="alert alert-success">
                         <strong>{result.filename}</strong> is ready to analyze.
                     </div>
@@ -232,14 +232,10 @@ function Upload() {
                         {/* Data Profile */}
                         <div className="card">
                             <h3 style={{
-                                background: 'var(--gradient-primary)',
-                                WebkitBackgroundClip: 'text',
-                                WebkitTextFillColor: 'transparent',
-                                backgroundClip: 'text',
                                 fontWeight: 700,
                                 marginBottom: 'var(--space-md)',
                             }}>
-                                📊 Data Profile
+                                Data Profile
                             </h3>
                             <div className="profile-grid">
                                 <span className="profile-key">Rows</span>
@@ -278,14 +274,10 @@ function Upload() {
                         {/* Schema */}
                         <div className="card">
                             <h3 style={{
-                                background: 'var(--gradient-primary)',
-                                WebkitBackgroundClip: 'text',
-                                WebkitTextFillColor: 'transparent',
-                                backgroundClip: 'text',
                                 fontWeight: 700,
                                 marginBottom: 'var(--space-md)',
                             }}>
-                                🔍 Schema
+                                Schema
                             </h3>
                             {result.schema.columns.map((col, i) => (
                                 <div key={col.name} style={{

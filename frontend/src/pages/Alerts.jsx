@@ -143,9 +143,9 @@ function Alerts() {
             {/* Tab Switcher */}
             <div style={{ display: 'flex', gap: '4px', marginBottom: 'var(--space-lg)' }}>
                 {[
-                    { value: 'alerts', label: '🔔 Alerts', count: alerts.length },
-                    { value: 'schedules', label: '📧 Scheduled Reports', count: schedules.length },
-                    { value: 'notifications', label: '📬 History', count: notifications.length },
+                    { value: 'alerts', label: 'Alerts', count: alerts.length },
+                    { value: 'schedules', label: 'Scheduled Reports', count: schedules.length },
+                    { value: 'notifications', label: 'History', count: notifications.length },
                 ].map(tab => (
                     <button
                         key={tab.value}
@@ -166,7 +166,7 @@ function Alerts() {
                     {/* Create Alert Form */}
                     <div className="card" style={{ marginBottom: 'var(--space-lg)' }}>
                         <h3 style={{ color: 'var(--color-accent)', marginBottom: 'var(--space-md)', fontSize: '0.95rem' }}>
-                            ➕ Create New Alert
+                            Create New Alert
                         </h3>
                         <div className="grid-2" style={{ marginBottom: 'var(--space-md)', gap: 'var(--space-sm)' }}>
                             <div className="input-group">
@@ -208,7 +208,7 @@ function Alerts() {
                         </div>
                         <button className="btn btn-primary" onClick={handleCreateAlert}
                             disabled={creating || !formDataset || !formColumn || !formThreshold}>
-                            {creating ? '⏳ Creating...' : '🔔 Create Alert'}
+                            {creating ? 'Creating...' : 'Create Alert'}
                         </button>
                     </div>
 
@@ -236,11 +236,11 @@ function Alerts() {
                                     <div style={{ display: 'flex', gap: '0.4rem' }}>
                                         <button className="btn btn-secondary" onClick={() => handleCheckAlerts(a.dataset_id)}
                                             disabled={checking} style={{ padding: '0.3rem 0.7rem', fontSize: '0.75rem' }}>
-                                            {checking ? '⏳' : '🔍'} Check
+                                            {checking ? 'Checking…' : 'Check'}
                                         </button>
                                         <button className="btn btn-secondary" onClick={() => handleDeleteAlert(a.id)}
                                             style={{ padding: '0.3rem 0.7rem', fontSize: '0.75rem', color: '#EF4444' }}>
-                                            🗑
+                                            Delete
                                         </button>
                                     </div>
                                 </div>
@@ -252,7 +252,7 @@ function Alerts() {
                     {checkResult && (
                         <div className="card" style={{ marginTop: 'var(--space-md)', borderLeft: checkResult.triggered_count > 0 ? '3px solid #EF4444' : '3px solid #10B981' }}>
                             <h4 style={{ color: checkResult.triggered_count > 0 ? '#EF4444' : '#10B981', marginBottom: '0.5rem' }}>
-                                {checkResult.triggered_count > 0 ? `⚠️ ${checkResult.triggered_count} Alert(s) Triggered!` : '✅ No alerts triggered'}
+                                {checkResult.triggered_count > 0 ? `${checkResult.triggered_count} Alert(s) Triggered!` : 'No alerts triggered'}
                             </h4>
                             {checkResult.triggered?.map((t, i) => (
                                 <div key={i} style={{ fontSize: '0.85rem', color: 'var(--color-text-secondary)', marginBottom: '4px' }}>
@@ -269,7 +269,7 @@ function Alerts() {
                 <div>
                     <div className="card" style={{ marginBottom: 'var(--space-lg)' }}>
                         <h3 style={{ color: 'var(--color-accent)', marginBottom: 'var(--space-md)', fontSize: '0.95rem' }}>
-                            📧 Schedule a Report
+                            Schedule a Report
                         </h3>
                         <div className="grid-2" style={{ marginBottom: 'var(--space-md)', gap: 'var(--space-sm)' }}>
                             <div className="input-group">
@@ -293,7 +293,7 @@ function Alerts() {
                         <div className="input-group" style={{ marginBottom: 'var(--space-md)' }}>
                             <label>Query to Run</label>
                             <input className="input-field" type="text" value={schedQuery}
-                                onChange={e => setSchedQuery(e.target.value)} placeholder="e.g., Show average sales by region" />
+                                onChange={e => setSchedQuery(e.target.value)} placeholder="Average sales by region" />
                         </div>
                         <div className="input-group" style={{ marginBottom: 'var(--space-md)' }}>
                             <label>Email (for delivery)</label>
@@ -302,7 +302,7 @@ function Alerts() {
                         </div>
                         <button className="btn btn-primary" onClick={handleCreateSchedule}
                             disabled={schedulingActive || !schedDataset || !schedQuery}>
-                            {schedulingActive ? '⏳...' : '📧 Create Schedule'}
+                            {schedulingActive ? 'Scheduling…' : 'Create Schedule'}
                         </button>
                     </div>
 
@@ -328,7 +328,7 @@ function Alerts() {
                                     </div>
                                     <button className="btn btn-secondary" onClick={() => handleDeleteSchedule(s.id)}
                                         style={{ padding: '0.3rem 0.7rem', fontSize: '0.75rem', color: '#EF4444' }}>
-                                        🗑
+                                        Delete
                                     </button>
                                 </div>
                             ))}
@@ -341,7 +341,7 @@ function Alerts() {
             {activeTab === 'notifications' && (
                 <div>
                     <h3 style={{ color: 'var(--color-accent)', marginBottom: 'var(--space-md)', fontSize: '0.95rem' }}>
-                        📬 Alert History ({notifications.length})
+                        Alert History ({notifications.length})
                     </h3>
                     {notifications.length === 0 ? (
                         <div className="card" style={{ textAlign: 'center', padding: '2rem', color: 'var(--color-text-muted)' }}>

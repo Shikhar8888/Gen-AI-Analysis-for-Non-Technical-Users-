@@ -12,7 +12,6 @@ import { AuthProvider } from './context/AuthContext'
 import { DashboardProvider } from './context/DashboardContext'
 import ProtectedRoute from './components/ProtectedRoute'
 import Navbar from './components/Navbar'
-import {BrandOpening} from './components/Identity'
 import ErrorBoundary from './components/ErrorBoundary'
 import Explorer, {guides} from './components/Explorer'
 import CommandMenu from './components/CommandMenu'
@@ -38,12 +37,8 @@ const WhatIf = lazy(() => import('./pages/WhatIf'))
 function App() {
     return (
         <AuthProvider>
-            <BrandOpening/>
             <DashboardProvider>
                 <BrowserRouter>
-                    {/* Animated mesh background */}
-                    <div className="mesh-bg" />
-
                     <div className="app-container">
                         <Navbar /><CommandMenu />
                         <main className="main-content">

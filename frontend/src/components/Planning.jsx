@@ -43,7 +43,7 @@ function Projection({base, scenario, measure}) {
                     <XAxis dataKey="position" type="number" ticks={ticks} tickFormatter={v=>labels.get(v)}
                         domain={['dataMin','dataMax']} minTickGap={12} tickMargin={10} tickLine={false} stroke="var(--color-text-muted)"/>
                     <YAxis width={60} tickFormatter={short} domain={['auto','auto']} axisLine={false} tickLine={false} stroke="var(--color-text-muted)"/>
-                    <Tooltip contentStyle={{background:'var(--color-bg-card)',borderRadius:12,borderColor:'var(--color-border)'}}
+                    <Tooltip isAnimationActive={false} contentStyle={{background:'var(--color-bg-card)',borderRadius:12,borderColor:'var(--color-border)'}}
                         labelFormatter={v=>labels.get(v)} formatter={number}/>
                     <Line dataKey="actual" name="Actual" stroke="var(--observed)" strokeWidth={2.8} dot={history.length<32} isAnimationActive={false}/>
                     <Line dataKey="estimate" name={scenario?'Baseline':'Projected'} stroke="var(--projected)" strokeWidth={3} strokeDasharray="6 4" isAnimationActive={false}/>
