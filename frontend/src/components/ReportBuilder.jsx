@@ -37,11 +37,11 @@ function ReportBuilder({ open, onClose, query, result, insights, narration }) {
             pdf.setFont('helvetica', 'bold')
             pdf.setFontSize(28)
             pdf.setTextColor(210, 187, 255)
-            pdf.text('AI Analysis Platform', pageW / 2, 60, { align: 'center' })
+            pdf.text('Aether AI', pageW / 2, 60, { align: 'center' })
 
             pdf.setFontSize(14)
             pdf.setTextColor(149, 141, 161)
-            pdf.text('Generative AI Data Analysis Report', pageW / 2, 72, { align: 'center' })
+            pdf.text('Data Analytics Platform', pageW / 2, 72, { align: 'center' })
 
             // Divider line
             pdf.setDrawColor(124, 58, 237)
@@ -63,7 +63,7 @@ function ReportBuilder({ open, onClose, query, result, insights, narration }) {
 
             // Footer
             pdf.setFontSize(8)
-            pdf.text('Powered by Generative AI Analysis Platform', pageW / 2, pageH - 15, { align: 'center' })
+            pdf.text('Analysis report created with Aether AI', pageW / 2, pageH - 15, { align: 'center' })
 
             // ── Page 2: Insights ────────────────────────────────
             pdf.addPage()

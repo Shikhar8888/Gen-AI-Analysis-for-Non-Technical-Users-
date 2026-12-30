@@ -157,7 +157,7 @@ export default function Planning({scenario=false}) {
     const options = list=>list.map(name=><option key={name}>{name}</option>)
     const opposite = (scenario?'/forecast':'/what-if')+(id?'?dataset='+encodeURIComponent(id):'')
     return <section className="lab">
-        <header><div><div className="eyebrow">Aether / Planning</div><h1>{scenario?'What if?':'Forecast'}</h1></div>
+        <header><div><div className="eyebrow">Aether AI / Planning</div><h1>{scenario?'What if?':'Forecast'}</h1></div>
             <Link to={opposite}>{scenario?'Open Forecast':'Try What-If'} ↗</Link></header>
         <p>{scenario?'Test changes in order on a copy. Missing values stay blank and other columns stay unchanged.':'Estimate future values from a date series, a numeric sequence or the order of your file.'}</p>
         <form onSubmit={submit} onChange={()=>{setResult(null);setError('')}}>

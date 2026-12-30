@@ -15,7 +15,7 @@ function ProtectedRoute({ children }) {
         return (
             <div className="workspace-start" role="status">
                 <div className="spinner" />
-                <strong>Opening your workspace…</strong>
+                <strong>Opening your Aether AI workspace…</strong>
                 <p>After a quiet period the server can take about a minute to start.</p>
                 <a href="/demo">Explore a sample report</a>
             </div>

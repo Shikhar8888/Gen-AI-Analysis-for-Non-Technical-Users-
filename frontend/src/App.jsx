@@ -12,6 +12,7 @@ import { AuthProvider } from './context/AuthContext'
 import { DashboardProvider } from './context/DashboardContext'
 import ProtectedRoute from './components/ProtectedRoute'
 import Navbar from './components/Navbar'
+import {BrandOpening} from './components/Identity'
 import ErrorBoundary from './components/ErrorBoundary'
 import Explorer, {guides} from './components/Explorer'
 import CommandMenu from './components/CommandMenu'
@@ -37,6 +38,7 @@ const WhatIf = lazy(() => import('./pages/WhatIf'))
 function App() {
     return (
         <AuthProvider>
+            <BrandOpening/>
             <DashboardProvider>
                 <BrowserRouter>
                     {/* Animated mesh background */}
@@ -47,7 +49,7 @@ function App() {
                         <main className="main-content">
                           <ErrorBoundary>
                             <div className="page-animate">
-                            <Suspense fallback={<p role="status">Loading workspace…</p>}>
+                            <Suspense fallback={<p role="status">Opening Aether AI…</p>}>
                             <Routes>
                                 <Route path="/demo" element={<Explorer />} />
                                 {Object.keys(guides).map(slug=><Route key={slug} path={'/'+slug} element={<Explorer key={slug} />} />)}

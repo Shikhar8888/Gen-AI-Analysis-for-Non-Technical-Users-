@@ -15,6 +15,7 @@ import './styles/raceMotion.css'
 import './styles/palettes.css'
 import './styles/galleryFinish.css'
 import './styles/reportFinish.css'
+import './styles/identity.css'
 
 ReactDOM.createRoot(document.getElementById('root')).render(
     <React.StrictMode>

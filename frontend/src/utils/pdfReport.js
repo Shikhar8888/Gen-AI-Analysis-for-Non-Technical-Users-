@@ -72,12 +72,12 @@ export async function generateQueryPDF(result) {
     doc.setFontSize(18)
     doc.setFont('helvetica', 'bold')
     doc.setTextColor(120, 160, 255)
-    doc.text('AI Analysis Report', margin, 16)
+    doc.text('Aether AI', margin, 16)
 
     doc.setFontSize(9)
     doc.setFont('helvetica', 'normal')
     doc.setTextColor(140, 140, 180)
-    doc.text('Generative AI Data Analysis Platform', margin, 23)
+    doc.text('Data Analytics Platform', margin, 23)
 
     const ts = new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })
     doc.text(`Generated: ${ts}`, pageW - margin - 1, 23, { align: 'right' })
@@ -200,7 +200,7 @@ export async function generateQueryPDF(result) {
         doc.setFontSize(7.5)
         doc.setFont('helvetica', 'normal')
         doc.setTextColor(100, 100, 140)
-        doc.text('Generative AI Analysis Platform — Academic Project', margin, pageH - 3)
+        doc.text('Aether AI · Data Analytics Platform', margin, pageH - 3)
         doc.text(`Page ${p} of ${totalPages}`, pageW - margin, pageH - 3, { align: 'right' })
     }
 

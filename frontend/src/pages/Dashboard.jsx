@@ -145,6 +145,9 @@ function Dashboard() {
             const scale = Math.min((pageSize.getWidth()-16)/canvas.width,(pageSize.getHeight()-16)/canvas.height)
             const width = canvas.width*scale
             pdf.addImage(canvas, 'PNG', (pageSize.getWidth()-width)/2, 8, width, canvas.height*scale)
+            pdf.setFontSize(8)
+            pdf.setTextColor(64, 67, 94)
+            pdf.text('Aether AI · Data Analytics Platform', pageSize.getWidth()/2, pageSize.getHeight()-3, {align:'center'})
         }
         pdf?.save('dashboard-report.pdf')
     }, [])
@@ -171,7 +174,7 @@ function Dashboard() {
         <div>
             <header className="dashboard-heading">
                 <div><h1 className="page-title">Dashboard</h1>
-                    <p className="page-subtitle">{user.username}’s analysis workspace</p></div>
+                    <p className="page-subtitle">{user.username}’s Aether AI workspace</p></div>
                 <Link className="workspace-upload" to="/upload">Upload a dataset <span aria-hidden="true">↑</span></Link>
             </header>
 

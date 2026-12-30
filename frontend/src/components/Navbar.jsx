@@ -3,7 +3,14 @@ import { Link, NavLink, useLocation } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import NotificationBell from './NotificationBell'
 import PalettePicker from './PalettePicker'
+import {Identity,platform} from './Identity'
 import { NAV_GROUPS } from './workspaceTools'
+
+const titles = {
+    ...Object.fromEntries(NAV_GROUPS.flatMap(group=>group.items).map(item=>[item.to,item.label])),
+    '/login':'Sign in','/register':'Create account','/account':'Profile','/snapshot':'Shared report',
+    '/demo':'Sample report','/overview':'Instant report',
+}
 
 export default function Navbar() {
     const { user } = useAuth()
@@ -23,6 +30,12 @@ export default function Navbar() {
     useEffect(() => {
         window.scrollTo({ top: 0, behavior: 'instant' })
     }, [pathname, search])
+
+    useEffect(()=>{
+        const name=titles[pathname] || pathname.slice(1).replaceAll('-',' ').replace(/\b\w/g,c=>c.toUpperCase())
+            .replace(/\b(Ai|Csv|Pdf)\b/g,word=>word.toUpperCase())
+        document.title=name ? name+' · '+platform : platform
+    },[pathname])
 
     useEffect(() => {
         function dismiss(event) {
@@ -53,8 +66,8 @@ export default function Navbar() {
 
     return <header className="store-bar">
         <nav className="store-nav" aria-label="Main navigation">
-            <Link className="store-brand" to={user ? '/dashboard' : '/'} aria-label={user ? 'Aether dashboard' : 'Aether home'}>
-                <svg className="race-symbol" viewBox="0 0 48 30" aria-hidden="true"><path fill="currentColor" d="M2 28 23 2h10L12 28zm13 0L35 3l11 25H34l-3-8-6 8z"/></svg>Aether
+            <Link className="store-brand" to={user ? '/dashboard' : '/'} aria-label={platform+(user?' dashboard':' home')}>
+                <Identity/>
             </Link>
             <NavLink className="nav-extra nav-first" to={user?'/dashboard':'/'}>{user?'Dashboard':'Overview'}</NavLink>
             <details ref={menu} className="store-tools">

@@ -60,7 +60,7 @@ async def lifespan(app: FastAPI):
 
 # ── FastAPI Application ───────────────────────────────────
 app = FastAPI(
-    title="Generative AI Analysis Platform",
+    title="Aether AI · Data Analytics Platform",
     description="Natural-language data analysis for non-technical business users",
     version="1.0.0",
     lifespan=lifespan,
@@ -149,9 +149,9 @@ if os.environ.get("FRONTEND_DIST"):
         if page in guides:
             title = page.replace("-", " ").title().replace("Ai ", "AI ").replace("Csv", "CSV").replace("Pdf","PDF")
             html = (site / "index.html").read_text(encoding="utf8").replace(
-                "Aether · Analysis workspace", f"{title} · Aether").replace(
-                "AI-powered data analysis platform for non-technical business users",
-                f"Try Aether’s {title} with an interactive sample spreadsheet. Filter, chart and print a report.")
+                "Aether AI · Data Analytics Platform", f"{title} · Aether AI · Data Analytics Platform").replace(
+                "Explore spreadsheets, ask questions, build charts and forecast trends with Aether AI.",
+                f"Try {title} with Aether AI and an interactive sample spreadsheet. Filter, chart and print a report.")
             return HTMLResponse(html, headers={"Cache-Control":"no-cache"})
         return FileResponse(site / "index.html", headers={"Cache-Control": "no-cache"})
 else:

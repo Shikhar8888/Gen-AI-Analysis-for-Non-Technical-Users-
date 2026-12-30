@@ -14,7 +14,7 @@ import RevenueReplay from '../components/RevenueReplay'
 const months = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')
 const features = [
     { image: car, label: 'AI data analysis', title: 'Data at', accent: 'full speed.',
-        copy: 'Turn a spreadsheet into a dashboard. Ask questions in plain English and see the numbers behind each chart.',
+        copy: 'Turn a spreadsheet into a dashboard with Aether AI. Ask questions in plain English and see the numbers behind each chart.',
         to: '/upload', action: 'Upload a dataset' },
     { image: helmet, label: 'Query & chat', title: 'Ask your', accent: 'next question.',
         copy: 'Find your top products, compare regions or follow a trend. Ask Gemini about the data in your file.',
@@ -100,7 +100,7 @@ function Showcase({loading}) {
                 setPaused(true)
             }
         }}
-        aria-label="Aether features" aria-roledescription="carousel"
+        aria-label="Aether AI features" aria-roledescription="carousel"
         onTouchStart={e=>{gesture.current=e.touches[0]}}
         onTouchEnd={e=>{
             const start=gesture.current, end=e.changedTouches[0]
@@ -180,6 +180,6 @@ export default function StoreHome() {
         <Showcase loading={loading}/>
         <RevenuePreview/>
         <Gallery/><WorkspaceGallery/>
-        <footer className="race-footer"><span>Aether / Data studio</span><a href="#top">Back to top ↑</a></footer>
+        <footer className="race-footer"><span>Aether AI · Data Analytics Platform</span><a href="#top">Back to top ↑</a></footer>
     </>
 }

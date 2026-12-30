@@ -1,0 +1,146 @@
+/* One lockup, sized by its context. Both faces are served locally. */
+.identity {
+    display:inline-flex; align-items:center; gap:.38em; vertical-align:middle;
+    color:white; font-style:normal; text-align:left; text-transform:none; line-height:1;
+}
+.identity-mark { width:1.85em; flex:none; color:var(--race) }
+.identity-type { display:grid; justify-items:start; gap:.2em; white-space:nowrap }
+.identity-name {
+    display:block; padding-right:.08em;
+    font:900 1em/.92 'Archivo Black','Arial Black',sans-serif;
+    transform:skewX(-10deg); letter-spacing:-.046em; text-transform:uppercase;
+}
+.identity-name b { color:var(--race); font-weight:inherit }
+.identity-description {
+    color:#e3e8ff; font:600 .48em/1.2 var(--font-family); letter-spacing:.018em;
+}
+.store-bar .store-nav .store-brand {
+    font-size:clamp(22px,1.68vw,26px); transform:none; letter-spacing:normal; flex:none;
+}
+.account-shell #account-title { font-size:clamp(2.5rem,4.4vw,3.9rem); margin:0; line-height:1 }
+#account-title .identity-description {
+    font-size:clamp(.86rem,1.06vw,1.05rem); letter-spacing:.115em; text-transform:uppercase;
+}
+.account-shell .account-intro { margin:20px 0 25px }
+.account-intro strong { color:#fff; font-weight:700 }
+.account-switch a { white-space:nowrap }
+.dashboard-heading .page-subtitle { overflow-wrap:anywhere }
+.store-nav .notification-bell-container { position:static }
+.store-nav .notification-dropdown { right:0; top:calc(100% + 8px); max-width:100% }
+
+/* The opening lives above the router and doesn't change the page layout. */
+.brand-opening {
+    position:fixed; inset:0; z-index:10000; display:grid; place-items:center;
+    width:100%; height:100%; margin:0; padding:0; border:0; border-radius:0;
+    overflow:hidden; isolation:isolate; cursor:pointer; color:white; font-family:var(--font-family);
+    background:
+        radial-gradient(ellipse 85% 95% at 50% 12%,var(--dusk),transparent),
+        var(--ink);
+    box-shadow:0 4px var(--race),0 -3px var(--race);
+    animation:opening-drop 1.56s both;
+}
+.brand-opening[data-reveal=true] { animation:opening-leave .49s cubic-bezier(.65,0,.28,1) both }
+.brand-opening::before {
+    content:''; position:absolute; inset:0; pointer-events:none; z-index:-1;
+    background:radial-gradient(circle,#ffffff28 .7px,transparent 1px) center/15px 15px;
+    mask-image:linear-gradient(120deg,black,transparent 44%,transparent 60%,black);
+}
+.opening-waves {
+    position:absolute; width:100%; height:82%; top:9%; z-index:-1;
+    mask-image:radial-gradient(ellipse 48% 58%,transparent 48%,#000 100%);
+    animation:trace-waves 1.26s .06s cubic-bezier(.28,.6,.16,1) both;
+}
+.opening-center { display:grid; justify-items:center; gap:clamp(20px,4vh,46px) }
+.opening-center .identity { flex-direction:column; font-size:min(13.2vw,14vh,156px); gap:.23em }
+.opening-center .identity-mark {
+    width:1.08em; overflow:visible;
+}
+.opening-center .identity-mark path { animation:mark-in .52s .1s cubic-bezier(.16,.9,.27,1.1) both }
+.opening-center .identity-mark path + path { animation-delay:.18s }
+.opening-center .identity-type { justify-items:center; gap:.19em }
+.opening-center .identity-name { animation:identity-in .55s .2s cubic-bezier(.16,.9,.27,1.1) both }
+.opening-center .identity-name b { display:inline-block; animation:identity-in .48s .31s cubic-bezier(.16,.9,.27,1.12) both }
+.opening-center .identity-description {
+    text-transform:uppercase; font-size:clamp(11px,.156em,24px); letter-spacing:.265em;
+    padding-left:.265em; animation:identity-reveal .49s .44s ease-out both;
+}
+.opening-welcome {
+    font-size:clamp(1rem,1.65vw,1.6rem); line-height:1.5; color:#e3e8ff;
+    max-width:87vw; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+    animation:identity-in .4s .57s ease-out both;
+}
+.opening-welcome strong { color:var(--race) }
+.opening-skip {
+    position:absolute; right:max(5vw,20px); bottom:max(6%,env(safe-area-inset-bottom));
+    display:flex; align-items:center; gap:10px; color:white; font:600 .87rem var(--font-family);
+}
+.opening-skip span {
+    border:1px solid #ffffff66; border-radius:50%; display:grid;
+    width:32px; height:32px; place-items:center; color:var(--race); font:1.16rem Arial;
+}
+@keyframes opening-drop {
+    0% { transform:translateY(calc(-100% - 6px)); animation-timing-function:cubic-bezier(.2,.72,.18,1) }
+    26%,100% { transform:translateY(0) }
+}
+@keyframes opening-leave { to { transform:translateY(calc(100% + 6px)) } }
+@keyframes mark-in { from { opacity:0; translate:16px -20px } to { opacity:1; translate:0 0 } }
+@keyframes trace-waves {
+    from { opacity:0; clip-path:inset(0 100% 0 0); translate:0 10% }
+    to { opacity:1; clip-path:inset(0); translate:0 0 }
+}
+@keyframes identity-in { from { opacity:0; translate:0 -36px } to { opacity:1; translate:0 0 } }
+@keyframes identity-reveal { from { clip-path:inset(0 49.9%) } to { clip-path:inset(0 0) } }
+@media (prefers-reduced-motion:no-preference) {
+    .store-tools[open] .tools-menu,.store-actions .palette-picker[open] .palette-panel,.store-nav .notification-dropdown {
+        animation:identity-menu .34s cubic-bezier(.16,.75,.23,1) both;
+    }
+    @keyframes identity-menu {
+        from { opacity:0; translate:0 -12px; clip-path:inset(0 0 80%) }
+        to { opacity:1; translate:0 0; clip-path:inset(-10% -25% -70%) }
+    }
+    /* Start the content as the curtain leaves, including on direct sign-ins to a tool. */
+    .brand-opening[data-reveal=false] ~ .app-container :is(
+        .account-form-inner h1,.account-intro,.account-form,.account-switch,.sales-trend,.sample-insight,
+        .dashboard-heading h1,.analysis-intro h1,.lab>header h1,.explorer h1,.race-copy h1 em i
+    ) { animation-play-state:paused }
+    .account-shell :is(.account-intro,.account-form,.account-switch,.sample-insight) {
+        animation:identity-in .52s .13s cubic-bezier(.18,.74,.3,1) backwards;
+    }
+    .account-shell .account-form { animation-delay:.2s }
+    .account-shell .account-switch { animation-delay:.27s }
+    .account-shell .sales-trend { animation:chart-sweep .8s .25s cubic-bezier(.2,.65,.3,1) backwards }
+    .account-shell .sample-insight { animation-delay:.57s }
+    @keyframes chart-sweep { from { clip-path:inset(0 100% 0 0) } to { clip-path:inset(0) } }
+    .store-tools[open] .tools-menu section { animation:identity-in .34s .04s cubic-bezier(.19,.73,.28,1) backwards }
+    .store-tools[open] .tools-menu section:nth-child(2) { animation-delay:.085s }
+    .store-tools[open] .tools-menu section:nth-child(3) { animation-delay:.13s }
+    .store-tools summary svg { transition:transform .24s }
+    .store-brand .identity-mark { transition:translate .24s }
+    .store-brand:hover .identity-mark { translate:0 -3px }
+}
+@media (prefers-reduced-motion:reduce),print { .brand-opening { display:none } }
+
+/* Keep the full name and description, even at narrow phone widths. */
+@media (max-width:740px) {
+    .store-bar .store-nav { gap:12px }
+    .store-bar .store-nav .store-brand { font-size:20px }
+    .store-brand .identity-description { font-size:10px }
+}
+@media (max-width:510px) {
+    .store-bar .store-nav { flex-wrap:wrap; row-gap:0; padding:0 0 4px }
+    .store-bar .store-nav .store-brand { width:100%; justify-content:center; height:40px; font-size:clamp(17px,5vw,20px) }
+    .store-brand .identity-type { display:flex; align-items:center; gap:11px }
+    .store-brand .identity-description {
+        padding-left:10px; border-left:1px solid #ffffff57; letter-spacing:0; font-size:11px;
+    }
+    .store-brand .identity-mark { width:1.5em }
+    .store-nav .store-tools { margin-right:auto }
+    .account-shell #account-title { font-size:clamp(2.2rem,12vw,3.45rem) }
+    #account-title .identity-description { font-size:clamp(11px,3.35vw,15px); letter-spacing:.085em }
+    .opening-waves { height:52%; top:23% }
+    .opening-center .identity { gap:.48em }
+    .opening-center .identity-mark { width:1.45em }
+    .opening-center .identity-type { gap:.3em }
+    .opening-center .identity-description { font-size:clamp(10px,2.9vw,14px); letter-spacing:.18em }
+    .race-footer { flex-wrap:wrap; gap:12px }
+}

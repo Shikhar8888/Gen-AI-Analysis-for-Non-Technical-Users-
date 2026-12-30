@@ -5,7 +5,7 @@ import { useAuth } from '../hooks/useAuth'
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import '../styles/account.css'
 import api from '../api/axiosClient'
-import {useReducedMotion} from './TrackMotion'
+import {Identity} from './Identity'
 
 function GoogleButton({openSession,setError}){
     const target=React.useRef(null)
@@ -40,7 +40,6 @@ const sales = [
 ]
 
 function WorkspacePreview() {
-    const reduced = useReducedMotion()
     return (
         <aside className="workspace-preview" aria-label="Sample analysis">
             <div className="preview-heading">
@@ -55,15 +54,15 @@ function WorkspacePreview() {
                         <AreaChart data={sales.map(([month, value]) => ({ month, value }))} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
                             <defs>
                                 <linearGradient id="sales-fill" x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="0%" stopColor="#c6ef16" stopOpacity={0.34} />
-                                    <stop offset="100%" stopColor="#c6ef16" stopOpacity={0.02} />
+                                    <stop offset="0%" stopColor="var(--race)" stopOpacity={0.34} />
+                                    <stop offset="100%" stopColor="var(--race)" stopOpacity={0.02} />
                                 </linearGradient>
                             </defs>
                             <CartesianGrid stroke="#383e40" vertical={false} strokeDasharray="3 5" />
                             <XAxis dataKey="month" tickLine={false} axisLine={false} tick={{ fill: '#c5cbd0', fontSize: 11 }} />
                             <YAxis width={44} ticks={[0, 15, 30, 45]} domain={[0, 45]} tickFormatter={v => '$' + v + 'k'} tickLine={false} axisLine={false} tick={{ fill: '#c5cbd0', fontSize: 10 }} />
                             <Tooltip formatter={v => ['$' + (v * 1000).toLocaleString(), 'Sales']} contentStyle={{ color: '#1d1d1f' }} />
-                            <Area dataKey="value" type="linear" stroke="#cef508" strokeWidth={3} fill="url(#sales-fill)" fillOpacity={1} dot={{ r: 3.5, fill: "white", strokeWidth: 2 }} isAnimationActive={!reduced} animationDuration={740} />
+                            <Area dataKey="value" type="linear" stroke="var(--race)" strokeWidth={3} fill="url(#sales-fill)" fillOpacity={1} dot={{ r: 3.5, fill: "white", strokeWidth: 2 }} isAnimationActive={false} />
                         </AreaChart>
                     </ResponsiveContainer>
                 </div>
@@ -117,15 +116,15 @@ export default function AccountPage({ registering = false }) {
         }
     }
 
-    const title = registering ? 'Create your account' : 'Welcome back'
     const action = registering ? 'Create account' : 'Sign in'
     return (
         <div className="account-shell">
             <section className="account-form-panel" aria-labelledby="account-title">
                 <div className="account-form-inner">
-                    <h1 id="account-title">{title}</h1>
-                    <p className="account-intro">{registering ? 'Register with your Gmail address and a password for Aether.'
-                            : 'Sign in to your Aether analysis workspace.'}</p>
+                    <h1 id="account-title"><Identity mark={false}/></h1>
+                    <p className="account-intro">{registering
+                        ? <><strong>Create an account</strong> with your Gmail address to start exploring your data.</>
+                        : <><strong>Sign in</strong> to ask questions about your data, build charts, and forecast trends.</>}</p>
                     <form className="account-form" onSubmit={submit}>
                         <label>{registering ? 'Username' : 'Email or username'}
                             <input value={username} onChange={e => setUsername(e.target.value)} autoComplete="username" autoCapitalize="none"
@@ -140,7 +139,7 @@ export default function AccountPage({ registering = false }) {
                                 pattern="(?=[A-Za-z0-9.]{6,30}@)[A-Za-z0-9]+([.][A-Za-z0-9]+)*@[Gg][Mm][Aa][Ii][Ll][.][Cc][Oo][Mm]"
                                 title="Use a Gmail address with 6–30 letters, numbers or single periods before @gmail.com." required />
                         </label>}
-                        <label htmlFor="account-password">Aether password</label>
+                        <label htmlFor="account-password">Aether AI password</label>
                         <div className="account-password">
                             <input id="account-password" type={visible ? 'text' : 'password'}
                                 value={password} onChange={e => setPassword(e.target.value)}
@@ -156,7 +155,7 @@ export default function AccountPage({ registering = false }) {
                         </button>
                     </form><GoogleButton openSession={openSession} setError={setError}/>
                     <p className="account-switch">
-                        {registering ? 'Already have an account?' : 'New to Aether?'}{' '}
+                        {registering ? 'Already have an account?' : 'New to Aether AI?'}{' '}
                         <Link state={state} to={registering ? '/login' : '/register'}>{registering ? 'Sign in' : 'Create an account'}</Link>
                     </p>
                 </div>
