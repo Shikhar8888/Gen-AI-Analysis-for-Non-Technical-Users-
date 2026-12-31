@@ -1,4 +1,5 @@
 """Optional private S3-compatible storage. Existing Neon blobs stay readable."""
+import gzip
 import os
 from pathlib import Path
 from fastapi import HTTPException
@@ -11,6 +12,8 @@ def _bucket():
 
 
 def persist(db, record, contents):
+    # CSVs shrink ~5x: less Postgres storage and a far smaller bytea query in memory on a 512 MB instance.
+    contents = gzip.compress(contents, compresslevel=6, mtime=0)
     bucket = os.getenv("S3_BUCKET")
     if not bucket:
         if db.get(StoredObject, record.dataset_id):
@@ -26,11 +29,14 @@ def persist(db, record, contents):
 def restore(db, record):
     obj = db.get(StoredObject, record.dataset_id)
     if obj:
-        return _bucket().get_object(Bucket=obj.bucket, Key=obj.key)["Body"].read()
-    blob = db.get(DatasetFile, record.dataset_id)
-    if not blob:
-        raise HTTPException(410, "Source unavailable. Please upload a new copy.")
-    return blob.contents
+        data = _bucket().get_object(Bucket=obj.bucket, Key=obj.key)["Body"].read()
+    else:
+        blob = db.get(DatasetFile, record.dataset_id)
+        if not blob:
+            raise HTTPException(410, "Source unavailable. Please upload a new copy.")
+        data = bytes(blob.contents)
+    # Older uploads were stored uncompressed; CSV, xlsx (PK) and xls never start with the gzip magic.
+    return gzip.decompress(data) if data[:2] == b"\x1f\x8b" else data
 
 
 def discard(db, record):

@@ -229,3 +229,23 @@ def test_compare_matches_row_by_row_multiset_reference():
         assert got["summary"]["rows_removed"] == len(removed)
         assert [r["count"] for r in got["sample_removed"]] == a["count"].iloc[removed[:20]].tolist()
     assert compare_datasets(pd.DataFrame({"x": [1]}), pd.DataFrame({"y": [2]}))["summary"]["rows_added"] == 1
+
+
+def test_restore_reads_compressed_and_legacy_uncompressed_blobs():
+    import gzip
+    from types import SimpleNamespace
+    from services import storage
+    raw = b"City,Sales\nWest,2\nEast,6\n"
+    class DB:
+        def __init__(self, blob): self.blob = blob
+        def get(self, model, key): return self.blob if model is storage.DatasetFile else None
+    for stored in (gzip.compress(raw), raw, memoryview(raw)):
+        assert storage.restore(DB(SimpleNamespace(contents=stored)), SimpleNamespace(dataset_id="k")) == raw
+
+
+def test_row_counter_is_flagged_and_never_the_default_measure():
+    from services.overview import overview, Options
+    from services.schema_extractor import extract_schema
+    frame = pd.DataFrame({"rownames": range(1, 21), "month": [1, 2] * 10, "delay": [3.0] * 20, "carrier": ["A", "B"] * 10})
+    assert [c["row_number"] for c in extract_schema(frame)["columns"]] == [True, False, False, False]
+    assert "delay" in overview(frame, Options())["stats"][0][0]

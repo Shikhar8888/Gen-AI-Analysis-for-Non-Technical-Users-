@@ -35,6 +35,11 @@ def classify_column_type(series: pd.Series) -> str:
     return "categorical"
 
 
+def is_row_number(series: pd.Series) -> bool:
+    """A 1, 2, 3… counter saved with the data (rownames, Unnamed: 0): never a useful default measure."""
+    return bool(len(series) > 10 and pd.api.types.is_integer_dtype(series) and series.diff().iloc[1:].eq(1).all())
+
+
 def extract_column_metadata(df: pd.DataFrame) -> List[Dict[str, Any]]:
     """
     Extract metadata for every column: name, dtype,
@@ -51,6 +56,7 @@ def extract_column_metadata(df: pd.DataFrame) -> List[Dict[str, Any]]:
             "null_count": int(series.isnull().sum()),
             "unique_count": int(series.nunique()),
             "sample_values": series.dropna().head(5).tolist(),
+            "row_number": is_row_number(series),
         }
         metadata.append(info)
     return metadata

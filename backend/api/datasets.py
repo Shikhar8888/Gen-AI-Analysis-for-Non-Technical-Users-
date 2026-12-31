@@ -111,6 +111,8 @@ def upload_dataset(
     profile = create_data_profile(df)
     schema = extract_schema(df)
     schema_summary = generate_schema_summary(schema)
+    rows, columns = df.shape
+    del df  # free the frame (~4x file size) before the database write needs its own memory
 
     # ── Persist metadata to DB ────────────────────────────
     try:
@@ -119,8 +121,8 @@ def upload_dataset(
             dataset_id     = dataset_id,
             filename       = file.filename,
             filepath       = filepath,
-            row_count      = len(df),
-            column_count   = len(df.columns),
+            row_count      = rows,
+            column_count   = columns,
             schema_summary = schema_summary,
         )
         db.add(record)
@@ -136,8 +138,8 @@ def upload_dataset(
     return {
         "dataset_id":   dataset_id,
         "filename":     file.filename,
-        "row_count":    len(df),
-        "column_count": len(df.columns),
+        "row_count":    rows,
+        "column_count": columns,
         "profile":      profile,
         "schema":       schema,
         "message":      "Dataset uploaded and validated successfully",
