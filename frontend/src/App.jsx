@@ -12,9 +12,9 @@ import { AuthProvider } from './context/AuthContext'
 import { DashboardProvider } from './context/DashboardContext'
 import ProtectedRoute from './components/ProtectedRoute'
 import Navbar from './components/Navbar'
+import {BrandOpening} from './components/Identity'
 import ErrorBoundary from './components/ErrorBoundary'
 import Explorer, {guides} from './components/Explorer'
-import CommandMenu from './components/CommandMenu'
 const Workspace = lazy(()=>import('./pages/Workspace'))
 import StoreHome from './pages/StoreHome'
 import Login from './pages/Login'
@@ -37,10 +37,11 @@ const WhatIf = lazy(() => import('./pages/WhatIf'))
 function App() {
     return (
         <AuthProvider>
+            <BrandOpening/>
             <DashboardProvider>
                 <BrowserRouter>
                     <div className="app-container">
-                        <Navbar /><CommandMenu />
+                        <Navbar />
                         <main className="main-content">
                           <ErrorBoundary>
                             <div className="page-animate">

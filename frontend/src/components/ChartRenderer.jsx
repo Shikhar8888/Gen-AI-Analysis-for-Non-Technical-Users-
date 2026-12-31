@@ -19,8 +19,8 @@ import {
 } from 'recharts'
 
 // Keep the native colour picker, SVG marks and legend in sync on theme changes.
-const night = ['#b9cce3', '#8bbcb3', '#e6ba8a', '#b6a7d1', '#e4a3a4', '#bbc49e']
-const day = ['#435d79', '#39776f', '#9a6227', '#71618e', '#a34f54', '#697944']
+const night = ['#b5aaff', '#5addca', '#ffbc88', '#83caff', '#f397c3', '#c5db91']
+const day = ['#6552dc', '#11847d', '#b96825', '#2768b7', '#b64679', '#627b29']
 const lightTheme = () => document.documentElement.dataset.theme === 'light'
 function subscribeTheme(update) {
     const observer = new MutationObserver(update)

@@ -1,0 +1,84 @@
+/* The two phases keep the page reveal in step with the sliding panel. */
+.brand-opening {
+    position:fixed; inset:0; width:100%; height:100%; z-index:10000;
+    isolation:isolate; overflow:hidden; display:grid; place-items:center;
+    background:#111442; color:white; border:0; border-radius:0;
+    font-family:var(--font-family); padding:0; cursor:pointer;
+    animation:sky-drop 1.58s both;
+}
+.brand-opening::before {
+    content:''; position:absolute; inset:0; z-index:-2;
+    background:linear-gradient(180deg,#16114d25,#1717558c 62%,#0c124142),
+        url('../assets/aether-dawn.webp') center / 100% 100% no-repeat;
+}
+.brand-opening::after {
+    content:''; position:absolute; inset:0; z-index:-1;
+    background:radial-gradient(ellipse at 50% 35%,#8071ea49,transparent 58%);
+}
+.brand-opening[data-reveal=true] { animation:sky-exit .55s cubic-bezier(.69,0,.23,1) both }
+.opening-center {
+    display:grid; justify-items:center; align-content:center; width:min(92vw,980px);
+    padding-bottom:7svh; color:white; text-align:center;
+}
+.opening-center .aether-symbol { width:clamp(54px,min(9.4vh,12vw),96px); color:white; overflow:visible }
+.opening-center .aether-symbol path {
+    animation:mark-fold .62s cubic-bezier(.16,.8,.16,1.12) .1s backwards;
+}
+.opening-center .aether-symbol path:nth-child(2) { animation-delay:.2s }
+.opening-center .aether-symbol path:nth-child(3) { animation-delay:.28s }
+.opening-title {
+    font:600 min(14.4vw,14.5vh,146px)/1.1 var(--font-family);
+    letter-spacing:-.061em; margin:.14em 0 .21em; white-space:nowrap;
+    animation:opening-type .56s .22s cubic-bezier(.16,.8,.18,1) backwards;
+}
+.opening-title em {
+    font:italic 400 1.06em/.95 var(--font-editorial); letter-spacing:-.065em;
+    background:linear-gradient(120deg,#bde7ff,#f0d8ff 57%,#ffcfb8);
+    padding-right:.14em; -webkit-background-clip:text; background-clip:text; color:transparent;
+}
+.opening-description {
+    color:#eeeaff; font:550 clamp(.66rem,1.34vw,1.06rem)/1.45 var(--font-family);
+    letter-spacing:.25em; padding-left:.25em; text-transform:uppercase;
+    animation:opening-text .6s .4s cubic-bezier(.19,.78,.26,1) backwards;
+}
+.opening-welcome {
+    margin-top:clamp(14px,3.8vh,36px); max-width:88vw; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+    color:#f6f4ff; font-size:clamp(1rem,1.6vw,1.38rem); letter-spacing:-.02em;
+    animation:opening-type .42s .58s ease-out backwards;
+}
+.opening-welcome strong { font-weight:650 }
+.opening-orbit {
+    position:absolute; bottom:3%; width:100%; height:29%; left:0;
+    pointer-events:none; z-index:-1;
+}
+.opening-orbit>path { stroke-dasharray:1; animation:trace-signal 1.32s .13s cubic-bezier(.34,.03,.24,1) backwards }
+.opening-orbit circle {
+    animation:ignite .52s calc(.42s + var(--i)*92ms) ease-out backwards;
+    transform-origin:center; transform-box:fill-box;
+    filter:drop-shadow(0 0 5px #fff);
+}
+.opening-skip {
+    position:absolute; bottom:max(22px,4.7vh); right:max(20px,4vw);
+    display:flex; gap:10px; align-items:center; padding:9px 16px;
+    font-size:.86rem; font-weight:500; color:white; border:1px solid #ffffff52;
+    background:#11143263; border-radius:100px;
+}
+@keyframes sky-drop {
+    0% { transform:translateY(-100%); animation-timing-function:cubic-bezier(.2,.73,.15,1) }
+    25%,100% { transform:translateY(0) }
+}
+@keyframes sky-exit { to { transform:translateY(100%) } }
+@keyframes opening-type { from { opacity:0; translate:0 -26px } }
+@keyframes opening-text { from { opacity:0; clip-path:inset(0 50%) } to { opacity:1; clip-path:inset(0) } }
+@keyframes mark-fold { from { opacity:0; translate:12px -18px } }
+@keyframes trace-signal { from { stroke-dashoffset:1 } to { stroke-dashoffset:0 } }
+@keyframes ignite { from { opacity:0; scale:.1 } 55% { scale:1.8 } }
+@media(max-aspect-ratio:1/1) {
+    .brand-opening::before { background-size:cover,185% 100%; background-position:center,22% center }
+    .opening-description { letter-spacing:.17em }
+}
+@media(max-height:440px) {
+    .opening-center .aether-symbol { width:36px }
+    .opening-orbit { height:16% }
+}
+@media(prefers-reduced-motion:reduce),print { .brand-opening { display:none } }

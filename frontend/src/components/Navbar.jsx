@@ -2,6 +2,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import NotificationBell from './NotificationBell'
+import CommandMenu from './CommandMenu'
 import {Identity,platform} from './Identity'
 import { NAV_GROUPS } from './workspaceTools'
 
@@ -22,9 +23,10 @@ export default function Navbar() {
 
     useLayoutEffect(() => {
         document.documentElement.dataset.theme = isDark ? '' : 'light'
-        document.querySelector('meta[name="theme-color"]')?.setAttribute('content',isDark?'#191a1c':'#ffffff')
+        const sky = ['/', '/login', '/register'].includes(pathname)
+        document.querySelector('meta[name="theme-color"]')?.setAttribute('content',sky ? '#101443' : isDark ? '#161732' : '#f8f8ff')
         localStorage.setItem('theme', isDark ? 'dark' : 'light')
-    }, [isDark])
+    }, [isDark,pathname])
 
     useEffect(() => {
         window.scrollTo({ top: 0, behavior: 'instant' })
@@ -79,6 +81,7 @@ export default function Navbar() {
             <NavLink className="nav-extra" to={user?'/query':'/demo'}>{user?'Query':'Sample report'}</NavLink>
             {user && <NavLink className="nav-extra" to="/forecast">Forecast</NavLink>}
             <div className="store-actions">
+                <CommandMenu/>
                 {user ? <>
                     <NotificationBell />
                     <button className="theme-control" onClick={() => setIsDark(value => !value)}

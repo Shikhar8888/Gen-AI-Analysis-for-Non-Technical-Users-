@@ -14,6 +14,7 @@ const monthName = new Intl.DateTimeFormat('en-US', { month: 'long', timeZone: 'U
 function RevenuePreview() {
     const [rows, setRows] = useState(null)
     const [selected, setSelected] = useState(null)
+    const [line, setLine] = useState(false)
 
     useEffect(() => {
         let active = true
@@ -35,27 +36,43 @@ function RevenuePreview() {
     const total = rows.reduce((sum, row) => sum + row.value, 0)
     const peak = rows.reduce((best, row) => row.value > best.value ? row : best)
     const ceiling = Math.max(10000, Math.ceil(peak.value / 10000) * 10000)
+    const points = rows.map(({value},i) => [100*(i+.5)/rows.length, 100*(1-value/ceiling)])
+    const path = 'M' + points.map(pair=>pair.join(' ')).join(' L')
 
     return <figure className="home-preview">
-        <figcaption>
-            <span>Revenue by month</span>
-            <small>Sales sample · {year}</small>
-        </figcaption>
+        <figcaption><span className="sample-label">Sales sample · {year}</span>
+            <span>Revenue by month</span></figcaption>
+        <div className="view-switch" role="group" aria-label="Revenue chart type">
+            <button type="button" aria-pressed={!line} aria-label="Bar chart" title="Bar chart" onClick={()=>setLine(false)}>
+                <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" aria-hidden="true"><path d="M4 16V9m6 7V4m6 12V7"/></svg>
+            </button>
+            <button type="button" aria-pressed={line} aria-label="Line chart" title="Line chart" onClick={()=>setLine(true)}>
+                <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m2 15 5-7 4 4 7-9"/></svg>
+            </button>
+        </div>
         <div className="home-revenue" aria-live="polite" aria-atomic="true">
-            <strong>{number.format(selected?.value ?? total)}</strong>
+            <strong key={selected?.group || 'all'}>{number.format(selected?.value ?? total)}</strong>
             <span>{selected ? selected.month : 'Full year'}</span>
         </div>
-        <div className="home-plot" role="group" aria-label="Select a month to view revenue">
+        <div className="home-plot" role="group" aria-label="Select a month to view revenue" data-view={line?'line':'bars'}>
             <div className="home-scale" aria-hidden="true">
                 {[ceiling, ceiling / 2, 0].map(tick => <span key={tick}>{compact.format(tick)}</span>)}
             </div>
             <div className="home-months">
-                {rows.map(row => <button key={row.group} type="button"
+                {line && <svg className="revenue-line" aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">
+                    <defs><linearGradient id="revenue-fill" x2="0" y2="1">
+                        <stop stopColor="currentColor" stopOpacity=".28"/><stop offset="1" stopColor="currentColor" stopOpacity="0"/>
+                    </linearGradient></defs>
+                    <path d={path+' L'+points.at(-1)[0]+' 100 L'+points[0][0]+' 100Z'} fill="url(#revenue-fill)"/>
+                    <path d={path} vectorEffect="non-scaling-stroke" fill="none" stroke="currentColor" strokeWidth="2.6"/>
+                </svg>}
+                {rows.map((row,i) => <button key={row.group} type="button"
+                    style={{'--order':i, '--value':(100 * row.value / ceiling)+'%'}}
                     aria-label={row.month + ' revenue ' + number.format(row.value)}
                     title={row.month + ' · ' + number.format(row.value)}
                     aria-pressed={selected === row}
                     onClick={() => setSelected(selected === row ? null : row)}>
-                    <span style={{height: (100 * row.value / ceiling) + '%'}}/>
+                    <span/>
                     <small>{row.month.slice(0, 3)}</small>
                 </button>)}
             </div>
@@ -90,8 +107,8 @@ function Introduction({ loading }) {
         }}
         onDrop={openFile}>
         <div className="home-copy">
-            <h1>Ask questions about your data.</h1>
-            <p>Upload a CSV or Excel file and ask Aether AI in plain English. Compare results, build charts, and forecast trends.</p>
+            <h1>Your data, <em>in plain English.</em></h1>
+            <p>Ask a question about your spreadsheet. Aether AI gives you answers, charts, and forecasts you can explore.</p>
             <div className="home-actions">
                 <Link to="/upload">
                     <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none"
@@ -100,10 +117,10 @@ function Introduction({ loading }) {
                     </svg>
                     Upload a dataset
                 </Link>
-                <Link to="/demo">Try a sample</Link>
+                <Link to="/demo">Explore a sample <span aria-hidden="true">→</span></Link>
             </div>
             <small role="status">{loading ? 'Opening your Aether AI workspace…'
-                : dragging ? 'Drop your spreadsheet here to continue.' : 'Explore the sample report without signing in.'}</small>
+                : dragging ? 'Drop your spreadsheet here to continue.' : 'CSV or Excel · No sign-in needed for samples'}</small>
         </div>
         <RevenuePreview/>
     </header>

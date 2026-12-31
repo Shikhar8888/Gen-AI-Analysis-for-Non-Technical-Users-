@@ -21,7 +21,13 @@ export default function CommandMenu(){
         return ()=>window.removeEventListener('keydown',keys)
     },[])
     return <>
-        {user&&<button className="jump" onClick={()=>dialog.current.showModal()}>Navigate <kbd>Ctrl K</kbd></button>}
+        {user&&<button className="jump" aria-label="Find a tool" aria-keyshortcuts="Control+K Meta+K"
+            title="Find a tool (Ctrl K)" onClick={()=>dialog.current.showModal()}>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+                <circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>
+            </svg>
+            <span>Find a tool</span><kbd>Ctrl K</kbd>
+        </button>}
         <dialog ref={dialog} className="command" aria-label="Navigate workspace">
             <div className="controls"><input autoFocus aria-label="Find a tool" placeholder="Find a tool…" value={search} onChange={e=>setSearch(e.target.value)}
                 onKeyDown={e=>{if(e.key==='Enter')dialog.current.querySelector('a')?.click()}}/>

@@ -1,25 +1,26 @@
-/* Shared surfaces and controls. Reserve hue for data, warnings and status. */
+/* Aether surfaces, type, and contrast pairs for the two workspace modes. */
 :root {
-    --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-editorial: 'Iowan Old Style', 'Palatino Linotype', Georgia, 'Times New Roman', serif;
+    --font-family: 'Space Grotesk Variable', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     --display: var(--font-family);
-    --color-bg-primary: #141517;
-    --color-bg-secondary: #191a1c;
-    --color-bg-card: #1c1d20;
-    --color-bg-input: #151619;
-    --color-bg-hover: #292b2e;
-    --color-bg-card-high: #242629;
-    --color-bg-card-highest: #303236;
+    --color-bg-primary: #101127;
+    --color-bg-secondary: #161732;
+    --color-bg-card: #1b1c38;
+    --color-bg-input: #11142c;
+    --color-bg-hover: #2c2c53;
+    --color-bg-card-high: #232544;
+    --color-bg-card-highest: #373956;
     --color-bg-surface: var(--color-bg-secondary);
     --color-bg-surface-bright: var(--color-bg-card-high);
-    --color-text-primary: #f3f4f5;
-    --color-text-secondary: #c3c6cb;
-    --color-text-muted: #a8adb4;
-    --color-border: #383b40;
-    --color-border-ghost: #313338;
-    --action: #f0f1f3;
-    --action-hover: #d9dce0;
-    --on-action: #181a1d;
-    --data-ink: #b9cce3;
+    --color-text-primary: #f6f5ff;
+    --color-text-secondary: #d7d8f4;
+    --color-text-muted: #b1b4d2;
+    --color-border: #3c4063;
+    --color-border-ghost: #323555;
+    --action: #bfb5ff;
+    --action-hover: #e1dcff;
+    --on-action: #171331;
+    --data-ink: #b4bfff;
     --color-text-on-primary: var(--on-action);
     --color-text-on-container: var(--on-action);
     --color-accent: var(--action);
@@ -40,30 +41,30 @@
     --gradient-glow: none;
     --glass-bg: var(--color-bg-card);
     --glass-blur: none;
-    --shadow-sm: 0 1px 2px #10141906;
-    --shadow-card: none;
+    --shadow-sm: 0 2px 4px #25226509;
+    --shadow-card: 0 8px 26px #26206b0a;
     --border-radius-md: 8px;
     --border-radius-lg: 10px;
     --border-radius-xl: 12px;
     --border-radius-2xl: 14px;
 }
 :root[data-theme=light] {
-    --color-bg-primary: #fafafa;
-    --color-bg-secondary: #f5f6f7;
+    --color-bg-primary: #f7f8ff;
+    --color-bg-secondary: #f1f2fc;
     --color-bg-card: #fff;
     --color-bg-input: #fff;
-    --color-bg-hover: #f0f1f2;
-    --color-bg-card-high: #f5f6f7;
-    --color-bg-card-highest: #e8eaed;
-    --color-text-primary: #1b1d21;
-    --color-text-secondary: #4d525a;
-    --color-text-muted: #656b74;
-    --color-border: #dfe1e4;
-    --color-border-ghost: #e7e8eb;
-    --action: #202327;
-    --action-hover: #383c42;
+    --color-bg-hover: #ebeaff;
+    --color-bg-card-high: #f1f2fc;
+    --color-bg-card-highest: #e6e6f6;
+    --color-text-primary: #181738;
+    --color-text-secondary: #49496b;
+    --color-text-muted: #646587;
+    --color-border: #dcdff1;
+    --color-border-ghost: #e5e7f5;
+    --action: #5945df;
+    --action-hover: #4733c7;
     --on-action: #fff;
-    --data-ink: #435d79;
+    --data-ink: #534cd3;
 }
 html,body,#root,.app-container,.app-container:has(.account-shell) {
     background:var(--color-bg-primary); color:var(--color-text-primary); font-family:var(--font-family);
@@ -78,12 +79,12 @@ button,input,select,textarea { font-family:inherit }
 }
 .app-container .btn-primary,.app-container .workspace-upload,.app-container button.hot {
     background:var(--action); color:var(--on-action); border:1px solid transparent;
-    box-shadow:none; border-radius:7px; font-weight:600;
+    box-shadow:none; border-radius:10px; font-weight:600;
 }
 .app-container :is(.btn-primary,.workspace-upload,button.hot):hover {
     background:var(--action-hover); color:var(--on-action); box-shadow:none; transform:none;
 }
-.app-container :is(.input-field,.btn-secondary,.btn-ghost,.btn-icon) { border-radius:7px; box-shadow:none }
+.app-container :is(.input-field,.btn-secondary,.btn-ghost,.btn-icon) { border-radius:10px; box-shadow:none }
 .app-container :is(.card,.glass-card,.kpi-card,.upload-zone,.question-composer) {
     border:1px solid var(--color-border); border-radius:10px; background:var(--color-bg-card); box-shadow:none;
 }
@@ -101,13 +102,22 @@ button,input,select,textarea { font-family:inherit }
 .app-container .workspace-start { text-align:center; padding-block:44px }
 .workspace-start p { margin-block:8px; color:var(--color-text-secondary) }
 
-/* Static UI, including third-party layout and chart transitions. */
-#root *,#root *::before,#root *::after {
-    animation:none !important;
-    transition:none !important;
-    scroll-behavior:auto !important;
+@media(prefers-reduced-motion:no-preference) {
+    :where(button, a, summary, input, select, textarea) {
+        transition:background-color .2s, border-color .2s, color .2s, box-shadow .22s, translate .22s, opacity .22s;
+    }
+    .app-container :is(.btn-primary,.workspace-upload,button.hot):hover:not(:disabled) {
+        translate:0 -2px; box-shadow:0 6px 16px #5546c029;
+    }
+    .app-container :is(.btn-primary,.workspace-upload,button.hot):active { translate:0 0 }
 }
-.app-container .spinner { display:none }
+@media(prefers-reduced-motion:reduce) {
+    #root *,#root *::before,#root *::after {
+        animation:none !important;
+        transition:none !important;
+        scroll-behavior:auto !important;
+    }
+}
 .analysis-workbench .question-composer .speech {
     display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin:16px 0 0;
     font-size:.86rem; color:var(--color-text-secondary); font-weight:500;

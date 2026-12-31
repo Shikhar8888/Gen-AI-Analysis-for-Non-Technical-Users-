@@ -4,6 +4,7 @@ import { loginUser, registerUser, signInOptions } from '../api/auth'
 import { useAuth } from '../hooks/useAuth'
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import api from '../api/axiosClient'
+import {AetherMark} from './Identity'
 
 function GoogleButton({openSession,setError}){
     const target=React.useRef(null)
@@ -40,18 +41,22 @@ const sales = [
 function WorkspacePreview() {
     return (
         <aside className="workspace-preview" aria-label="Sample analysis">
+            <h2>How did <em>sales change?</em></h2>
             <figure className="sample-report">
                 <figcaption>Monthly sales <span>Sample data</span></figcaption>
                 <p className="report-total">$42,000 <span>in June</span></p>
                 <div className="sales-trend" role="img" aria-label="Monthly sales in thousands: January 24, February 28, March 26, April 34, May 38, June 42.">
                     <ResponsiveContainer width="100%" height="100%">
                         <AreaChart data={sales.map(([month, value]) => ({ month, value }))} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
+                            <defs><linearGradient id="sales-mist" x2="0" y2="1">
+                                <stop stopColor="#aca4ff" stopOpacity=".6"/><stop offset="1" stopColor="#b4aaff" stopOpacity="0"/>
+                            </linearGradient></defs>
                             <CartesianGrid stroke="var(--color-border)" vertical={false} strokeDasharray="3 4" />
                             <XAxis dataKey="month" tickLine={false} axisLine={false} tick={{fill:'var(--color-text-muted)',fontSize:12}} />
                             <YAxis width={44} ticks={[0, 15, 30, 45]} domain={[0, 45]} tickFormatter={v => '$' + v + 'k'} tickLine={false} axisLine={false} tick={{fill:'var(--color-text-muted)',fontSize:11}} />
                             <Tooltip isAnimationActive={false} formatter={v => ['$' + (v * 1000).toLocaleString('en-US'), 'Sales']}
                                 contentStyle={{background:'var(--color-bg-card)',color:'var(--color-text-primary)',border:'1px solid var(--color-border)',borderRadius:6}} />
-                            <Area dataKey="value" type="linear" stroke="var(--data-ink)" strokeWidth={2.25} fill="var(--data-ink)" fillOpacity={.055} dot={{ r: 3, fill: 'var(--color-bg-card)', strokeWidth: 2 }} isAnimationActive={false} />
+                            <Area dataKey="value" type="linear" stroke="#f6e5ff" strokeWidth={2.8} fill="url(#sales-mist)" fillOpacity={1} dot={{ r: 3.5, fill: '#7c6ade', strokeWidth: 2 }} isAnimationActive={false} />
                         </AreaChart>
                     </ResponsiveContainer>
                 </div>
@@ -111,6 +116,7 @@ export default function AccountPage({ registering = false }) {
         <div className="account-shell">
             <section className="account-form-panel" aria-labelledby="account-title">
                 <div className="account-form-inner">
+                    <AetherMark/>
                     <h1 id="account-title">{registering ? 'Create your Aether AI account' : 'Sign in to Aether AI'}</h1>
                     <p className="account-intro">{registering
                         ? 'Use your Gmail address to start analyzing your data.'
