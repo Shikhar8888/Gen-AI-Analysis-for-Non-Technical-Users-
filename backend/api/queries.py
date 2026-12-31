@@ -25,7 +25,7 @@ from sqlalchemy.orm import Session
 from auth.jwt_handler import get_current_user
 from database.session import get_db
 from database.models import User, DatasetFile, DatasetRecord
-from services.data_validator import load_dataframe, create_data_profile
+from services.data_validator import load_dataframe
 from services.cleaning import preset_expression
 from services.query_validator import validate_query
 from services.query_executor import execute_query
@@ -340,8 +340,7 @@ def clean_dataset(
     before_rows = len(df)
 
     try:
-        df_copy = df.copy()
-        exec_ns = {"df": df_copy, "pd": _pd}
+        exec_ns = {"df": df, "pd": _pd}  # load_dataframe already returns a private frame
         # Try as expression first (e.g., df.fillna(...))
         try:
             cleaned_df = eval(generated_code, {"__builtins__": {}}, exec_ns)
@@ -369,6 +368,7 @@ def clean_dataset(
     if cleaned_df.shape[1] == 0:
         return {"success": False, "errors": ["This operation would remove every column. Choose another action."]}
     after_rows = len(cleaned_df)
+    del df, exec_ns  # keep only the result while it is written, summarized and stored
 
     # ── Persist cleaned data back to disk ──────────────────
     if req.persist:
@@ -383,7 +383,6 @@ def clean_dataset(
             # Update in-memory schema and profile
             new_schema = extract_schema(cleaned_df)
             new_summary = generate_schema_summary(new_schema)
-            new_profile = create_data_profile(cleaned_df)
             record = db.query(DatasetRecord).filter_by(dataset_id=req.dataset_id, is_active=True).one()
             record.filepath = str(updated)
             record.schema_summary = new_summary
