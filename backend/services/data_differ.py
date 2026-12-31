@@ -1,32 +1,35 @@
 """Compare row multiplicities on shared columns and summarize numeric changes."""
-from collections import Counter
 import math
+import numpy as np
 import pandas as pd
 
 
-def _distinct_rows(frame, other, columns):
-    if not columns:
-        return len(frame), frame.head(20)
-    def keys(table):
-        for row in table[columns].itertuples(index=False, name=None):
-            yield tuple(None if pd.isna(v) else v for v in row)
-    remaining = Counter(keys(other))
-    count, sample = 0, []
-    for i, row in enumerate(keys(frame)):
-        if remaining[row]:
-            remaining[row] -= 1
-        else:
-            count += 1
-            if len(sample) < 20:
-                sample.append(i)
-    return count, frame.iloc[sample]
+def _row_ids(df1, df2, columns):
+    """One id per distinct row on shared columns, across both tables; all missing values are equal."""
+    ids = np.zeros(len(df1) + len(df2), dtype=np.int64)
+    for column in columns:  # one column at a time keeps memory near one column, not two whole tables
+        codes, uniques = pd.factorize(pd.concat([df1[column], df2[column]], ignore_index=True))
+        ids = pd.factorize(ids * (len(uniques) + 1) + codes + 1)[0]  # missing → 0; re-compact so it never overflows
+    return ids[:len(df1)], ids[len(df1):]
+
+
+def _distinct_rows(frame, mine, theirs):
+    """Rows of frame beyond the number of equal rows in the other table, in file order."""
+    size = max(mine.max(initial=-1), theirs.max(initial=-1)) + 1
+    seen = pd.Series(mine).groupby(mine).cumcount().to_numpy()
+    rows = np.flatnonzero(seen >= np.bincount(theirs, minlength=size)[mine])
+    return len(rows), frame.iloc[rows[:20]]
 
 
 def compare_datasets(df1, df2):
     cols1, cols2 = set(df1), set(df2)
     shared = sorted(cols1 & cols2)
-    added, new = _distinct_rows(df2, df1, shared)
-    removed, old = _distinct_rows(df1, df2, shared)
+    if shared:
+        ids1, ids2 = _row_ids(df1, df2, shared)
+        added, new = _distinct_rows(df2, ids2, ids1)
+        removed, old = _distinct_rows(df1, ids1, ids2)
+    else:
+        (added, new), (removed, old) = (len(df2), df2.head(20)), (len(df1), df1.head(20))
     stats = []
     for col in shared:
         a, b = df1[col], df2[col]

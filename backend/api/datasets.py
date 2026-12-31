@@ -11,6 +11,8 @@ Endpoints:
 
 import os
 import json
+from copy import deepcopy
+from functools import lru_cache
 from pathlib import Path
 from uuid import uuid4
 
@@ -38,6 +40,12 @@ from services.storage import persist, restore, discard
 _restore_lock = Lock()
 
 
+@lru_cache(maxsize=64)
+def _schema(path, mtime_ns, size):
+    # Keyed by file version: a request then parses a large file once instead of twice.
+    return extract_schema(load_dataframe(path))
+
+
 def _verify_dataset_access(dataset_id, user_id, db):
     """Look up the active, owned version before touching the disk cache."""
     record = db.query(DatasetRecord).filter_by(dataset_id=dataset_id, user_id=user_id, is_active=True).first()
@@ -54,8 +62,8 @@ def _verify_dataset_access(dataset_id, user_id, db):
                     temp.replace(path)
                 finally:
                     temp.unlink(missing_ok=True)
-    df = load_dataframe(str(path))
-    schema = extract_schema(df)
+    stat = path.stat()
+    schema = deepcopy(_schema(str(path), stat.st_mtime_ns, stat.st_size))
     return dict(filepath=str(path), filename=record.filename, user_id=user_id,
                 schema=schema, schema_summary=record.schema_summary or generate_schema_summary(schema))
 

@@ -197,3 +197,35 @@ class TestForecaster:
         data = [{"x": "1", "y": 10}, {"x": "2", "y": 20}]
         result = forecast(data, "x", "y", periods=3)
         assert "error" in result  # Need at least 3 data points
+
+
+def test_compare_matches_row_by_row_multiset_reference():
+    """The vectorized differ must agree with the original row-by-row Counter on duplicates and missing values."""
+    from collections import Counter
+    import numpy as np
+    from services.data_differ import compare_datasets
+
+    def reference(frame, other, columns):
+        key = lambda t: [tuple(None if pd.isna(v) else v for v in r) for r in t[columns].itertuples(index=False, name=None)]
+        remaining, extra = Counter(key(other)), []
+        for i, row in enumerate(key(frame)):
+            if remaining[row]: remaining[row] -= 1
+            else: extra.append(i)
+        return extra
+
+    rng = np.random.default_rng(7)
+    for _ in range(40):
+        n1, n2 = rng.integers(0, 60, 2)
+        make = lambda n: pd.DataFrame({
+            "region": rng.choice(["N", "S", None], n),
+            "units": rng.choice([1, 2, np.nan], n),           # float column with NaN
+            "count": rng.integers(1, 3, n),                     # int column: 1 must equal 1.0
+        })
+        a, b = make(n1), make(n2)
+        b["count"] = b["count"].astype(float)
+        got = compare_datasets(a, b)
+        assert got["summary"]["rows_added"] == len(reference(b, a, ["count", "region", "units"]))
+        removed = reference(a, b, ["count", "region", "units"])
+        assert got["summary"]["rows_removed"] == len(removed)
+        assert [r["count"] for r in got["sample_removed"]] == a["count"].iloc[removed[:20]].tolist()
+    assert compare_datasets(pd.DataFrame({"x": [1]}), pd.DataFrame({"y": [2]}))["summary"]["rows_added"] == 1

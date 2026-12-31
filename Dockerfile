@@ -13,4 +13,6 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY backend/ ./
 COPY --from=frontend /build/dist /app/site
 ENV FRONTEND_DIST=/app/site
+# Fewer glibc arenas: memory freed by one request's thread is reused by the next instead of growing RSS.
+ENV MALLOC_ARENA_MAX=2
 CMD ["sh", "-c", "exec python -m uvicorn main:app --host 0.0.0.0 --port \"${PORT:-10000}\""]

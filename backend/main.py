@@ -8,6 +8,7 @@ from contextlib import asynccontextmanager
 import asyncio
 import logging
 import os
+import re
 from pathlib import Path
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -84,6 +85,22 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Each request below loads a whole dataset (~125 MB working memory for 300k rows). Running them
+# one at a time keeps a 512 MB instance alive when a page fires several at once; they queue instead.
+_dataset_job = asyncio.Semaphore(1)
+_DATASET_ROUTE = re.compile(
+    r"(GET|POST) /api/(datasets/(upload|[^/]+/(schema|profile|full-profile))|studio/overview/.+|"
+    r"queries/(ask|clean|forecast)|scenario/what-if|compare|multi-query/.+|chat|reports/(generate|schedule))"
+    r"|POST /api/alerts(/check/.+)?")
+
+
+@app.middleware("http")
+async def one_dataset_job_at_a_time(request, call_next):
+    if not _DATASET_ROUTE.fullmatch(f"{request.method} {request.url.path}"):
+        return await call_next(request)
+    async with _dataset_job:
+        return await call_next(request)
 
 # ── Mount Routers ─────────────────────────────────────────
 app.include_router(connections_router, prefix="/api/connect")
