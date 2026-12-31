@@ -3,7 +3,7 @@ import React, { useEffect, useRef } from 'react'
 const formatTick = new Intl.NumberFormat(undefined, { maximumSignificantDigits: 4, notation: 'compact' })
 
 // One canvas keeps thousands of individual observations interactive without thousands of DOM nodes.
-export default function DenseScatter({ points, xLabel, yLabel, height }) {
+export default function DenseScatter({ points, xLabel, yLabel, height, accent }) {
     const canvasRef = useRef(null)
     const readout = useRef(null)
     useEffect(() => {
@@ -28,7 +28,8 @@ export default function DenseScatter({ points, xLabel, yLabel, height }) {
             const style = getComputedStyle(canvas)
             ctx.fillStyle = style.color
             ctx.strokeStyle = style.getPropertyValue('--color-border')
-            ctx.font = '11px system-ui'
+            ctx.font = '500 11px ' + style.fontFamily
+            ctx.setLineDash([3,4])
             ctx.textAlign = 'right'
             const ySteps = ymin === ymax ? 0 : 4
             for (let i = 0; i <= ySteps; i++) {
@@ -51,7 +52,8 @@ export default function DenseScatter({ points, xLabel, yLabel, height }) {
             ctx.rotate(-Math.PI / 2)
             ctx.fillText(yLabel, 0, 0, bottom - top)
             ctx.restore()
-            ctx.fillStyle = 'rgba(51, 133, 222, 0.44)'
+            ctx.fillStyle = accent
+            ctx.globalAlpha = points.length > 1000 ? .45 : .75
             for (const [x, y] of points) ctx.fillRect(px(x) - 1, py(y) - 1, 2.3, 2.3)
         }
         function inspect(event) {
@@ -79,10 +81,10 @@ export default function DenseScatter({ points, xLabel, yLabel, height }) {
             canvas.removeEventListener('pointermove', inspect)
             canvas.removeEventListener('pointerleave', clear)
         }
-    }, [points, xLabel, yLabel, height])
+    }, [points, xLabel, yLabel, height, accent])
     return <>
         <canvas ref={canvasRef} role="img" aria-label={points.length.toLocaleString() + ' observations of ' + xLabel + ' and ' + yLabel}
-            style={{ display: 'block', width: '100%', height, color: 'var(--color-text-secondary)' }} />
+            style={{ display: 'block', width: '100%', height, color: 'var(--color-text-secondary)',cursor:'crosshair' }} />
         <div ref={readout} style={{ minHeight: 20, textAlign: 'center', fontSize: '0.82rem' }} />
     </>
 }

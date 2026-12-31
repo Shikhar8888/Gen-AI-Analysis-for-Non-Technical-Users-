@@ -1,0 +1,146 @@
+/* Chart surfaces follow their container, from the narrow chat feed to a full-screen report. */
+.chart-shell.studio-plot {
+    container: plot / inline-size;
+    font-variant-numeric:tabular-nums;
+    min-width:0;
+}
+.studio-plot .plot-title h4 { font-size:.91rem; letter-spacing:-.016em }
+.studio-plot .plot-title h4 svg {
+    width:29px;
+    height:29px;
+    padding:6px;
+    background:var(--report-wash);
+    border-radius:9px;
+}
+.studio-plot .plot-title p { color:var(--color-text-secondary); font-size:.82rem }
+.studio-plot .recharts-wrapper { font-family:var(--font-family) }
+.studio-plot .recharts-tooltip-wrapper { pointer-events:none }
+.studio-plot .recharts-pie-sector path { stroke:var(--report-base) }
+.studio-plot .recharts-wrapper:focus-visible { outline:2px solid var(--data-ink); outline-offset:1px; border-radius:10px }
+.studio-plot .plot-readout {
+    max-width:min(310px,72vw,75cqi);
+    padding:10px 13px;
+    border:1px solid var(--report-rule);
+    border-radius:13px;
+    box-shadow:var(--panel-raised),0 4px 14px #15123512;
+    background:var(--report-base);
+    color:var(--color-text-primary);
+    font:520 .82rem/1.45 var(--font-family);
+    font-variant-numeric:tabular-nums;
+    overflow-wrap:anywhere;
+}
+.plot-readout strong { display:block; margin-bottom:4px; font-weight:650 }
+.plot-readout>div,.plot-share>div {
+    display:grid;
+    grid-template-columns:9px minmax(0,1fr) auto;
+    gap:9px;
+    align-items:center;
+    color:var(--color-text-secondary);
+}
+.plot-readout>div+div { margin-top:3px }
+.plot-readout b,.plot-share b { color:var(--color-text-primary); text-align:right; font-weight:640 }
+.plot-key { display:inline-block; width:9px; height:9px; flex-shrink:0; border-radius:50% }
+.studio-plot .plot-legend {
+    display:flex;
+    justify-content:center;
+    flex-wrap:wrap;
+    gap:6px 18px;
+    padding-top:8px;
+    font:570 .82rem/1.35 var(--font-family);
+    color:var(--color-text-secondary);
+}
+.plot-legend>span { display:inline-flex; align-items:center; gap:7px; overflow-wrap:anywhere; min-width:0 }
+.plot-legend>span i { border-radius:3px; width:12px }
+.studio-plot[data-chart=line] .plot-legend>span i { border-radius:2px; width:15px; height:4px }
+.plot-ring { display:grid; align-items:center; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:14px }
+.plot-share { font:540 .87rem/1.5 var(--font-family); font-variant-numeric:tabular-nums; overflow-wrap:anywhere }
+.plot-share>div { padding:8px 0; border-bottom:1px solid var(--report-rule) }
+.plot-share>div:last-child { border:0 }
+.plot-share small { display:block; color:var(--color-text-primary); font-size:.91rem; font-weight:600 }
+@container plot (width < 530px) {
+    .studio-plot [data-horizontal=false] .recharts-label-list { display:none }
+}
+.target-row { margin-bottom:20px; font-size:.88rem; overflow-wrap:anywhere }
+.target-row>div:first-child { display:flex; gap:10px; justify-content:space-between; flex-wrap:wrap }
+.target-track {
+    height:12px;
+    margin-top:7px;
+    border-radius:8px;
+    background:var(--report-wash);
+}
+.target-track div { background:linear-gradient(90deg,var(--report-wash),var(--plot-accent)); height:100%; border-radius:inherit }
+.target-track span { position:absolute; width:3px; height:20px; top:-4px; background:currentColor; border-radius:3px }
+.studio-plot .plot-actions { gap:6px; align-items:center; margin:14px 0 4px }
+.studio-plot.chart-shell .plot-actions :is(select,button,input) {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:6px;
+    border-radius:11px;
+    min-height:35px;
+    cursor:pointer;
+    background:var(--report-header);
+}
+.studio-plot .plot-actions select { padding-inline:9px; font:600 .8rem var(--font-family) }
+.studio-plot .plot-actions button:hover,.studio-plot .plot-actions select:hover { background:var(--report-hover) }
+.studio-plot .plot-actions .plot-expand { margin-inline-start:auto }
+.studio-plot .plot-actions input[type=color]::-webkit-color-swatch { border-radius:7px }
+.studio-plot .plot-actions input[type=color]::-moz-color-swatch { border:0; border-radius:7px }
+.studio-plot:fullscreen { padding:clamp(16px,4vw,62px) }
+.studio-plot:fullscreen .plot-ring { max-width:1100px; margin-inline:auto }
+.panel-snapshot .studio-plot .recharts-tooltip-wrapper { display:none }
+@container plot (width < 460px) {
+    .plot-ring { grid-template-columns:minmax(0,1fr); gap:4px }
+    .plot-share>div { padding:5px 0 }
+    .studio-plot .plot-title h4 { font-size:.84rem }
+    .studio-plot .plot-title p,.studio-plot .plot-legend { font-size:.78rem }
+    .studio-plot .plot-actions :is(select,button) { padding-inline:7px }
+    .studio-plot .plot-readout { padding:8px; font-size:.76rem }
+}
+@container plot (width < 300px) {
+    .studio-plot .plot-actions .plot-expand svg { display:none }
+    .studio-plot .plot-actions { gap:4px }
+}
+
+/* Animate the already-computed marks. Print, captures and reduced-motion users get full geometry immediately. */
+@media screen and (prefers-reduced-motion:no-preference) {
+    @keyframes plot-rise { from { transform:scaleY(.03); opacity:.25 } }
+    @keyframes plot-grow { from { transform:scaleX(.03); opacity:.25 } }
+    @keyframes plot-trace { from { clip-path:inset(0 100% 0 0) } to { clip-path:inset(0) } }
+    @keyframes plot-bloom { from { opacity:.1; transform:scale(.94) } }
+    .studio-plot .recharts-bar-rectangle {
+        transform-box:fill-box;
+        transform-origin:bottom;
+        animation:plot-rise .6s cubic-bezier(.18,.78,.28,1) backwards;
+    }
+    .studio-plot [data-horizontal=true] .recharts-bar-rectangle,.target-track>div {
+        transform-origin:left;
+        animation:plot-grow .6s cubic-bezier(.18,.78,.28,1) backwards;
+    }
+    .studio-plot [data-signed=true] .recharts-bar-rectangle { animation:none }
+    .studio-plot [data-signed=true] .recharts-bar-rectangles { animation:plot-trace .7s ease-out backwards }
+    .studio-plot .recharts-bar-rectangle:nth-child(2) { animation-delay:.04s }
+    .studio-plot .recharts-bar-rectangle:nth-child(3) { animation-delay:.08s }
+    .studio-plot .recharts-bar-rectangle:nth-child(4) { animation-delay:.12s }
+    .studio-plot .recharts-bar-rectangle:nth-child(n+5) { animation-delay:.16s }
+    .studio-plot :is(.recharts-line,.recharts-area) {
+        animation:plot-trace .88s cubic-bezier(.22,.62,.3,1) backwards;
+    }
+    .studio-plot :is(.recharts-pie,.recharts-scatter,canvas,.plot-heatmap,.plot-map) {
+        transform-origin:center;
+        animation:plot-bloom .58s cubic-bezier(.19,.7,.34,1) backwards;
+    }
+    .studio-plot :is(.recharts-pie-sector path,.recharts-scatter-symbol path,.plot-map path) {
+        transition:opacity .18s,stroke-width .18s;
+    }
+}
+@media (hover:hover) {
+    .studio-plot .recharts-pie:has(.recharts-pie-sector:hover) .recharts-pie-sector:not(:hover) path { opacity:.63 }
+    .studio-plot .recharts-scatter-symbol path:hover { stroke-width:3 }
+    .studio-plot .plot-map path:hover { stroke:var(--color-text-primary); stroke-width:.6 }
+    .studio-plot .plot-heatmap td:hover { outline:2px solid var(--color-text-primary); outline-offset:1px }
+}
+@media print {
+    .studio-plot .plot-actions,.studio-plot .recharts-tooltip-wrapper { display:none }
+    .studio-plot { print-color-adjust:exact }
+}

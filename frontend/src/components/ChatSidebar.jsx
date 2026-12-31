@@ -1,3 +1,5 @@
+import {createPortal} from 'react-dom'
+import {AetherMark} from './Identity'
 import React, { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
@@ -73,13 +75,29 @@ function ChatConversation({ dataset, onClose }) {
     </>
 }
 
-function WorkspaceChat() {
+function WorkspaceChat({slot}) {
     const [open, setOpen] = useState(false)
     const [datasets, setDatasets] = useState([])
     const [selection, setSelection] = useState(null)
     const [loadError, setLoadError] = useState(false)
     const [ready, setReady] = useState(false)
-    const { search } = useLocation()
+    const { search, pathname } = useLocation()
+    const launcher = useRef(null)
+    const panel = useRef(null)
+    const dismiss = () => {
+        setOpen(false)
+        launcher.current?.focus()
+    }
+    useEffect(() => { setOpen(false) }, [pathname])
+    useEffect(() => {
+        if (!open) return
+        panel.current?.focus({preventScroll:true})
+        const outside = event => {
+            if (!panel.current?.contains(event.target) && !launcher.current?.contains(event.target)) setOpen(false)
+        }
+        document.addEventListener('pointerdown', outside)
+        return () => document.removeEventListener('pointerdown', outside)
+    }, [open])
     const current = new URLSearchParams(search).get('dataset')
     useEffect(() => {
         if (!open) return
@@ -94,9 +112,13 @@ function WorkspaceChat() {
     const preferred = selection?.page === current ? selection.dataset : current
     const dataset = preferred === '' ? '' : datasets.find(row => row.dataset_id === preferred)?.dataset_id || datasets[0]?.dataset_id || ''
     return <>
-        <button id="chat-bubble" className="chat-bubble" title="Ask Aether AI" aria-label={open ? 'Close data chat' : 'Open data chat'} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? '×' : 'Ask ↗'}</button>
-        <section className="chat-panel" aria-label="Data chat" hidden={!open}>
-            <header className="chat-header"><strong>Aether AI · Data chat</strong><button className="btn-icon" aria-label="Close chat panel" onClick={() => setOpen(false)}>×</button></header>
+        {slot && createPortal(<button ref={launcher} id="chat-bubble" aria-controls="chat-panel" className="chat-bubble" title="Ask Aether AI" aria-label={open ? 'Close data chat' : 'Open data chat'} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? '×' : <>
+            <svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" fill="none" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
+                <path d="M4 4h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H11l-5 4v-4H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z M8 9h8 M8 13h5"/>
+            </svg><span>Ask AI</span></>}</button>, slot)}
+        <section ref={panel} id="chat-panel" className="chat-panel" aria-label="Data chat" tabIndex={-1}
+            onKeyDown={event=>{if(event.key==='Escape' && !document.fullscreenElement) dismiss()}} hidden={!open}>
+            <header className="chat-header"><strong><AetherMark/> Aether AI · Data chat</strong><button className="btn-icon" aria-label="Close chat panel" onClick={dismiss}>×</button></header>
             <label className="chat-source">Data source<select className="input-field" value={dataset} onChange={e => setSelection({page: current, dataset: e.target.value})}>
                 <option value="">Workspace help</option>
                 {datasets.map(row => <option key={row.dataset_id} value={row.dataset_id}>{row.filename}</option>)}
@@ -107,7 +129,7 @@ function WorkspaceChat() {
     </>
 }
 
-export default function ChatSidebar() {
+export default function ChatSidebar({slot}) {
     const { user } = useAuth()
-    return user ? <WorkspaceChat key={user.id ?? user.username} /> : null
+    return user ? <WorkspaceChat slot={slot} key={user.id ?? user.username} /> : null
 }

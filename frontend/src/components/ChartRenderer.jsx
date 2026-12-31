@@ -8,26 +8,76 @@
  * ============================================================
  */
 
-import React, { useMemo, useState, useSyncExternalStore } from 'react'
+import React, { useId, useMemo, useState, useSyncExternalStore } from 'react'
 const CountryMap=React.lazy(()=>import('./CountryMap'))
 import DenseScatter from './DenseScatter'
 import {
-    BarChart, Bar, LineChart, Line, PieChart, Pie, Cell,
+    BarChart, Bar, ComposedChart, Area, Line, PieChart, Pie, Cell, Label, LabelList,
     ScatterChart, Scatter, ZAxis,
-    XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
+    XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
     ReferenceDot,
 } from 'recharts'
+import '../styles/plot.css'
 
 // Keep the native colour picker, SVG marks and legend in sync on theme changes.
-const night = ['#b5aaff', '#5addca', '#ffbc88', '#83caff', '#f397c3', '#c5db91']
-const day = ['#6552dc', '#11847d', '#b96825', '#2768b7', '#b64679', '#627b29']
+const night = ['#b5aaff', '#58decb', '#ffb68e', '#82caff', '#f798cb', '#cbdf87']
+const day = ['#6550e7', '#088579', '#c46138', '#2870bc', '#b74580', '#627b29']
 const lightTheme = () => document.documentElement.dataset.theme === 'light'
 function subscribeTheme(update) {
     const observer = new MutationObserver(update)
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
     return () => observer.disconnect()
 }
-const tooltipStyle = { background: 'var(--color-bg-card)', border: '1px solid var(--color-border)', borderRadius: 8, color: 'var(--color-text-primary)' }
+
+// Rounding is for crowded axis ticks only. Preserve the supplied values on hover.
+const compactNumber = new Intl.NumberFormat(undefined, { notation: 'compact', maximumSignificantDigits: 4 })
+const exactNumber = new Intl.NumberFormat(undefined, { maximumSignificantDigits: 17 })
+function numberTick(value) {
+    if (!Number.isFinite(value)) return String(value)
+    if (Math.abs(value) >= 10000) return compactNumber.format(value)
+    if (value && Math.abs(value) < .001) return value.toExponential(2)
+    return Number(value.toPrecision(5)).toString()
+}
+const readable = value => typeof value === 'number' ? exactNumber.format(value) : String(value ?? '—')
+const ticks = { axisLine:false, tickLine:false, tickMargin:9,
+    tick:{ fill:'var(--color-text-secondary)', fontSize:11.5, fontWeight:500 } }
+const grid = { stroke:'var(--report-rule)', strokeDasharray:'3 4' }
+const guide = { stroke:'var(--plot-tone)', strokeDasharray:'4 4', strokeOpacity:.7 }
+
+function PlotTip({ active, label, payload, colors, total }) {
+    // The shaded area mirrors the line and must not produce a duplicate readout.
+    const items = payload?.filter(item => item.type !== 'none')
+    if (!active || !items?.length) return null
+    return <div className="plot-readout" role="status">
+        {label != null && <strong>{String(label)}</strong>}
+        {items.map((entry, i) => <div key={i}>
+            <span className="plot-key" style={{ backgroundColor:colors[entry.dataKey] || entry.payload?.fill || entry.color || 'var(--plot-tone)' }} />
+            <span>{entry.name}</span>
+            <b>{readable(entry.value)}{total > 0 && ' · ' + (100 * entry.value / total).toFixed(1) + '%'}</b>
+        </div>)}
+    </div>
+}
+
+// IDs must be unique even when the same result is pinned, in chat and in Query.
+function PlotFills({ prefix, colors, horizontal = false, area = false }) {
+    return <defs>{colors.map((color, index) =>
+        <linearGradient key={index} id={prefix + index} x1={horizontal ? '100%' : '0%'} y1="0%"
+            x2="0%" y2={horizontal ? '0%' : '100%'}>
+            <stop stopColor={color} stopOpacity={area ? .29 : 1} offset="0%" />
+            <stop stopColor={color} stopOpacity={area ? .02 : .53} offset="100%" />
+        </linearGradient>
+    )}</defs>
+}
+
+function PlotLegend({ series, colors, displayLabel, hasAnomaly }) {
+    return <div className="plot-legend">
+        {series.map(key => <span key={key}>
+            <i className="plot-key" style={{backgroundColor:colors[key]}} />
+            {displayLabel || key}
+        </span>)}
+        {hasAnomaly && <span><i className="plot-key" style={{backgroundColor:'#db4563'}}/>Anomaly</span>}
+    </div>
+}
 
 // ── Histogram: bucket values into bins ─────────────────────
 function buildHistogramBins(data, column, binCount = 15) {
@@ -53,7 +103,7 @@ function buildHistogramBins(data, column, binCount = 15) {
 }
 
 // Use the same contrast-tested stops for cells and their legend.
-const heatStops = [[8,101,140], [65,47,112], [174,54,32]]
+const heatStops = [[0,112,106], [63,64,104], [102,64,193]]
 const heatLegend = 'linear-gradient(to right,' + heatStops.map(rgb=>'rgb('+rgb+')').join(',') + ')'
 function heatColor(value, min, max) {
     const ratio = max === min ? .5 : Math.max(0, Math.min(1, (value - min) / (max - min)))
@@ -94,20 +144,34 @@ function ChartRenderer(props) {
     const pie=switchable&&v.allow_pie!==false&&rows.length<=6&&(!v.series||v.series.length<=1)&&rows.every(r=>Number.isFinite(r[v.y_axis])&&r[v.y_axis]>=0)&&rows.some(r=>r[v.y_axis]>0)
     const chosen=switchable && (kind!=='pie'||pie) ? kind : ''
     const current=chosen&&chosen!==v.chart_type?{...v,chart_type:chosen,reason:'Custom view · same underlying values'}:v
-    const tone=palette[({line:1,scatter:1,histogram:2})[current?.chart_type] ?? 0]
-    return <section ref={root} className="chart-shell" style={{'--plot-tone':tone}}>
+    const tone=palette[({scatter:1,histogram:2})[current?.chart_type] ?? 0]
+    const customizable=['line','bar','pie','histogram','scatter','bullet','box'].includes(v?.chart_type)
+    return <section ref={root} className="chart-shell studio-plot" data-chart={current?.chart_type}
+        style={{'--plot-tone':tone,'--plot-accent':color||tone}}>
         <Plot {...props} visualization={current} accent={color||tone} palette={palette}/>
         {v&&v.chart_type!=='metric'&&<div className="plot-actions no-print">
             {switchable&&<select aria-label="Change chart" value={chosen} onChange={e=>setKind(e.target.value)}>
                 <option value="">Original</option><option value="bar">Bar</option><option value="line">Line</option>
                 {pie&&<option value="pie">Donut</option>}</select>}
-            {(['line','bar','pie','histogram'].includes(v.chart_type)||v.chart_type==='scatter'&&!v.points)&&<input type="color" aria-label="Chart colour" value={color||tone} onChange={e=>setColor(e.target.value)}/>}
-            {document.fullscreenEnabled&&<button type="button" onClick={()=>document.fullscreenElement?document.exitFullscreen():root.current.requestFullscreen()}>Fullscreen</button>}
+            {customizable&&<input type="color" aria-label="Chart colour" title="Chart colour" value={color||tone} onChange={e=>setColor(e.target.value)}/>}
+            {customizable&&color&&<button type="button" onClick={()=>setColor('')} aria-label="Restore chart colour" title="Restore chart colour">
+                <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 1.5 7"/>
+                </svg>
+            </button>}
+            {document.fullscreenEnabled&&<button className="plot-expand" type="button"
+                onClick={()=>document.fullscreenElement===root.current?document.exitFullscreen():root.current.requestFullscreen()}>
+                <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                    <path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/>
+                </svg>
+                <span>Fullscreen</span>
+            </button>}
         </div>}
     </section>
 }
 
 function Plot({ data, visualization, anomalies, compact = false, accent, palette }) {
+    const fillId = 'plot-' + useId().replace(/[^a-z0-9_-]/gi, '') + '-'
     const COLORS=[accent,...palette.filter(c=>c!==accent)]
     const [distribution, setDistribution] = useState('')
     const chartData = useMemo(() => {
@@ -142,16 +206,28 @@ function Plot({ data, visualization, anomalies, compact = false, accent, palette
     const { chart_type, x_axis, y_axis, reason } = visualization
 
     const measures = visualization.series?.length ? visualization.series : [y_axis]
+    const colors = Object.fromEntries(measures.map((key,i) => [key,COLORS[i % COLORS.length]]))
+    const displayLabel = measures.length === 1 ? visualization.display_label : undefined
+    const height = compact ? 210 : 330
+    const label = value => {
+        const text = String(value ?? '')
+        const limit = compact ? 10 : 16
+        return text.length > limit ? text.slice(0,limit-1) + '…' : text
+    }
+    const legend = <PlotLegend series={measures} colors={colors} displayLabel={displayLabel} hasAnomaly={anomalyDots.length > 0} />
+    const anomaliesAt = horizontal => anomalyDots.map((d) => <ReferenceDot key={d.key}
+        x={horizontal ? d.y : d.x} y={horizontal ? d.x : d.y} r={6} fill="#db4563" stroke="var(--report-base)" strokeWidth={2} />)
 
     if(chart_type==='map')return <React.Suspense fallback={<p>Drawing map…</p>}><CountryMap rows={chartData} x={x_axis} y={y_axis}/></React.Suspense>
     if(chart_type==='bullet'){
         const [actual,target]=measures
         const max=Math.max(1,...chartData.flatMap(row=>[row[actual],row[target]]))
         return <div className="chart-container"><ChartTitle label={actual+' vs '+target} reason={reason}/>
-            {chartData.map((r,i)=><div key={i}>{r[x_axis]} · {r[actual]} / {r[target]}
-                <div style={{background:'var(--color-border)',position:'relative',height:14,margin:'6px 0 14px'}}>
-                    <div style={{background:accent,height:'100%',width:100*r[actual]/max+'%'}}/>
-                    <span style={{position:'absolute',borderLeft:'3px solid currentColor',height:22,top:-4,left:100*r[target]/max+'%'}}/>
+            {chartData.map((r,i)=><div key={i} className="target-row">
+                <div><span>{r[x_axis]}</span><b>{readable(r[actual])} / {readable(r[target])}</b></div>
+                <div className="target-track" style={{position:'relative'}}>
+                    <div style={{width:100*r[actual]/max+'%'}}/>
+                    <span style={{left:100*r[target]/max+'%'}}/>
                 </div></div>)}</div>
     }
     if(chart_type==='box'){
@@ -160,7 +236,7 @@ function Plot({ data, visualization, anomalies, compact = false, accent, palette
         return <div className="chart-container"><ChartTitle label={x_axis+' · Box plot'} reason={reason}/>
             <svg viewBox="0 0 100 27" width="100%" role="img" aria-label={'Median '+median}>
                 <path stroke="currentColor" strokeWidth=".4" d={'M'+pos(lo)+' 13H'+pos(hi)}/>
-                <rect x={pos(q1)} width={pos(q3)-pos(q1)} y="5" height="16" fill={accent}/>
+                <rect x={pos(q1)} width={pos(q3)-pos(q1)} y="5" height="16" fill={accent} fillOpacity=".32" stroke={accent} strokeWidth=".4" rx="1"/>
                 {[lo,median,hi].map((v,i)=><path key={i} stroke="currentColor" strokeWidth=".7" d={'M'+pos(v)+' 5v16'}/>)}
             </svg><p>Whiskers {lo} to {hi} · Q1 {q1} · Median {median} · Q3 {q3} · {visualization.outside} outside</p></div>
     }
@@ -203,119 +279,131 @@ function Plot({ data, visualization, anomalies, compact = false, accent, palette
         )
     }
 
-    // ── Bar Chart ──────────────────────────────────────────
-    if (chart_type === 'bar') {
-        const horizontal=chartData.length<=10 && chartData.some(r=>String(r[x_axis]).length>=5)
-        return (
-            <div className="chart-container">
-                <ChartTitle icon="bar" label="Bar Chart" reason={reason} />
-                <ResponsiveContainer width="100%" height={compact ? 205 : 350}>
-                    <BarChart data={chartData} layout={horizontal?'vertical':'horizontal'}>
-                        <CartesianGrid vertical={horizontal} horizontal={!horizontal} strokeDasharray="3 5" stroke="var(--color-border)" />
-                        {horizontal?<XAxis type="number" tick={{fill:'var(--color-text-muted)',fontSize:11}}/>:<XAxis dataKey={x_axis} tick={{fill:'var(--color-text-muted)',fontSize:11}}/>}
-                        {horizontal?<YAxis type="category" width={compact?75:115} dataKey={x_axis} tickFormatter={v=>String(v).slice(0,compact?10:16)} tick={{fill:'var(--color-text-muted)',fontSize:11}}/>:<YAxis tick={{fill:'var(--color-text-muted)',fontSize:11}}/>}
-                        <Tooltip isAnimationActive={false} contentStyle={tooltipStyle} cursor={{fill:accent,fillOpacity:.10}} />
-                        <Legend />
-                        {measures.map((measure, index) => <Bar key={measure} isAnimationActive={false} name={visualization.display_label||measure} dataKey={measure} fill={COLORS[index % COLORS.length]} radius={horizontal?[0,5,5,0]:[5,5,0,0]} />)}
-                        {!horizontal&&anomalyDots.map((d) => <ReferenceDot key={d.key} x={d.x} y={d.y} r={8} fill="#e74c3c" stroke="#fff" strokeWidth={2} />)}
-                    </BarChart>
-                </ResponsiveContainer>
-            </div>
-        )
-    }
-
-    // ── Line Chart ─────────────────────────────────────────
-    if (chart_type === 'line') {
-        return (
-            <div className="chart-container">
-                <ChartTitle icon="line" label="Line Chart" reason={reason} />
-                <ResponsiveContainer width="100%" height={compact ? 205 : 350}>
-                    <LineChart data={chartData}>
-                        <CartesianGrid vertical={false} strokeDasharray="3 5" stroke="var(--color-border)" />
-                        <XAxis dataKey={x_axis} tick={{ fill: 'var(--color-text-muted)', fontSize: 12 }} />
-                        <YAxis tick={{ fill: 'var(--color-text-muted)', fontSize: 12 }} />
-                        <Tooltip isAnimationActive={false} contentStyle={tooltipStyle} />
-                        <Legend />
-                        {measures.map((measure, index) => <Line key={measure} name={visualization.display_label||measure} type="linear" dataKey={measure} stroke={COLORS[index % COLORS.length]} strokeWidth={2.5} dot={chartData.length <= 80 ? { r: 3 } : false} isAnimationActive={false} />)}
-                        {anomalyDots.map((d) => <ReferenceDot key={d.key} x={d.x} y={d.y} r={8} fill="#e74c3c" stroke="#fff" strokeWidth={2} />)}
-                    </LineChart>
-                </ResponsiveContainer>
-            </div>
-        )
-    }
-
-    // ── Pie Chart ──────────────────────────────────────────
-    if (chart_type === 'pie') {
-        const pieData = chartData.map((item) => ({
-            name: String(item[x_axis]),
-            value: Number(item[y_axis]) || 0,
-        }))
-        return (
-            <div className="chart-container">
-                <ChartTitle icon="donut" label="Donut chart" reason={reason} />
-                <ResponsiveContainer width="100%" height={compact ? 205 : 350}>
-                    <PieChart>
-                        <Pie data={pieData} isAnimationActive={false} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius="42%" outerRadius="73%" label={compact ? false : entry => entry.name + ' ' + (entry.percent * 100).toFixed(1) + '%'}>
-                            {pieData.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
-                        </Pie>
-                        <Tooltip isAnimationActive={false} contentStyle={tooltipStyle} />
-                        <Legend />
-                    </PieChart>
-                </ResponsiveContainer>
-            </div>
-        )
-    }
-
-    // ── Scatter Chart ──────────────────────────────────────
-    if (chart_type === 'scatter') {
-        if (visualization.points) {
-            return <div className="chart-container">
-                <ChartTitle icon="scatter" label="Scatter Plot" reason={reason} />
-                <DenseScatter points={visualization.points} xLabel={x_axis} yLabel={y_axis} height={compact ? 205 : 350} />
-            </div>
-        }
-        const scatterData = chartData.filter(item => item[x_axis] != null && item[y_axis] != null).map((item) => ({
-            x: Number(item[x_axis]) || 0,
-            y: Number(item[y_axis]) || 0,
-        }))
-        return (
-            <div className="chart-container">
-                <ChartTitle icon="scatter" label="Scatter Plot" reason={reason} />
-                <ResponsiveContainer width="100%" height={compact ? 205 : 350}>
-                    <ScatterChart margin={{ bottom: 20, left: 10 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
-                        <XAxis type="number" domain={['auto', 'auto']} dataKey="x" name={x_axis} tick={{ fill: 'var(--color-text-muted)', fontSize: 12 }}
-                            label={{ value: x_axis, position: 'insideBottom', offset: -10, fill: 'var(--color-text-muted)', fontSize: 12 }} />
-                        <YAxis dataKey="y" name={y_axis} tick={{ fill: 'var(--color-text-muted)', fontSize: 12 }}
-                            label={{ value: y_axis, angle: -90, position: 'insideLeft', fill: 'var(--color-text-muted)', fontSize: 12 }} />
-                        <ZAxis range={[40, 40]} />
-                        <Tooltip isAnimationActive={false} contentStyle={tooltipStyle} cursor={{ strokeDasharray: '3 3' }} />
-                        <Scatter data={scatterData} isAnimationActive={false} fill={accent} fillOpacity={0.75} />
-                    </ScatterChart>
-                </ResponsiveContainer>
-            </div>
-        )
-    }
-
-    // ── Histogram ──────────────────────────────────────────
-    if (chart_type === 'histogram') {
-        const bins = visualization.bins?.map(({ lower, upper, count }, index, all) => ({
+    // Axis ticks may be shortened. The tooltip and legend always use the original names.
+    if (chart_type === 'bar' || chart_type === 'histogram') {
+        const histogram = chart_type === 'histogram'
+        const horizontal = !histogram && chartData.length <= 10 && chartData.some(r => String(r[x_axis]).length >= 5)
+        const rows = !histogram ? chartData : visualization.bins?.map(({ lower, upper, count }, index, all) => ({
             range: '[' + Number(lower.toPrecision(6)) + ', ' + Number(upper.toPrecision(6)) + (index === all.length - 1 ? ']' : ')'),
             count,
         })) ?? buildHistogramBins(chartData, x_axis, 15)
+        const series = histogram ? ['count'] : measures
+        const fills = histogram ? { count:accent } : colors
+        const names = histogram ? 'Count' : displayLabel
+        const category = histogram ? 'range' : x_axis
+        const directLabels = !compact && !histogram && series.length === 1 && rows.length <= 8 &&
+            rows.every(row => row[y_axis] >= 0 && readable(row[y_axis]).length <= 6)
         return (
-            <div className="chart-container">
-                <ChartTitle icon="histogram" label={`Histogram — ${x_axis}`} reason={reason} />
-                <ResponsiveContainer width="100%" height={compact ? 205 : 350}>
-                    <BarChart data={bins} barCategoryGap="2%">
-                        <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
-                        <XAxis dataKey="range" tick={{ fill: 'var(--color-text-muted)', fontSize: 10 }} interval="preserveStartEnd" />
-                        <YAxis tick={{ fill: 'var(--color-text-muted)', fontSize: 12 }}
-                            label={{ value: 'Count', angle: -90, position: 'insideLeft', fill: 'var(--color-text-muted)' }} />
-                        <Tooltip isAnimationActive={false} contentStyle={tooltipStyle} cursor={{fill:accent,fillOpacity:.1}} formatter={(v) => [v, 'Count']} />
-                        <Bar dataKey="count" isAnimationActive={false} fill={accent} radius={[2, 2, 0, 0]} />
+            <div className="chart-container" data-horizontal={horizontal}
+                data-signed={rows.some(row=>series.some(key=>row[key] < 0))}>
+                <ChartTitle icon={chart_type} label={histogram ? 'Histogram — ' + x_axis : 'Bar Chart'} reason={reason} />
+                <ResponsiveContainer width="100%" height={height}>
+                    <BarChart data={rows} layout={horizontal?'vertical':'horizontal'} margin={{top:directLabels && !horizontal ? 22 : 8,right:directLabels && horizontal ? 58 : 14,left:0,bottom:4}}
+                        barCategoryGap={histogram ? '3%' : '18%'} barGap={3}>
+                        <PlotFills prefix={fillId} horizontal={horizontal} colors={series.map(key=>fills[key])} />
+                        <CartesianGrid {...grid} vertical={horizontal} horizontal={!horizontal} />
+                        {horizontal ? <XAxis {...ticks} type="number" tickFormatter={numberTick} minTickGap={12} />
+                            : <XAxis {...ticks} dataKey={category} tickFormatter={histogram ? undefined : label} minTickGap={12} interval="preserveStartEnd" />}
+                        {horizontal ? <YAxis {...ticks} type="category" width={compact?76:110} dataKey={category} tickFormatter={label} />
+                            : <YAxis {...ticks} width={compact ? 46 : 58} tickFormatter={numberTick} allowDecimals={!histogram} />}
+                        <Tooltip isAnimationActive={false} content={<PlotTip colors={fills}/>} cursor={{fill:accent,fillOpacity:.075,radius:7}} />
+                        {series.map((measure, index) => <Bar key={measure} isAnimationActive={false} name={names || measure} dataKey={measure}
+                            fill={'url(#' + fillId + index + ')'} activeBar={{stroke:fills[measure],strokeWidth:1.4}}
+                            maxBarSize={histogram ? undefined : compact ? 36 : 56}
+                            radius={horizontal ? [0,6,6,0] : histogram ? [3,3,0,0] : [7,7,0,0]}>
+                            {directLabels && <LabelList dataKey={measure} formatter={readable} position={horizontal ? 'right' : 'top'}
+                                offset={8} fill="var(--color-text-primary)" fontSize={12} fontWeight={600} />}
+                        </Bar>)}
+                        {!histogram && anomaliesAt(horizontal)}
                     </BarChart>
                 </ResponsiveContainer>
+                {histogram ? <PlotLegend series={series} colors={fills} displayLabel={names} /> : legend}
+            </div>
+        )
+    }
+
+    if (chart_type === 'line') {
+        const shading = measures.length === 1
+        return (
+            <div className="chart-container">
+                <ChartTitle icon="line" label="Line Chart" reason={reason} />
+                <ResponsiveContainer width="100%" height={height}>
+                    <ComposedChart data={chartData} margin={{top:12,right:16,left:0,bottom:6}}>
+                        {shading && <PlotFills prefix={fillId} colors={[accent]} area />}
+                        <CartesianGrid {...grid} vertical={false} />
+                        <XAxis {...ticks} dataKey={x_axis} tickFormatter={label} minTickGap={12} interval="preserveStartEnd" padding={{left:6,right:6}} />
+                        <YAxis {...ticks} width={compact ? 46 : 58} tickFormatter={numberTick} />
+                        <Tooltip isAnimationActive={false} content={<PlotTip colors={colors} />} cursor={guide} />
+                        {shading && <Area type="linear" dataKey={measures[0]} stroke="none" fill={'url(#' + fillId + '0)'}
+                            fillOpacity={1} isAnimationActive={false} activeDot={false} legendType="none" tooltipType="none" />}
+                        {measures.map(measure => <Line key={measure} name={displayLabel || measure} type="linear" dataKey={measure}
+                            stroke={colors[measure]} strokeWidth={2.8} strokeLinecap="round" strokeLinejoin="round"
+                            dot={chartData.length <= (compact ? 24 : 48) ? {r:3.4,strokeWidth:2,fill:'var(--report-base)'} : false}
+                            activeDot={{r:5.5,stroke:'var(--report-base)',strokeWidth:2.3}} isAnimationActive={false} />)}
+                        {anomaliesAt(false)}
+                    </ComposedChart>
+                </ResponsiveContainer>
+                {legend}
+            </div>
+        )
+    }
+
+    if (chart_type === 'pie') {
+        const pieData = chartData.map((item, i) => ({
+            name: String(item[x_axis]),
+            value: Number(item[y_axis]) || 0,
+            fill: COLORS[i % COLORS.length],
+        }))
+        const total = pieData.reduce((sum, item) => sum + item.value, 0)
+        return (
+            <div className="chart-container">
+                <ChartTitle icon="donut" label="Donut chart" reason={reason} />
+                <div className="plot-ring">
+                    <ResponsiveContainer width="100%" height={compact ? 200 : 264}>
+                        <PieChart>
+                            <Pie data={pieData} isAnimationActive={false} dataKey="value" nameKey="name" cx="50%" cy="50%"
+                                innerRadius="62%" outerRadius="91%" stroke="var(--report-base)" strokeWidth={2} startAngle={90} endAngle={-270}>
+                                {pieData.map((entry, i) => <Cell key={i} fill={entry.fill} />)}
+                                <Label position="center" value={compactNumber.format(total)} fill="var(--color-text-primary)"
+                                    style={{fontSize:compact ? 17 : 20,fontWeight:650}} />
+                            </Pie>
+                            <Tooltip isAnimationActive={false} content={<PlotTip colors={{}} total={total} />} />
+                        </PieChart>
+                    </ResponsiveContainer>
+                    <div className="plot-share">
+                        <strong>{displayLabel || y_axis}</strong>
+                        {pieData.map((item,i)=><div key={i}>
+                            <i className="plot-key" style={{backgroundColor:item.fill}} />
+                            <span>{item.name}<small>{readable(item.value)}</small></span>
+                            <b>{total ? (100 * item.value / total).toFixed(1) + '%' : '—'}</b>
+                        </div>)}
+                    </div>
+                </div>
+            </div>
+        )
+    }
+
+    if (chart_type === 'scatter') {
+        const scatterData = !visualization.points && chartData
+            .filter(item => item[x_axis] != null && item[y_axis] != null)
+            .map(item => ({x:Number(item[x_axis]),y:Number(item[y_axis])}))
+            .filter(item => Number.isFinite(item.x) && Number.isFinite(item.y))
+        return (
+            <div className="chart-container">
+                <ChartTitle icon="scatter" label="Scatter Plot" reason={reason} />
+                {visualization.points ? <DenseScatter points={visualization.points} xLabel={x_axis} yLabel={y_axis} height={height} accent={accent} /> :
+                    <ResponsiveContainer width="100%" height={height}>
+                        <ScatterChart margin={{ top:10, right:16, bottom:20, left:8 }}>
+                            <CartesianGrid {...grid} />
+                            <XAxis {...ticks} type="number" domain={['auto','auto']} dataKey="x" name={x_axis} tickFormatter={numberTick}
+                                label={{value:label(x_axis),position:'insideBottom',offset:-13,fill:'var(--color-text-secondary)',fontSize:12}} />
+                            <YAxis {...ticks} type="number" dataKey="y" name={y_axis} tickFormatter={numberTick}
+                                label={{value:label(y_axis),angle:-90,position:'insideLeft',fill:'var(--color-text-secondary)',fontSize:12}} />
+                            <ZAxis range={[48,48]} />
+                            <Tooltip isAnimationActive={false} content={<PlotTip colors={{x:accent,y:accent}}/>} cursor={guide} />
+                            <Scatter data={scatterData} isAnimationActive={false} fill={accent} fillOpacity={.7} stroke={accent} />
+                        </ScatterChart>
+                    </ResponsiveContainer>}
             </div>
         )
     }
@@ -333,7 +421,7 @@ function Plot({ data, visualization, anomalies, compact = false, accent, palette
                 <ChartTitle icon="heatmap" label="Heatmap" reason={reason} />
                 {colNames.length>(compact?3:10) && <small>Scroll horizontally to see all {colNames.length} columns.</small>}
                 <div style={{ overflowX: 'auto' }} tabIndex={0} role="region" aria-label="Heatmap values">
-                    <table style={{ borderCollapse: 'separate', borderSpacing: 3, fontSize: '0.78rem', margin: '0 auto' }}>
+                    <table className="plot-heatmap" style={{ borderCollapse: 'separate', borderSpacing: 4, fontSize: '0.8rem', margin: '0 auto' }}>
                         <thead>
                             <tr>
                                 <th style={{ padding: '4px 8px' }}></th>
@@ -353,9 +441,8 @@ function Plot({ data, visualization, anomalies, compact = false, accent, palette
                                                 title={`${rowLabels[ri]} × ${c} = ${isNaN(val) ? '—' : val.toFixed(4)}`}
                                                 style={{
                                                     padding: compact?'8px':'8px 14px', borderRadius: 6, textAlign: 'center', whiteSpace:'nowrap',
-                                                    background: isNaN(val) ? '#1a1a2e' : heatColor(val, minVal, maxVal),
-                                                    color: '#fff', fontWeight: 600, minWidth: 55,
-                                                    transition: 'transform 0.15s',
+                                                    background: isNaN(val) ? 'var(--report-header)' : heatColor(val, minVal, maxVal),
+                                                    color: isNaN(val) ? 'var(--color-text-secondary)' : '#fff', fontWeight: 600, minWidth: 55,
                                                     cursor: 'default',
                                                 }}>
                                                 {isNaN(val) ? '—' : visualization.extent ? val.toLocaleString(undefined,{maximumSignificantDigits:8}) : val.toFixed(3)}
@@ -367,9 +454,9 @@ function Plot({ data, visualization, anomalies, compact = false, accent, palette
                         </tbody>
                     </table>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 14, justifyContent: 'center', fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>
-                        <span>Low ({minVal.toFixed(2)})</span>
+                        <span>Low ({readable(minVal)})</span>
                         <div style={{ width: 140, height: 12, borderRadius: 6, background: heatLegend }} />
-                        <span>High ({maxVal.toFixed(2)})</span>
+                        <span>High ({readable(maxVal)})</span>
                     </div>
                 </div>
             </div>

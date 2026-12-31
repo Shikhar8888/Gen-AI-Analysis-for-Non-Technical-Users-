@@ -11,6 +11,7 @@
  * ============================================================
  */
 
+import WorkspaceHeader from '../components/WorkspaceHeader'
 import React, { useState, useCallback, useEffect } from 'react'
 import { getMyDatasets, getSchema } from '../api/datasets'
 import { createAlert, getAlerts, deleteAlert, checkAlerts, getNotifications } from '../api/alerts'
@@ -137,18 +138,18 @@ function Alerts() {
 
     return (
         <div>
-            <h1 className="page-title">Smart Alerts & Schedules</h1>
-            <p className="page-subtitle">Set up automatic monitoring and scheduled report delivery</p>
+            <WorkspaceHeader section="Monitor" title="Alerts &" accent="schedules"
+                subtitle="Track changes in your data and schedule reports."/>
 
             {/* Tab Switcher */}
-            <div style={{ display: 'flex', gap: '4px', marginBottom: 'var(--space-lg)' }}>
+            <div className="sky-panel monitor-switch">
                 {[
                     { value: 'alerts', label: 'Alerts', count: alerts.length },
                     { value: 'schedules', label: 'Scheduled Reports', count: schedules.length },
                     { value: 'notifications', label: 'History', count: notifications.length },
                 ].map(tab => (
                     <button
-                        key={tab.value}
+                        key={tab.value} aria-pressed={activeTab === tab.value}
                         className={`btn ${activeTab === tab.value ? 'btn-primary' : 'btn-secondary'}`}
                         onClick={() => setActiveTab(tab.value)}
                         style={{ padding: '0.5rem 1rem', fontSize: '0.85rem' }}

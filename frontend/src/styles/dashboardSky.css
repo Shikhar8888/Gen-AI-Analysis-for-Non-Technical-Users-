@@ -1,0 +1,276 @@
+/* The toolbar sits across the transition from sky to the working surface. */
+.sky-dashboard {
+    --board-gap:clamp(14px,1.5vw,22px);
+    --board-pad:clamp(18px,2.2vw,28px);
+}
+.sky-dashboard .sky-actions.controls {
+    position:relative;
+    align-items:center;
+    gap:4px;
+    margin:0 0 var(--board-gap);
+    padding:10px;
+    background:var(--report-base);
+    border:1px solid var(--report-rule);
+    border-radius:21px;
+    box-shadow:0 12px 36px #17164a0e,0 0 0 5px #ffffff21;
+}
+.sky-dashboard .controls.sky-actions a {
+    display:inline-flex;
+    align-items:center;
+    gap:9px;
+    padding:10px 14px;
+    border:0;
+    border-radius:13px;
+    background:none;
+    color:var(--color-text-primary);
+    font:600 .93rem/1.3 var(--font-family);
+}
+.sky-actions svg { color:var(--report-orchid) }
+.sky-actions a:nth-child(2) svg { color:var(--report-lime) }
+.sky-dashboard .controls.sky-actions a:hover { background:var(--report-hover) }
+.sky-actions [role=status] {
+    display:flex;
+    align-items:center;
+    gap:9px;
+    padding:4px 12px;
+    margin-left:auto;
+    overflow-wrap:anywhere;
+}
+.sky-actions [role=status]::before {
+    content:"";
+    flex:0 0 7px;
+    height:7px;
+    border-radius:50%;
+    background:var(--report-coral);
+}
+.sky-actions [data-synced=true]::before { background:#13b596; box-shadow:0 0 0 4px var(--aqua-wash) }
+.sky-overview {
+    display:grid;
+    gap:var(--board-gap);
+    grid-template-columns:minmax(0,1.28fr) minmax(0,1fr);
+}
+.sky-dashboard .sky-overview>section,
+.sky-dashboard .rgl-panel.dashboard-panel {
+    min-width:0;
+    margin:0;
+    padding:var(--board-pad);
+    border:1px solid var(--report-rule);
+    border-radius:22px;
+    background:var(--report-base);
+    box-shadow:var(--report-shadow);
+}
+.sky-dashboard .sky-overview h2,.sky-dashboard .dashboard-controls h2 {
+    margin:0;
+    color:var(--color-text-primary);
+    font:630 clamp(1.2rem,1.9vw,1.53rem)/1.25 var(--font-family);
+    letter-spacing:-.04em;
+}
+.sky-overview section header {
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+    border:0;
+    padding:0;
+}
+.sky-overview .dataset-library { display:flex; flex-direction:column; gap:18px }
+.sky-overview .dataset-library a {
+    display:inline-flex;
+    align-items:center;
+    gap:7px;
+    color:var(--report-orchid);
+    font-size:.84rem;
+    font-weight:600;
+    text-decoration:none;
+}
+.sky-overview .dataset-library a:hover { text-decoration:underline }
+.sky-overview .dataset-library .sky-file {
+    color:var(--color-text-primary);
+    display:flex;
+    font-size:.95rem;
+}
+.sky-file svg { flex-shrink:0; color:var(--report-lime) }
+.sky-overview .dataset-library td { padding:10px 6px; font-size:.94rem }
+.sky-overview .dataset-library th { padding-block:6px }
+.sky-overview .dataset-library tr:last-child td { border:0 }
+.sky-overview .dataset-library .sky-drop {
+    flex:1;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    flex-direction:column;
+    gap:8px;
+    padding:26px 12px;
+    min-height:178px;
+    background:linear-gradient(125deg,var(--aqua-wash),transparent 60%,var(--report-wash)),var(--report-header);
+    border:1px dashed var(--wave-line);
+    border-radius:16px;
+    text-decoration:none;
+    color:var(--color-text-secondary);
+    font:500 .87rem/1.4 var(--font-family);
+}
+.sky-overview .dataset-library .sky-drop:is(:hover,:focus-visible,[data-dragging=true]) {
+    background:var(--report-hover);
+    border-color:var(--report-orchid);
+    box-shadow:0 0 0 4px var(--report-wash);
+}
+.sky-drop>* { pointer-events:none }
+.sky-drop strong { color:var(--color-text-primary); font:600 1.09rem/1.34 var(--font-family); letter-spacing:-.025em }
+.sky-drop u { color:var(--report-orchid); font-weight:620; text-underline-offset:3px }
+.sky-papers { position:relative; width:50px; height:59px; margin:5px auto 14px; isolation:isolate }
+.sky-papers span,.sky-papers::before,.sky-papers::after {
+    position:absolute;
+    inset:0;
+    border-radius:10px;
+    box-shadow:0 7px 15px #130f601c;
+    transform-origin:bottom center;
+}
+.sky-papers::before,.sky-papers::after { content:""; z-index:-1; inset:4px 2px 0 }
+.sky-papers::before { rotate:-17deg; translate:-7px 0; background:linear-gradient(130deg,#63d8c7,#128997) }
+.sky-papers::after { rotate:17deg; translate:7px 0; background:linear-gradient(110deg,#b7a8ff,#7054ec) }
+.sky-papers span { display:grid; place-items:center; background:#fff; color:#5e4ad9 }
+.sky-papers svg { width:30px; height:30px }
+
+/* A chart being pinned, illustrated without implying a trend in user data. */
+.sky-dashboard .sky-overview .dashboard-empty {
+    isolation:isolate;
+    overflow:hidden;
+    position:relative;
+    padding-bottom:108px;
+    background:
+        radial-gradient(ellipse at 94% 106%,#ff9d792b,transparent 58%),
+        radial-gradient(ellipse at 12% 101%,#796bf533,transparent 68%),
+        linear-gradient(105deg,var(--report-base),var(--report-header));
+}
+.sky-dashboard .dashboard-empty p { margin:12px 0 18px; max-width:34ch; line-height:1.5 }
+.sky-overview .dashboard-empty a span { font-size:1.12rem }
+.sky-trace,.sky-pin { position:absolute; z-index:-1; pointer-events:none }
+.sky-trace { bottom:0; left:0; width:100%; height:125px }
+.sky-pin {
+    bottom:103px;
+    right:16%;
+    width:42px;
+    height:42px;
+    display:grid;
+    place-items:center;
+    border-radius:14px;
+    background:linear-gradient(128deg,#9483ff,#5340d4);
+    border:1px solid #ffffff66;
+    rotate:15deg;
+    color:white;
+    box-shadow:0 10px 19px #382aa42b;
+}
+.sky-pin svg { width:23px; height:23px }
+
+/* The chart mix doubles as a filter for the board. */
+.sky-dashboard .sky-overview .sky-summary {
+    display:flex;
+    flex-direction:column;
+    gap:18px;
+    background:radial-gradient(ellipse at 0% 40%,var(--report-wash),transparent 72%),var(--report-base);
+}
+.sky-summary button {
+    cursor:pointer;
+    padding:8px 11px;
+    border:1px solid var(--report-rule);
+    border-radius:11px;
+    background:var(--report-base);
+    color:var(--color-text-primary);
+    font:600 .86rem/1.35 var(--font-family);
+    text-transform:capitalize;
+}
+.sky-summary button:is(:hover,[aria-pressed=true]) { color:var(--report-orchid); background:var(--report-hover); border-color:var(--report-orchid) }
+.sky-breakdown { display:flex; align-items:center; gap:clamp(14px,2.6vw,38px); flex:1 }
+.sky-donut {
+    position:relative;
+    width:min(39%,152px);
+    aspect-ratio:1;
+    display:grid;
+    align-content:center;
+    justify-items:center;
+    flex-shrink:0;
+    font:500 .78rem/1.3 var(--font-family);
+    color:var(--color-text-secondary);
+    font-variant-numeric:tabular-nums;
+}
+.sky-donut svg { position:absolute; inset:0; width:100%; height:100%; rotate:-90deg }
+.sky-donut strong { font:630 clamp(1.5rem,2.7vw,2.25rem)/1.12 var(--font-family); color:var(--color-text-primary) }
+.sky-legend { display:grid; flex:1; gap:6px; min-width:0 }
+.sky-legend button { display:flex; align-items:center; gap:9px; text-align:left; overflow-wrap:anywhere }
+.sky-legend i { width:10px; height:10px; border-radius:4px; flex-shrink:0 }
+.sky-legend button span { margin-left:auto }
+.sky-summary dl {
+    margin:0;
+    display:flex;
+    justify-content:space-between;
+    gap:12px;
+    padding-top:16px;
+    border-top:1px solid var(--report-rule);
+    overflow-wrap:anywhere;
+}
+.sky-summary dt,.sky-dashboard .dashboard-controls span { font-size:.84rem; color:var(--color-text-secondary) }
+.sky-summary dd { margin:2px 0 0; font:620 1.16rem/1.3 var(--font-family); text-transform:capitalize }
+.sky-dashboard .dashboard-controls {
+    display:flex;
+    align-items:center;
+    gap:8px;
+    flex-wrap:wrap;
+    border:none;
+    background:none;
+    padding:0;
+    margin-top:32px;
+}
+.sky-dashboard .dashboard-controls>div { margin-right:auto }
+.sky-dashboard .btn.btn-secondary { padding:8px 13px; min-height:38px; font-size:.86rem }
+.sky-dashboard .btn.sky-clear { color:var(--report-coral); background:var(--report-base) }
+.sky-dashboard .rgl-panel.dashboard-panel { padding:clamp(14px,1.7vw,22px) }
+.sky-panel-name,.sky-panel-name .panel-meta,.sky-dashboard .panel-actions { display:flex; align-items:center; gap:8px }
+.sky-panel-name { flex:1; min-width:0 }
+.sky-panel-name .panel-title { font-size:1.06rem; letter-spacing:-.025em }
+.sky-panel-name .panel-meta { font-size:.8rem; margin-top:6px; text-transform:none }
+.sky-panel-name .panel-meta span { border-radius:8px; padding:3px 8px; background:var(--report-wash); color:var(--report-orchid); text-transform:capitalize }
+.sky-dashboard .panel-actions { flex-wrap:wrap; margin:0 0 12px }
+.sky-dashboard .panel-actions .btn { min-height:32px; font-size:.81rem; padding:5px 10px }
+.sky-dashboard .panel-actions .btn:first-child { margin-right:auto }
+.sky-dashboard .gallery-section { margin-top:34px; padding-top:26px }
+
+@media screen and (prefers-reduced-motion:no-preference) {
+    @keyframes sky-draw { from { stroke-dashoffset:1 } to { stroke-dashoffset:0 } }
+    @keyframes sky-pin-drop {
+        0% { translate:10px -42px; rotate:28deg; opacity:0 }
+        70% { translate:-2px 4px; rotate:10deg; opacity:1 }
+    }
+    @keyframes sky-ring { from { opacity:.15; scale:.8; rotate:-146deg } }
+    .sky-ink { stroke-dasharray:1; animation:sky-draw 1.2s .27s ease-out backwards }
+    .sky-pin { animation:sky-pin-drop .5s .91s ease-out backwards }
+    .sky-donut svg { animation:sky-ring .85s .18s cubic-bezier(.18,.74,.2,1) backwards }
+    .sky-donut circle { transition:opacity .25s }
+    .sky-actions,.sky-summary { animation:workspace-arrive .58s .09s ease-out backwards }
+    .brand-opening[data-reveal=false] ~ .app-container :is(.sky-actions,.sky-pin,.sky-ink,.sky-summary,.sky-donut svg) {
+        animation-play-state:paused;
+    }
+    .sky-papers span,.sky-papers::before,.sky-papers::after { transition:translate .35s ease-out,rotate .35s ease-out }
+    .sky-drop:is(:hover,:focus-visible,[data-dragging=true]) .sky-papers span { translate:0 -7px }
+    .sky-drop:is(:hover,:focus-visible,[data-dragging=true]) .sky-papers::before { rotate:-27deg; translate:-14px 0 }
+    .sky-drop:is(:hover,:focus-visible,[data-dragging=true]) .sky-papers::after { rotate:27deg; translate:14px 0 }
+}
+@media (max-width:880px) {
+    .sky-overview { grid-template-columns:minmax(0,1fr) }
+    .sky-breakdown { gap:28px }
+    .sky-dashboard .sky-overview .dashboard-empty { padding-bottom:90px }
+}
+@media (max-width:540px) {
+    .sky-dashboard .controls.sky-actions a { font-size:.84rem; padding:9px 8px; gap:6px }
+    .sky-actions [role=status] { margin-left:0; padding:4px 10px }
+    .sky-summary dl { gap:6px }
+    .sky-summary dt { font-size:.76rem }
+    .sky-summary dd { font-size:1rem }
+    .sky-breakdown { gap:14px }
+    .sky-pin { right:9%; bottom:87px }
+    .sky-dashboard .sky-overview .dashboard-empty { padding-bottom:108px }
+    .sky-overview .dataset-library :is(td,th) { font-size:.76rem; padding-inline:4px }
+    .sky-overview .dataset-library .sky-file { font-size:.86rem }
+    .sky-overview .dataset-library tr a { font-size:.78rem }
+    .sky-legend button { gap:6px; padding-inline:8px }
+}

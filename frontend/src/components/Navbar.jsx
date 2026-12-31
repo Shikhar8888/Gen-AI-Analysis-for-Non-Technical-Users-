@@ -12,7 +12,7 @@ const titles = {
     '/demo':'Sample report','/overview':'Instant report',
 }
 
-export default function Navbar() {
+export default function Navbar({chatSlot}) {
     const { user } = useAuth()
     const { pathname, search, state } = useLocation()
     const menu = useRef(null)
@@ -23,7 +23,7 @@ export default function Navbar() {
 
     useLayoutEffect(() => {
         document.documentElement.dataset.theme = isDark ? '' : 'light'
-        const sky = ['/', '/login', '/register'].includes(pathname)
+        const sky = pathname !== '/snapshot'
         document.querySelector('meta[name="theme-color"]')?.setAttribute('content',sky ? '#101443' : isDark ? '#161732' : '#f8f8ff')
         localStorage.setItem('theme', isDark ? 'dark' : 'light')
     }, [isDark,pathname])
@@ -74,7 +74,12 @@ export default function Navbar() {
                 <div className="tools-menu">
                     {NAV_GROUPS.map(group => <section key={group.title}>
                         <h2>{group.title}</h2>
-                        {group.items.map(item => <NavLink key={item.to} to={item.to} onClick={() => { menu.current.open = false }}>{item.label}</NavLink>)}
+                        {group.items.map(item => <NavLink key={item.to} to={item.to} onClick={() => { menu.current.open = false }}>
+                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                                <path d={item.path}/>
+                            </svg>
+                            {item.label}
+                        </NavLink>)}
                     </section>)}
                 </div>
             </details>
@@ -83,6 +88,7 @@ export default function Navbar() {
             <div className="store-actions">
                 <CommandMenu/>
                 {user ? <>
+                    <div className="ask-slot" ref={chatSlot}/>
                     <NotificationBell />
                     <button className="theme-control" onClick={() => setIsDark(value => !value)}
                         title={isDark ? 'Light mode' : 'Dark mode'} aria-label={isDark ? 'Light mode' : 'Dark mode'}>

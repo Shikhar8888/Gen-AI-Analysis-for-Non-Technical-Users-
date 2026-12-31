@@ -12,6 +12,7 @@
  * ============================================================
  */
 
+import WorkspaceHeader from '../components/WorkspaceHeader'
 import React, { useState, useCallback, useEffect, useRef } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { askQuery } from '../api/queries'
@@ -278,11 +279,11 @@ function Query() {
     return (
         <>
         <div className="analysis-workbench">
-            <header className="analysis-intro"><h1 className="page-title">Ask your data</h1>
-                <p>Select a dataset and enter a question in plain language.</p></header>
+            <WorkspaceHeader className="analysis-intro" section="Analysis" title="Ask your" accent="data"
+                subtitle="Choose a dataset and ask a question in plain English."/>
 
             {/* Dataset Picker + Chart Type */}
-            <div className="grid-2" style={{ marginBottom: 'var(--space-md)' }}>
+            <div className="grid-2 sky-panel query-options">
                 <div className="input-group">
                     <label htmlFor="dataset-picker">Dataset</label>
                     {myDatasets.length > 0 ? (

@@ -11,9 +11,6 @@
     --report-wash:#9884fa20;
     --report-shadow:0 4px 16px #06062420;
     --panel-raised:0 12px 28px #08081a40;
-    --wave-violet:#7d63ee5c;
-    --wave-aqua:#31bab541;
-    --wave-line:#b8b9ff;
     --aqua-wash:#40c6bf18;
     --blue-wash:#6db8ff1a;
     --action-shadow:0 4px 12px #09051b29;
@@ -30,50 +27,18 @@
     --report-wash:#7661f51a;
     --report-shadow:0 4px 20px #3c277309,0 1px 3px #3c277305;
     --panel-raised:0 12px 30px #4837a419;
-    --wave-violet:#a891ff57;
-    --wave-aqua:#65e2db54;
-    --wave-line:#7157dd;
     --aqua-wash:#13baa517;
     --blue-wash:#5c9fff1a;
     --action-shadow:0 4px 14px #4935c525;
 }
 
-/* Keep the wave on a separate layer, behind all labels and controls. */
-.page-animate :is(.dashboard-heading,.analysis-intro,.lab>header) {
-    isolation:isolate;
-    position:relative;
-    overflow:hidden;
-    border-radius:22px;
-    background:
-        radial-gradient(ellipse 45% 170% at 95% -30%,var(--wave-aqua),transparent 78%),
-        radial-gradient(ellipse 53% 180% at 71% 127%,var(--wave-violet),transparent 77%),
-        linear-gradient(100deg,var(--report-base) 5%,var(--report-header));
-    border:1px solid var(--report-rule);
-    padding:clamp(22px,3.3vw,42px);
-    margin:0 0 24px;
-    color:var(--color-text-primary);
-    overflow-wrap:anywhere;
-    box-shadow:var(--report-shadow);
-}
-.page-animate :is(.dashboard-heading,.analysis-intro,.lab>header)::after {
-    content:"";
-    position:absolute;
-    inset:-18% -6% -18% 25%;
-    z-index:-1;
-    pointer-events:none;
-    background:var(--wave-line);
-    opacity:.25;
-    mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' viewBox='0 0 820 240' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='black'%3E%3Cg id='r'%3E%3Cpath d='M0 266C195 256 210 10 440 133S673 49 838 -52'/%3E%3Cpath d='M0 271C195 260 210 17 440 132S673 53 838 -47'/%3E%3Cpath d='M0 276C195 264 210 24 440 131S673 57 838 -42'/%3E%3Cpath d='M0 281C195 268 210 31 440 130S673 61 838 -37'/%3E%3C/g%3E%3Cuse xlink:href='%23r' y='22'/%3E%3Cuse xlink:href='%23r' y='44'/%3E%3Cuse xlink:href='%23r' y='66'/%3E%3Cuse xlink:href='%23r' y='88'/%3E%3Cuse xlink:href='%23r' y='110'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat;
-}
-.lab>header,.lab-row {
+.lab-row {
     display:flex;
     flex-wrap:wrap;
     align-items:center;
     justify-content:space-between;
     gap:16px;
 }
-.page-animate .lab>header { margin-bottom:18px }
-.lab>header a { background:var(--report-base); color:var(--report-orchid); border-color:var(--report-rule) }
 .page-animate :is(.page-title,.explorer h1,.lab h1) {
     margin:0 0 6px;
     font:660 clamp(1.85rem,3.4vw,2.85rem)/1.13 var(--font-family);
@@ -416,18 +381,11 @@
         from { opacity:0; translate:0 14px }
         to { opacity:1; translate:0 0 }
     }
-    @keyframes wave-drift {
-        from { opacity:.04; transform:translate(5%,12%) }
-        to { transform:translate(0) }
-    }
     @keyframes read-metric {
         from { opacity:.2; translate:0 5px }
         to { opacity:1; translate:0 }
     }
-    .page-animate :is(.dashboard-heading,.analysis-intro,.lab>header)::after {
-        animation:wave-drift 1.4s cubic-bezier(.22,.74,.27,1) backwards;
-    }
-    .page-animate :is(.dashboard-heading,.analysis-intro,.lab>header,.dataset-library,.dashboard-empty,.lab form,.question-composer,
+    .page-animate :is(.dataset-library,.dashboard-empty,.lab form,.question-composer,
         .explorer>.eyebrow,.explorer h1,.stats>div,.plot-grid>article) {
         animation:workspace-arrive .54s var(--arrival,.045s) cubic-bezier(.2,.76,.25,1) backwards;
     }
@@ -438,9 +396,8 @@
     .plot-grid>article { --arrival:.3s }
     .plot-grid>article:nth-child(2) { --arrival:.35s }
     .stats b,.lab-stats strong { animation:read-metric .36s ease-out backwards }
-    .brand-opening[data-reveal=false] ~ .app-container :is(.dashboard-heading,.analysis-intro,.lab>header,.dataset-library,
-        .dashboard-empty,.lab form,.question-composer,.explorer>.eyebrow,.explorer h1,.stats>div,.stats b,.plot-grid>article),
-    .brand-opening[data-reveal=false] ~ .app-container :is(.dashboard-heading,.analysis-intro,.lab>header)::after {
+    .brand-opening[data-reveal=false] ~ .app-container :is(.dataset-library,
+        .dashboard-empty,.lab form,.question-composer,.explorer>.eyebrow,.explorer h1,.stats>div,.stats b,.plot-grid>article) {
         animation-play-state:paused;
     }
     .sample-gallery .template-grid a,.gallery-section :is(.feature-tile,.tool-categories a),.page-animate .upload-zone {
@@ -461,8 +418,6 @@
     .sample-gallery .template-grid { grid-template-columns:repeat(2,minmax(0,1fr)) }
 }
 @media (max-width:680px) {
-    .page-animate :is(.dashboard-heading,.analysis-intro,.lab>header) { padding:20px; border-radius:17px }
-    .page-animate :is(.dashboard-heading,.analysis-intro,.lab>header)::after { inset:15% -12% -10% 35%; opacity:.15 }
     .sample-gallery,.gallery-section { margin:32px 0; padding-top:26px }
     .sample-gallery .template-grid,.gallery-section .feature-tiles { grid-template-columns:1fr; gap:9px }
     .sample-gallery .template-grid a,.gallery-section .feature-tile { padding:16px 18px; gap:9px }

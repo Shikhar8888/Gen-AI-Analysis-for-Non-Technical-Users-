@@ -1,0 +1,365 @@
+/* One horizon across the toolbar and each workspace view. Its depth follows
+   the heading, including filenames that wrap across several lines. */
+@media screen {
+    .app-container:has(.sky-heading) {
+        --sky-shadow:0 16px 45px rgba(21,18,72,.10),0 2px 7px rgba(24,20,86,.04);
+        overflow-x:clip;
+        background:linear-gradient(180deg,var(--report-wash),transparent 740px),var(--color-bg-primary);
+    }
+    .app-container:has(.sky-heading) .main-content { padding-top:0 }
+    .app-container:has(.sky-heading) .store-bar {
+        background:#10133eef;
+        color:#fff;
+        border-bottom-color:#ffffff22;
+    }
+    .app-container:has(.sky-heading) .store-nav {
+        max-width:1280px;
+        min-height:var(--nav-height);
+    }
+    .app-container:has(.sky-heading,.home-intro,.account-shell) .store-nav :is(.profile-link,.theme-control,.notification-bell-btn,.jump),
+    .app-container:has(.sky-heading) .store-nav :is(.store-brand,.nav-extra,.store-tools summary,.nav-login,.aether-symbol) {
+        color:#f5f6ff;
+    }
+    .app-container:has(.sky-heading) .store-nav .identity-description { color:#cbcff6 }
+    .app-container:has(.sky-heading,.home-intro) .store-nav :is(.jump,.jump kbd,.nav-register) {
+        border:1px solid #ffffff40;
+        color:#fff;
+        background:#ffffff12;
+    }
+    .app-container:has(.sky-heading,.home-intro) .store-nav :is(.jump,.theme-control,.notification-bell-btn,.nav-register):hover {
+        background:#ffffff24;
+    }
+    .app-container .store-nav .profile-link .avatar {
+        background:linear-gradient(135deg,#ffdccb,#bcbaff);
+        color:#171447;
+        border:1px solid #ffffff6b;
+    }
+    .app-container:has(.sky-heading) .store-nav :is(button,a,summary):focus-visible { outline-color:#cccbff }
+    .app-container .store-nav .tools-menu,.app-container .store-nav .notification-dropdown { color:var(--color-text-primary) }
+
+    .app-container .page-animate .sky-heading {
+        position:relative;
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+        flex-wrap:wrap;
+        gap:20px;
+        padding:clamp(32px,3.25vw,52px) 0 clamp(30px,3.1vw,50px);
+        margin:0;
+        color:white;
+    }
+    .sky-heading::before {
+        content:"";
+        position:absolute;
+        z-index:-1;
+        top:calc(-1 * var(--nav-height) - 2px);
+        bottom:-108px;
+        left:50%;
+        width:100vw;
+        translate:-50%;
+        background:
+            linear-gradient(180deg,#10133f 8%,transparent 43%,transparent 83%,var(--color-bg-primary) 100%),
+            linear-gradient(94deg,#121449bf 0%,#1918599e 36%,#22225a0a 78%),
+            var(--sky-image) center 66%/100% 150% no-repeat,#10133f;
+        pointer-events:none;
+    }
+    .sky-heading[data-view="forecast"]::before,.sky-heading[data-view="what-if"]::before { background-position:center,center,center 80% }
+    .sky-heading[data-view="account"]::before { background-position:center,center,center 48% }
+    .sky-ridge {
+        position:absolute;
+        right:-3%;
+        top:50%;
+        translate:0 -50%;
+        width:min(51%,600px);
+        overflow:visible;
+        pointer-events:none;
+    }
+    .sky-heading:has(.sky-action) .sky-ridge { width:40%; right:9%; opacity:.8 }
+    .sky-copy { flex:1 1 340px; position:relative; max-width:72%; min-width:0; overflow-wrap:anywhere }
+    .sky-section {
+        display:flex;
+        align-items:center;
+        gap:9px;
+        color:#e0deff;
+        font:570 .79rem/1.4 var(--font-family);
+        letter-spacing:.09em;
+        text-transform:uppercase;
+        margin-bottom:12px;
+    }
+    .sky-section svg { width:18px; height:18px; flex:none; color:#ffd7c8 }
+    .app-container .page-animate .sky-heading h1.page-title {
+        font:590 clamp(2.5rem,4.45vw,4.2rem)/1.08 var(--font-family);
+        letter-spacing:-.058em;
+        margin:0;
+        color:white;
+        text-wrap:balance;
+        background:none;
+    }
+    .sky-heading h1 em {
+        font:italic 400 1.08em/1 var(--font-editorial);
+        letter-spacing:-.049em;
+        color:#ffe0d1;
+    }
+    .app-container .page-animate .sky-heading .page-subtitle {
+        color:#f3f3ff;
+        font:450 clamp(.95rem,1.25vw,1.09rem)/1.5 var(--font-family);
+        margin:12px 0 0;
+        max-width:56ch;
+        text-wrap:pretty;
+    }
+    .sky-action { display:flex; position:relative; align-items:center }
+    .app-container .page-animate .sky-heading .sky-action a {
+        display:inline-flex;
+        gap:10px;
+        align-items:center;
+        background:white;
+        color:#181544;
+        padding:12px 21px;
+        font:630 .95rem/1.4 var(--font-family);
+        border-radius:32px;
+        border:1px solid #ffffff9c;
+        box-shadow:0 6px 24px #12133d32;
+        text-decoration:none;
+    }
+    .sky-action .workspace-upload::before { content:'↑'; font-size:1.2rem; line-height:1 }
+    .app-container .page-animate .sky-heading .sky-action a:hover { background:#f2edff;color:#3829a5 }
+    .sky-action a:focus-visible { outline-color:white }
+    .sky-heading + :is(.card,.sky-panel,.upload-zone,.sky-actions,form),
+    .sky-heading ~ article:first-of-type { margin-top:0 }
+    .app-container .page-animate .sky-heading + :is(.card,.sky-panel,.upload-zone,.sky-actions,form),
+    .app-container .library .sky-heading ~ article:first-of-type {
+        box-shadow:0 0 0 6px #ffffff24,var(--sky-shadow);
+        border-radius:22px;
+    }
+    .app-container .library > p[role="status"]:empty { display:none }
+    .app-container .library > p[role="status"]:not(:empty) { padding:14px; border-radius:15px; background:var(--report-base) }
+}
+.app-container .store-nav .tools-menu a {
+    display:flex; align-items:center; gap:11px; min-height:40px;
+}
+.store-nav .tools-menu a svg { width:18px; height:18px; flex:none; color:var(--report-orchid) }
+.store-nav .tools-menu section:nth-child(2) svg { color:var(--report-lime) }
+.store-nav .tools-menu section:nth-child(3) svg { color:var(--report-coral) }
+.app-container .sky-panel {
+    padding:clamp(17px,2vw,26px);
+    background:var(--report-base);
+    border:1px solid var(--report-rule);
+    border-radius:18px;
+    margin-bottom:20px;
+}
+.sky-panel .input-group,.sky-panel.grid-2 .input-group { margin:0; min-width:0 }
+.sky-panel label { font-size:.9rem; font-weight:590; color:var(--color-text-secondary) }
+.monitor-switch { display:flex; gap:9px; align-items:center; flex-wrap:wrap }
+.app-container .monitor-switch .btn { min-height:42px; white-space:normal }
+.history-filters > div { min-width:0; flex-wrap:wrap }
+.history-filters button { min-height:38px }
+.app-container .page-animate :is(.card,.sheet-box,.question-composer,.lab article,.lab form,.explorer article):not(.dashboard-panel,.kpi-card) {
+    border-color:var(--report-rule);
+    border-radius:19px;
+    box-shadow:var(--report-shadow);
+}
+.app-container .page-animate .card h3 { letter-spacing:-.02em; font-weight:620 }
+.app-container .page-animate :is(.input-field, .lab select, .lab input:not([type=checkbox]),.controls select,.controls input,.join-columns select) {
+    border:1px solid var(--color-border);
+    background:var(--color-bg-primary);
+    color:var(--color-text-primary);
+    border-radius:12px;
+    box-shadow:none;
+    min-height:45px;
+    min-width:0;
+    max-width:100%;
+}
+.app-container .page-animate :is(.input-field,select,input:not([type=checkbox])):focus-visible {
+    outline:2px solid var(--color-accent);
+    outline-offset:0;
+    box-shadow:0 0 0 5px var(--report-wash);
+    background:var(--color-bg-input);
+}
+.app-container .page-animate :is(.btn-primary,.controls .hot,.lab button[type=submit]):enabled {
+    box-shadow:var(--action-shadow);
+}
+.app-container .page-animate .input-field::placeholder { color:var(--color-text-muted); opacity:1 }
+.app-container .analysis-workbench .question-composer {
+    background:radial-gradient(ellipse at 100% 0%,var(--report-wash),transparent 52%),var(--report-base);
+    padding:clamp(20px,3vw,34px);
+}
+.app-container .question-composer > label:first-child {
+    font:610 clamp(1.3rem,2vw,1.55rem)/1.3 var(--font-family);
+    letter-spacing:-.034em;
+    margin-bottom:16px;
+}
+.app-container .question-composer:focus-within { border-color:var(--report-orchid); box-shadow:0 0 0 4px var(--report-wash) }
+.app-container .question-composer .query-input-container { align-items:stretch }
+.app-container .question-composer .query-input-container .voice-btn { align-self:center }
+.app-container .question-composer #analysis-question { min-height:54px }
+.app-container .question-composer button[type=submit] { padding-inline:23px; min-height:48px }
+.app-container .page-animate .upload-zone {
+    position:relative;
+    background:radial-gradient(ellipse at left bottom,var(--report-wash),transparent 52%),
+        radial-gradient(ellipse at right 0,var(--aqua-wash),transparent 45%),var(--report-base);
+    border:1px solid var(--report-base);
+}
+.app-container .page-animate .upload-zone::after {
+    content:""; position:absolute; inset:12px; border-radius:15px; border:1px dashed var(--color-border-focus); opacity:.5; pointer-events:none;
+}
+.app-container .upload-zone .upload-icon {
+    background:linear-gradient(142deg,#786cff,#4633c1); color:#fff;
+    width:68px; height:68px; border-radius:21px; box-shadow:0 9px 30px #4b34bc36;
+}
+.app-container .upload-zone:is(.dragover,:hover,:focus-visible)::after { opacity:1; border-width:2px }
+.join-columns { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) }
+.join-columns select { width:100%; padding-inline:12px }
+.app-container .personal-profile .profile-heading .avatar {
+    background:linear-gradient(145deg,#4944c2,#8278f7);
+    color:#fff;
+    box-shadow:0 0 0 6px var(--report-wash);
+    margin-right:10px;
+}
+.personal-profile .profile-heading h2 { font-weight:600; letter-spacing:-.04em }
+.personal-profile .profile-actions { flex-wrap:wrap }
+.app-container .personal-profile dl { margin-block:28px }
+.app-container .personal-profile dd { font-weight:550; padding-top:3px }
+.page-animate .data-table-container { border-radius:14px; border:1px solid var(--report-rule) }
+.page-animate table.data-table th {
+    font-size:.81rem; letter-spacing:.01em; text-transform:none; font-weight:600; white-space:nowrap;
+    background:var(--color-bg-secondary);
+}
+.page-animate .data-table td { font-size:.87rem }
+.page-animate .data-table tr:last-child td { border-bottom:0 }
+
+/* Data quality graphics share the same counts on Profile and Cleaning. */
+.quality-pair { margin-block:22px }
+.quality-pair .card { min-width:0 }
+.quality-pair h3 { margin-bottom:20px; font-size:1.11rem }
+.quality-bars { display:grid; gap:15px; max-height:245px; overflow:auto; padding-right:8px }
+.quality-bars > div { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; justify-content:space-between }
+.quality-bars span,.quality-bars b { font-size:.9rem; overflow-wrap:anywhere }
+.quality-bars b { color:var(--color-text-secondary); font-weight:530; font-variant-numeric:tabular-nums }
+.quality-bars div div { width:100%; background:var(--color-bg-secondary); border-radius:12px }
+.quality-bars i { display:block; height:10px; background:linear-gradient(90deg,#5646d9,#a390ff); border-radius:inherit }
+.quality-clear {
+    margin:auto; text-align:center; display:grid; place-content:center; justify-items:center;
+    gap:12px; color:var(--report-lime); font-weight:540; min-height:154px;
+}
+.quality-clear svg { width:38px }
+.column-types { display:flex; gap:24px; flex-wrap:wrap; align-items:center; justify-content:center }
+.type-ring { position:relative; width:min(180px,87%); aspect-ratio:1; display:grid; align-content:center; text-align:center }
+.type-ring svg { position:absolute; inset:0; width:100%; transform:rotate(-90deg) }
+.type-ring strong { font-size:1.85rem; line-height:1.1; font-weight:620; letter-spacing:-.04em }
+.type-ring small { font-size:.81rem; color:var(--color-text-secondary) }
+.type-key { flex:1 1 148px; display:grid; gap:4px; min-width:0 }
+.type-key button {
+    display:flex; align-items:center; gap:9px; padding:8px; background:none; border:0; border-radius:10px;
+    color:var(--color-text-primary); font:500 .88rem/1.4 var(--font-family); text-align:left; cursor:pointer; overflow-wrap:anywhere;
+}
+.type-key button::before { content:''; width:10px; height:10px; background:var(--type-color); border-radius:100%; flex:none }
+.type-key button:is(:hover,[aria-pressed=true]) { background:var(--color-bg-hover) }
+.type-key b { margin-left:auto; font-variant-numeric:tabular-nums }
+
+/* Chat keeps its own plotting surface clear of the sky. */
+.app-container .chat-panel .chat-header {
+    background:linear-gradient(105deg,#111345f2,#2223536e),var(--sky-image) center 71%/100% auto;
+    color:white;
+    padding:18px 20px;
+}
+.app-container .chat-header strong,.app-container .chat-bubble { display:flex; align-items:center; gap:9px }
+.app-container .chat-header .aether-symbol,.app-container .chat-bubble .aether-symbol { width:21px; color:currentColor }
+.app-container .chat-header .btn-icon { color:white; background:#ffffff1c; border-color:#ffffff48; border-radius:50% }
+.app-container .chat-header .btn-icon:hover { background:#ffffff38 }
+.app-container .store-nav .chat-bubble {
+    position:static; justify-content:center; gap:6px; padding:0 13px;
+    border-radius:12px; border:1px solid #d3cafa60; height:36px;
+    background:linear-gradient(115deg,#5340d7,#6756d9); color:white;
+    font:580 .87rem var(--font-family); box-shadow:none; white-space:nowrap;
+}
+.app-container .store-nav .chat-bubble:hover { background:#6855df }
+.app-container .store-nav .chat-bubble[aria-expanded=true] { background:#ffffff25; font-size:1.38rem }
+@media(min-height:441px) {
+    .app-container .chat-panel {
+        inset:calc(var(--nav-height) + 8px) max(16px, (100vw - 1230px) / 2) auto auto;
+        height:min(695px,calc(100dvh - var(--nav-height) - 20px));
+        max-height:calc(100dvh - var(--nav-height) - 20px);
+    }
+}
+@media(max-width:1220px) {
+    .app-container .store-nav .chat-bubble { width:36px; min-width:36px; padding:0 }
+    .store-nav .chat-bubble span { display:none }
+}
+@media(max-width:520px) {
+    .app-container .store-bar .store-actions:has(.profile-link) { gap:2px }
+    .app-container .store-bar .store-nav :is(.theme-control,.notification-bell-btn,.chat-bubble) {
+        height:34px; min-height:34px; width:33px; min-width:33px;
+    }
+}
+@media(max-width:395px) {
+    .store-bar:has(.ask-slot) .store-brand .identity svg { display:none }
+}
+@media(max-width:350px) {
+    .store-bar:has(.ask-slot) .store-brand .identity-description { display:none }
+    .app-container .store-bar:has(.ask-slot) .store-nav { padding-inline:7px; gap:6px }
+}
+.chat-panel .chat-msg-bubble { overflow-wrap:anywhere }
+
+@media screen and (prefers-reduced-motion:no-preference) {
+    @keyframes trace-ridge { from { stroke-dashoffset:1 } to { stroke-dashoffset:0 } }
+    @keyframes star-glint { 0%,100% {opacity:.5;scale:.8} 50% {opacity:1;scale:1.22} }
+    @keyframes sky-word { from { opacity:0; translate:0 18px; filter:blur(3px) } }
+    @keyframes sky-surface { from { opacity:0; translate:0 20px } }
+    @keyframes file-lift { 50% { translate:0 -4px } }
+    @keyframes grow-row { from { transform:scaleX(0) } }
+    @keyframes turn-ring { from { opacity:0; rotate:-40deg; scale:.88 } }
+    .sky-ridge > path {
+        stroke-dasharray:1;
+        animation:trace-ridge 1.25s calc(.08s + .055s * var(--strand)) cubic-bezier(.19,.55,.19,1) backwards;
+    }
+    .sky-ridge .ridge-star {
+        transform-box:fill-box; transform-origin:center;
+        animation:star-glint 3.2s calc(.35s * var(--star)) ease-in-out infinite;
+    }
+    .sky-section,.sky-heading .sky-copy h1.page-title,.sky-heading .page-subtitle,.sky-action {
+        animation:sky-word .55s cubic-bezier(.2,.79,.24,1) backwards;
+    }
+    .sky-heading .sky-copy h1.page-title { animation-delay:.055s }
+    .sky-heading .page-subtitle,.sky-action { animation-delay:.105s }
+    .page-animate .sky-heading + :is(.card,.sky-panel,.upload-zone,.sky-actions,form),
+    .page-animate .library .sky-heading ~ article:first-of-type {
+        animation:sky-surface .56s .15s cubic-bezier(.18,.77,.22,1) backwards;
+    }
+    .page-animate .analysis-workbench .question-composer { --arrival:.21s }
+    .brand-opening[data-reveal=false] ~ .app-container :is(.sky-heading *,.sky-heading + *,.sky-heading ~ article) {
+        animation-play-state:paused;
+    }
+    .sky-action a:hover,.app-container .chat-bubble:hover { translate:0 -2px }
+    .upload-zone:is(:hover,:focus-visible,.dragover) .file-arrow { animation:file-lift 1.3s ease-in-out infinite }
+    .quality-bars i { transform-origin:left; animation:grow-row .62s calc(.04s * var(--n)) ease-out backwards }
+    .type-ring { animation:turn-ring .65s cubic-bezier(.22,.77,.31,1) backwards }
+    .type-ring circle { transition:opacity .25s,stroke-width .25s }
+    .chat-panel .chat-msg-bubble,.answer-heading,.quality-clear { animation:workspace-arrive .28s ease-out backwards }
+    .app-container .chat-panel:not([hidden]) { animation:sky-surface .36s cubic-bezier(.18,.84,.32,1) backwards }
+}
+@media(max-width:860px) {
+    .sky-copy { max-width:88% }
+    .sky-ridge { opacity:.55; width:45% }
+    .sky-heading::before { background-size:auto,auto,135% 132% }
+    .sky-heading:has(.sky-action) .sky-copy { max-width:65% }
+}
+@media(max-width:680px) {
+    .app-container .page-animate .sky-heading { padding-block:28px; gap:17px }
+    .sky-heading::before { bottom:-76px; background-size:auto,auto,auto 115%; background-position:center,center,21% 65% }
+    .sky-heading .sky-copy,.sky-heading:has(.sky-action) .sky-copy { flex-basis:100%; max-width:100% }
+    .sky-heading .sky-ridge,.sky-heading:has(.sky-action) .sky-ridge { top:19%; width:54%; right:-8%; opacity:.64 }
+    .sky-section { font-size:.7rem; margin-bottom:10px }
+    .app-container .page-animate .sky-heading h1.page-title { font-size:clamp(2.05rem,8.3vw,2.65rem) }
+    .app-container .page-animate .sky-heading .sky-action a { min-height:41px; padding:9px 16px; font-size:.88rem }
+    .app-container .sky-panel { padding:16px }
+    .app-container .monitor-switch .btn { flex:auto; padding-inline:9px }
+    .app-container .dataset-profile-controls select { width:100% }
+    .join-columns { grid-template-columns:minmax(0,1fr) }
+    .app-container .store-nav .tools-menu a { font-size:.85rem; gap:7px; padding:7px; overflow-wrap:anywhere }
+    .store-nav .tools-menu a svg { width:16px; height:16px }
+}
+@media print {
+    .sky-ridge,.sky-section,.sky-action { display:none }
+    .app-container .sky-copy h1.page-title { color:black; font-size:1.55rem }
+    .sky-heading h1 em { color:inherit }
+}

@@ -16,6 +16,7 @@ import './styles/identity.css'
 import './styles/account.css'
 import './styles/dawn.css'
 import './styles/opening.css'
+import './styles/skyWorkspace.css'
 
 ReactDOM.createRoot(document.getElementById('root')).render(
     <React.StrictMode>

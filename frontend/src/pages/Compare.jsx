@@ -10,6 +10,7 @@
  * ============================================================
  */
 
+import WorkspaceHeader from '../components/WorkspaceHeader'
 import React, { useState, useCallback, useEffect } from 'react'
 import { getMyDatasets } from '../api/datasets'
 import { compareDatasets } from '../api/compare'
@@ -45,11 +46,11 @@ function Compare() {
 
     return (
         <div>
-            <h1 className="page-title">Compare Datasets</h1>
-            <p className="page-subtitle">Upload two versions of a dataset and see what changed</p>
+            <WorkspaceHeader section="Analysis" title="Compare" accent="datasets"
+                subtitle="Choose two versions of a dataset to see what changed."/>
 
             {/* Dataset Pickers */}
-            <div className="grid-2" style={{ marginBottom: 'var(--space-lg)' }}>
+            <div className="grid-2 sky-panel compare-options" style={{ marginBottom: 'var(--space-lg)' }}>
                 <div className="input-group">
                     <label>Dataset A (Before)</label>
                     <select aria-label="Baseline dataset" disabled={loading} className="input-field" value={dsId1} onChange={e => {setDsId1(e.target.value);setResult(null);setError('')}}>

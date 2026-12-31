@@ -1,3 +1,4 @@
+import WorkspaceHeader from '../components/WorkspaceHeader'
 import React,{useEffect,useState} from 'react'
 import {Link} from 'react-router-dom'
 import api from '../api/axiosClient'
@@ -72,7 +73,8 @@ function Library(){
     }
     function pay(plan){perform(async()=>{const r=await api.post('/connect/checkout/'+plan);location.assign(r.data.url)},'Opening Stripe…')}
     const url=token=>location.origin+'/snapshot#'+token
-    return <section className="explorer library"><div className="eyebrow">YOUR WORKSPACE / {sync}</div><h1>Reports &amp; sharing</h1>
+    return <section className="explorer library">
+        <WorkspaceHeader section="Workspace" title="Reports &" accent="sharing" subtitle={sync}/>
         <p role="status">{info}</p>
         {state&&<>
         <article><h2>Reuse your dashboard</h2>

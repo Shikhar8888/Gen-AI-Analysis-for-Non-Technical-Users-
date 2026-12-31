@@ -12,6 +12,7 @@
  * ============================================================
  */
 
+import WorkspaceHeader from '../components/WorkspaceHeader'
 import React, { useState, useEffect } from 'react'
 import { getMyDatasets } from '../api/datasets'
 import { getCommonColumns, previewJoin, askMultiQuery } from '../api/multiQuery'
@@ -133,21 +134,15 @@ function MultiQuery() {
         <div className="page-container join-workspace">
 
             {/* ── Header ─────────────────────────────────── */}
-            <div style={{ marginBottom: '2rem' }}>
-                <h1 style={{ fontSize: '1.8rem', fontWeight: 700, marginBottom: '0.4rem' }}>
-                    Join datasets
-                </h1>
-                <p style={{ color: 'var(--color-text-muted)', fontSize: '1rem' }}>
-                    Merge two datasets and ask natural-language questions on the combined data.
-                </p>
-            </div>
+            <WorkspaceHeader section="Preparation" title="Join" accent="datasets"
+                subtitle="Match two files by a shared column, then ask questions about the combined data."/>
 
             {/* ── Step 1: Select Datasets ─────────────────── */}
             <div className="card" style={{ padding: '1.5rem', marginBottom: '1.5rem' }}>
                 <h2 style={{ fontSize: '1.1rem', fontWeight: 600, marginBottom: '1rem' }}>
                     Step 1 — Select Datasets
                 </h2>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                <div className="join-columns" style={{ gap: '1rem' }}>
                     <div>
                         <label style={{ display: 'block', marginBottom: '0.4rem', fontSize: '0.9rem', color: 'var(--color-text-muted)' }}>
                             Dataset 1
@@ -191,12 +186,12 @@ function MultiQuery() {
                     </h2>
 
                     {colsError && (
-                        <div style={{ color: '#f87171', background: 'rgba(248,113,113,0.1)', padding: '0.75rem 1rem', borderRadius: 8, marginBottom: '1rem' }}>
+                        <div style={{ color: 'var(--color-danger)', background: 'rgba(248,113,113,0.1)', padding: '0.75rem 1rem', borderRadius: 8, marginBottom: '1rem' }}>
                             {colsError}
                         </div>
                     )}
 
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1rem' }}>
+                    <div className="join-columns" style={{ gap: '1rem', marginBottom: '1rem' }}>
                         <div>
                             <label style={{ display: 'block', marginBottom: '0.4rem', fontSize: '0.9rem', color: 'var(--color-text-muted)' }}>
                                 Join Column <span style={{ color: 'var(--color-accent)' }}>*</span>
@@ -343,7 +338,7 @@ function MultiQuery() {
                     </form>
 
                     {error && (
-                        <div style={{ color: '#f87171', background: 'rgba(248,113,113,0.1)', padding: '0.75rem 1rem', borderRadius: 8, marginTop: '0.75rem' }}>
+                        <div style={{ color: 'var(--color-danger)', background: 'rgba(248,113,113,0.1)', padding: '0.75rem 1rem', borderRadius: 8, marginTop: '0.75rem' }}>
                             {error}
                         </div>
                     )}
@@ -358,10 +353,10 @@ function MultiQuery() {
                         display: 'flex', gap: '0.5rem', flexWrap: 'wrap',
                         marginBottom: '1rem', alignItems: 'center',
                     }}>
-                        <span style={{ fontSize: '0.78rem', background: 'rgba(139,92,246,0.15)', color: '#a78bfa', padding: '0.25rem 0.75rem', borderRadius: 20, border: '1px solid rgba(139,92,246,0.3)' }}>
+                        <span style={{ fontSize: '0.78rem', background: 'rgba(139,92,246,0.15)', color: 'var(--color-accent)', padding: '0.25rem 0.75rem', borderRadius: 20, border: '1px solid rgba(139,92,246,0.3)' }}>
                             {result.join_info?.join_how?.toUpperCase()} JOIN on {result.join_info?.join_on}
                         </span>
-                        <span style={{ fontSize: '0.78rem', background: 'rgba(16,185,129,0.1)', color: '#34d399', padding: '0.25rem 0.75rem', borderRadius: 20, border: '1px solid rgba(16,185,129,0.3)' }}>
+                        <span style={{ fontSize: '0.78rem', background: 'rgba(16,185,129,0.1)', color: 'var(--report-lime)', padding: '0.25rem 0.75rem', borderRadius: 20, border: '1px solid rgba(16,185,129,0.3)' }}>
                             {result.join_info?.merged_rows} merged rows
                         </span>
                     </div>

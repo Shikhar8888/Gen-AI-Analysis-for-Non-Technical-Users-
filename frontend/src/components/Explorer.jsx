@@ -1,3 +1,4 @@
+import WorkspaceHeader from './WorkspaceHeader'
 import React, {useState, useEffect, useRef} from 'react'
 import {Link, useSearchParams, useLocation} from 'react-router-dom'
 import api from '../api/axiosClient'
@@ -80,10 +81,12 @@ export default function Explorer({fileId}) {
     const selector=(label,key,list,blank)=><label>{label}<select value={settings[key]??''} onChange={e=>change(key,e.target.value)}>
         {blank&&<option value="">{blank}</option>}{list.map(c=><option key={c} value={c}>{c}</option>)}</select></label>
     return <section className="explorer" ref={anchor}>
-        <div className="eyebrow">{demo?'Sample report · Synthetic data':'Instant report · Full file'}</div>
-        <h1>{brand || guide?.[0] || title}</h1>
-        {guide && <p>{guide[2]}</p>}
-        <div className="controls no-print">
+        {fileId ? <>
+            <div className="eyebrow">Instant report · Full file</div>
+            <h2>{brand || title}</h2>
+        </> : <WorkspaceHeader section={demo?'Sample report · Synthetic data':'Instant report · Full file'}
+            title={brand || guide?.[0] || title} subtitle={guide?.[2]}/>}
+        <div className="controls no-print sky-panel">
             {demo && <label>Sample file<select value={sample} onChange={e=>{setOpts({});setReport(null);setParams({sample:e.target.value})}}>
                 {examples.map((t,i)=><option key={i} value={i}>{t.name}</option>)}</select></label>}
             {!demo && files.length>1 && <label>Reuse filters on another file<select value={file} onChange={e=>{

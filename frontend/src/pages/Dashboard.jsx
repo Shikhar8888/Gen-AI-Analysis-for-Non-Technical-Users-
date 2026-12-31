@@ -1,23 +1,8 @@
-/**
- * ============================================================
- * Dashboard — Aether Flow Power BI–Style Analytics
- * ============================================================
- * Premium dark-mode analytics dashboard with:
- *   - Drag & drop panel reordering (react-grid-layout)
- *   - Resizable chart panels with corner handles
- *   - Glassmorphic KPI cards with gradient values
- *   - Quick action cards with hover glow effects
- *   - Chart filter controls bar
- *   - Pinned chart panels with export options
- *   - Confirm modal for destructive actions
- *   - Layout persistence across sessions
- * ============================================================
- */
-
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Responsive, WidthProvider } from 'react-grid-layout/legacy'
 import WorkspaceGallery from '../components/WorkspaceGallery'
+import WorkspaceHeader from '../components/WorkspaceHeader'
 import 'react-grid-layout/css/styles.css'
 import 'react-resizable/css/styles.css'
 import { useAuth } from '../hooks/useAuth'
@@ -26,6 +11,7 @@ import { exportExcel, getMyDatasets } from '../api/datasets'
 import ChartRenderer from '../components/ChartRenderer'
 import InsightDisplay from '../components/InsightDisplay'
 import ConfirmModal from '../components/ConfirmModal'
+import '../styles/dashboardSky.css'
 
 const ResponsiveGridLayout = WidthProvider(Responsive)
 
@@ -42,18 +28,49 @@ async function capturePanel(element) {
     })
 }
 
-// Filter options for chart types
-const FILTER_OPTIONS = [
-    { value: 'metric', label: 'Metric' },
-    { value: 'all',       label: 'All Charts' },
-    { value: 'bar',       label: 'Bar' },
-    { value: 'line',      label: 'Line' },
-    { value: 'pie',       label: 'Pie' },
-    { value: 'scatter',   label: 'Scatter' },
-    { value: 'histogram', label: 'Histogram' },
-    { value: 'heatmap',   label: 'Heatmap' },
-    { value: 'table',     label: 'Table' },
-]
+function Icon({ path }) {
+    return <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+        strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={path}/></svg>
+}
+
+function FileDrop() {
+    const navigate = useNavigate()
+    const input = useRef(null)
+    const [dragging, setDragging] = useState(false)
+    const [error, setError] = useState('')
+
+    const selectFile = file => {
+        if (!file) return
+        if (!/\.(csv|xlsx|xls)$/i.test(file.name)) {
+            setError('Choose a CSV or Excel file.')
+            return
+        }
+        // The upload page still shows the file for confirmation before sending it.
+        window.pendingSpreadsheet = file
+        navigate('/upload')
+    }
+
+    return <>
+        <input ref={input} hidden type="file" accept=".csv,.xlsx,.xls"
+            onChange={event => selectFile(event.target.files[0])}/>
+        <button type="button" className="sky-drop" data-dragging={dragging}
+            onClick={() => input.current.click()}
+            onDragOver={event => { event.preventDefault(); setDragging(true) }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={event => {
+                event.preventDefault()
+                setDragging(false)
+                selectFile(event.dataTransfer.files[0])
+            }}>
+            <span className="sky-papers" aria-hidden="true">
+                <span><Icon path="M3 4h18v16H3z M4 9h16 M4 14h16 M10 9v10"/></span>
+            </span>
+            <strong>{dragging ? 'Drop to preview your file' : 'Drop your first spreadsheet here'}</strong>
+            <span><u>Browse files</u> · CSV or Excel</span>
+        </button>
+        {error && <p role="alert">{error}</p>}
+    </>
+}
 
 function RecentDatasets() {
     const [datasets, setDatasets] = useState(null)
@@ -74,20 +91,96 @@ function RecentDatasets() {
             <header><h2 id="recent-files">Recent datasets</h2><Link to="/history">Query history ↗</Link></header>
             {failed ? <p role="alert">Your datasets couldn’t load. <button onClick={() => setAttempt(n => n + 1)}>Retry</button></p>
                 : !datasets ? <p role="status">Loading datasets…</p>
-                : !datasets.length ? <p>Upload your first CSV or Excel file to start exploring it.</p>
+                : !datasets.length ? <FileDrop />
                 : <div className="dataset-table-wrap"><table><thead><tr><th>Dataset</th><th>Rows</th><th>Columns</th></tr></thead>
                     <tbody>{datasets.map(file => <tr key={file.dataset_id}>
-                        <td><Link to={'/query?dataset=' + encodeURIComponent(file.dataset_id)}>{file.filename}</Link> · <Link to={'/overview?dataset='+file.dataset_id}>Instant report ↗</Link></td>
+                        <td><Link className="sky-file" to={'/query?dataset=' + encodeURIComponent(file.dataset_id)}>
+                            <Icon path="M3 4h18v16H3z M4 9h16 M4 14h16 M10 9v10"/>{file.filename}
+                        </Link><Link to={'/overview?dataset='+encodeURIComponent(file.dataset_id)}>Instant report ↗</Link></td>
                         <td>{file.row_count?.toLocaleString() ?? '—'}</td><td>{file.column_count ?? '—'}</td>
                     </tr>)}</tbody></table></div>}
         </section>
     )
 }
 
+// Illustration only. The chart breakdown below uses the user's actual pins.
+function EmptyPins() {
+    return <section className="dashboard-empty" aria-labelledby="empty-pins">
+        <h2 id="empty-pins">Your pinned charts</h2>
+        <p>Choose “Add to Dashboard” on a chart to keep it here.</p>
+        <Link to="/query">Ask a question <span aria-hidden="true">→</span></Link>
+        <svg className="sky-trace" aria-hidden="true" viewBox="0 0 450 132" preserveAspectRatio="none">
+            <defs>
+                <linearGradient id="pin-stroke">
+                    <stop stopColor="#7469fa"/><stop offset=".62" stopColor="#b2a8ff"/><stop offset="1" stopColor="#ffb795"/>
+                </linearGradient>
+                <linearGradient id="pin-fill" x2="0" y2="1">
+                    <stop stopColor="#967dfa" stopOpacity=".42"/><stop offset="1" stopColor="#967dfa" stopOpacity="0"/>
+                </linearGradient>
+            </defs>
+            <path d="M0 113 Q22 102 42 103 T94 97 L160 74 L198 89 L245 58 L270 68 L326 32 L364 52 L417 22 L450 14 V132 H0Z" fill="url(#pin-fill)" />
+            <path className="sky-ink" d="M0 113 Q22 102 42 103 T94 97 L160 74 L198 89 L245 58 L270 68 L326 32 L364 52 L417 22 L450 14"
+                fill="none" stroke="url(#pin-stroke)" strokeWidth="3" vectorEffect="non-scaling-stroke" pathLength="1"/>
+        </svg>
+        <span className="sky-pin" aria-hidden="true"><Icon path="M7 3h10M8 3l1 7-4 4v1h14v-1l-4-4 1-7M12 16v6"/></span>
+    </section>
+}
+
+const chartTones = ['#8376fa', '#14b5a2', '#fa916e', '#629df9', '#d382d0', '#dda23b', '#6674ca', '#65b3ca', '#ac7ded', '#77b37c', '#db7994']
+const panelType = panel => panel.visualization?.chart_type || 'other'
+const plottedRows = panel => panel.visualization?.plot_data?.length ?? panel.data?.length ?? 0
+
+function PinSummary({ panels, filter, onFilter }) {
+    const grouped = new Map()
+    let rows = 0
+    for (const panel of panels) {
+        const type = panelType(panel)
+        grouped.set(type, (grouped.get(type) || 0) + 1)
+        rows += plottedRows(panel)
+    }
+    let offset = 0
+    const slices = [...grouped].sort((a, b) => b[1] - a[1]).map(([type, count], index) => {
+        const start = offset
+        const size = count / panels.length * 100
+        offset += size
+        return { type, count, start, size, color: chartTones[index % chartTones.length] }
+    })
+    return <section className="sky-summary" aria-labelledby="pin-mix">
+        <header>
+            <h2 id="pin-mix">Chart breakdown</h2>
+            <button type="button" aria-pressed={filter === 'all'} onClick={() => onFilter('all')}>All Charts</button>
+        </header>
+        <div className="sky-breakdown">
+            <div className="sky-donut">
+                <svg viewBox="0 0 110 110" aria-hidden="true">
+                    {slices.map(({ type, start, size, color }) =>
+                        <circle key={type} cx="55" cy="55" r="46" pathLength="100" stroke={color}
+                            strokeWidth="12" fill="none" opacity={filter === 'all' || filter === type ? 1 : .23}
+                            strokeDasharray={size + ' ' + (100 - size)} strokeDashoffset={-start} />)}
+                </svg>
+                <strong>{panels.length}</strong>
+                <span>Pinned</span>
+            </div>
+            <div className="sky-legend" role="group" aria-label="Filter pinned charts by type">
+                {slices.map(({ type, count, color }) =>
+                    <button key={type} type="button" aria-pressed={filter === type}
+                        onClick={() => onFilter(filter === type ? 'all' : type)}>
+                        <i style={{ backgroundColor: color }}/>{type}<span>{count}</span>
+                    </button>)}
+            </div>
+        </div>
+        <dl>
+            <div><dt>Chart types</dt><dd>{slices.length}</dd></div>
+            <div><dt>Avg. rows</dt><dd>{Math.round(rows / panels.length).toLocaleString()}</dd></div>
+            <div><dt>Most used</dt><dd>{slices[1]?.count === slices[0].count ? 'Tie' : slices[0].type}</dd></div>
+        </dl>
+    </section>
+}
+
 function Dashboard() {
     const { user } = useAuth()
     const {
-        panels, sync, renamePanel,
+        panels, sync, renamePanel, layouts,
         removePanel,
         clearPanels,
         getGridLayout,
@@ -97,25 +190,11 @@ function Dashboard() {
     const [showClearConfirm, setShowClearConfirm] = useState(false)
     const [isDragging, setIsDragging] = useState(false)
 
-    // ── Filtered panels ──────────────────────────────────
-    const filteredPanels = useMemo(() => {
-        if (filterType === 'all') return panels
-        return panels.filter((p) => p.visualization?.chart_type === filterType)
-    }, [panels, filterType])
-
-    // ── KPI calculations ─────────────────────────────────
-    const kpis = useMemo(() => {
-        const totalPanels = panels.length
-        const chartTypes = panels.reduce((acc, p) => {
-            const type = p.visualization?.chart_type || 'unknown'
-            acc[type] = (acc[type] || 0) + 1
-            return acc
-        }, {})
-        const avgDataSize = panels.length > 0
-            ? Math.round(panels.reduce((sum, p) => sum + (p.data?.length || 0), 0) / panels.length)
-            : 0
-        return { totalPanels, chartTypes, avgDataSize }
-    }, [panels])
+    // Removing the final chart of a selected type returns to the full board.
+    const activeFilter = panels.some(panel => panelType(panel) === filterType) ? filterType : 'all'
+    const filteredPanels = useMemo(() =>
+        activeFilter === 'all' ? panels : panels.filter(panel => panelType(panel) === activeFilter),
+    [panels, activeFilter])
 
     // ── Grid layout for visible panels ───────────────────
     const currentLayout = useMemo(() => {
@@ -123,6 +202,18 @@ function Dashboard() {
         const visibleIds = new Set(filteredPanels.map((p) => p.id))
         return fullLayout.filter((l) => visibleIds.has(l.i))
     }, [getGridLayout, filteredPanels])
+
+    // The grid only reports visible panels. Keep hidden positions when filtering.
+    const saveLayout = useCallback((layout, visibleLayouts) => {
+        if (activeFilter === 'all') return onLayoutChange(layout, visibleLayouts)
+        const next = { ...layouts }
+        const hidden = new Set(panels.filter(panel => panelType(panel) !== activeFilter).map(panel => panel.id))
+        for (const [size, items] of Object.entries(visibleLayouts)) {
+            const saved = layouts[size] || []
+            next[size] = [...items.filter(item => !hidden.has(item.i)), ...saved.filter(item => hidden.has(item.i))]
+        }
+        onLayoutChange(layout, next)
+    }, [activeFilter, layouts, onLayoutChange, panels])
 
     const dashboardRef = useRef(null)
 
@@ -171,103 +262,40 @@ function Dashboard() {
     }, [])
 
     return (
-        <div>
-            <header className="dashboard-heading">
-                <div><h1 className="page-title">Dashboard</h1>
-                    <p className="page-subtitle">{user.username}’s Aether AI workspace</p></div>
+        <div className="sky-dashboard">
+            <WorkspaceHeader section="Workspace" title="Dashboard" subtitle={`${user.username}’s Aether AI workspace`} className="dashboard-heading">
                 <Link className="workspace-upload" to="/upload">Upload a dataset</Link>
-            </header>
+            </WorkspaceHeader>
 
-            <div className="controls"><Link to="/workspace">Reports &amp; sharing</Link><Link to="/demo">Examples</Link>
-                <span role="status">{sync}</span></div>
-            <RecentDatasets />
+            <div className="controls sky-actions">
+                <Link to="/workspace"><Icon path="M4 3h16v18H4z M7 8h10 M7 12h10 M7 16h5"/>Reports &amp; sharing</Link>
+                <Link to="/demo"><Icon path="M3 4h18v16H3z M3 10h18 M10 10v10"/>Examples</Link>
+                <span role="status" data-synced={sync === 'Cloud synced'}>{sync}</span>
+            </div>
+            <div className="sky-overview">
+                <RecentDatasets />
+                {panels.length > 0
+                    ? <PinSummary panels={panels} filter={activeFilter} onFilter={setFilterType}/>
+                    : <EmptyPins/>}
+            </div>
 
-            {/* ── KPI Cards ───────────────────────────────────── */}
-            {panels.length > 0 && <div className="grid-4">
-                {[
-                    { value: kpis.totalPanels, label: 'Pinned Charts' },
-                    { value: Object.keys(kpis.chartTypes).length, label: 'Chart Types' },
-                    { value: kpis.avgDataSize, label: 'Avg Data Rows' },
-                    { value: Object.entries(kpis.chartTypes).sort((a, b) => b[1] - a[1])[0]?.[0] || '—', label: 'Most Used Type' },
-                ].map((kpi, i) => (
-                    <div key={i} className="card kpi-card">
-                        <div className="kpi-value">{kpi.value}</div>
-                        <div className="kpi-label">{kpi.label}</div>
-                    </div>
-                ))}
-            </div>}
-
-            {/* ── Filter & Controls Bar ───────────────────────── */}
             {panels.length > 0 && (
-                <div className="dashboard-controls" style={{ marginTop: 'var(--space-xl)' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-                        <h3 style={{
-                            margin: 0,
-                            fontSize: '0.95rem',
-                            fontWeight: 700,
-                        }}>
-                            Pinned charts
-                        </h3>
-
-                        {/* Drag hint */}
-                        <span style={{
-                            fontSize: '0.7rem',
-                            color: 'var(--color-text-muted)',
-                            background: 'rgba(124,58,237,0.08)',
-                            padding: '3px 10px',
-                            borderRadius: '20px',
-                            border: '1px solid rgba(124,58,237,0.12)',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '4px',
-                        }}>
-                            <span style={{ fontSize: '0.8rem' }}>⇔</span> Drag &amp; resize panels
-                        </span>
-
-                        <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
-                            {FILTER_OPTIONS.map((f) => (
-                                <button
-                                    key={f.value}
-                                    className={`btn ${filterType === f.value ? 'btn-primary' : 'btn-secondary'}`}
-                                    onClick={() => setFilterType(f.value)}
-                                    style={{
-                                        padding: '0.3rem 0.75rem',
-                                        fontSize: '0.75rem',
-                                        borderRadius: '6px',
-                                    }}
-                                >
-                                    {f.label}
-                                </button>
-                            ))}
-                        </div>
-                        <button
-                            className="btn btn-secondary"
-                            onClick={handleExportPDF}
-                            disabled={filteredPanels.length === 0}
-                            style={{ padding: '0.3rem 0.75rem', fontSize: '0.75rem', borderRadius: '6px' }}
-                        >
-                            Export PDF
-                        </button>
-                        <button
-                            className="btn btn-secondary"
-                            onClick={() => setShowClearConfirm(true)}
-                            style={{
-                                marginLeft: 'auto',
-                                padding: '0.3rem 0.75rem',
-                                fontSize: '0.75rem',
-                                borderRadius: '6px',
-                                color: '#EF4444',
-                                borderColor: 'rgba(239,68,68,0.2)',
-                            }}
-                        >
-                            Clear all
-                        </button>
+                <div className="dashboard-controls">
+                    <div>
+                        <h2>Pinned charts</h2>
+                        <span>{activeFilter === 'all' ? 'Drag panels to move them or resize from a corner.'
+                            : `Showing ${filteredPanels.length} of ${panels.length} · ${activeFilter}`}</span>
                     </div>
+                    {activeFilter !== 'all' && <button className="btn btn-secondary" onClick={() => setFilterType('all')}>Show all</button>}
+                    <button className="btn btn-secondary" onClick={handleExportPDF} disabled={!filteredPanels.length}>
+                        <Icon path="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>Export PDF
+                    </button>
+                    <button className="btn btn-secondary sky-clear" onClick={() => setShowClearConfirm(true)}>Clear all</button>
                 </div>
             )}
 
             {/* ── Draggable / Resizable Chart Grid ─────────────── */}
-            {filteredPanels.length > 0 ? (
+            {filteredPanels.length > 0 && (
                 <div
                     ref={dashboardRef}
                     className={`rgl-dashboard${isDragging ? ' rgl-dragging' : ''}`}
@@ -281,7 +309,7 @@ function Dashboard() {
                         rowHeight={100}
                         margin={[16, 16]}
                         containerPadding={[0, 0]}
-                        onLayoutChange={onLayoutChange}
+                        onLayoutChange={saveLayout}
                         onDragStart={() => setIsDragging(true)}
                         onDragStop={() => setIsDragging(false)}
                         onResizeStart={() => setIsDragging(true)}
@@ -293,7 +321,7 @@ function Dashboard() {
                         useCSSTransforms={true}
                         compactType="vertical"
                     >
-                        {filteredPanels.map((panel, i) => (
+                        {filteredPanels.map(panel => (
                             <div
                                 key={panel.id}
                                 id={`panel-${panel.id}`}
@@ -302,29 +330,16 @@ function Dashboard() {
                             >
                                 {/* Panel Header — acts as drag handle */}
                                 <div className="panel-header panel-drag-handle">
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flex: 1, minWidth: 0 }}>
-                                        {/* Drag grip icon */}
+                                    <div className="sky-panel-name">
                                         <div className="drag-grip" title="Drag to reorder">
                                             <span></span><span></span><span></span>
                                             <span></span><span></span><span></span>
                                         </div>
-                                        <div style={{ minWidth: 0 }}>
+                                        <div>
                                             <h4 className="panel-title">{panel.titleOverride||panel.title||panel.query}</h4>
-                                            <button type="button" className="follow" onMouseDown={e=>e.stopPropagation()} onClick={()=>{
-                                                const name=window.prompt('Panel title',panel.title||panel.query)
-                                                if(name?.trim())renamePanel(panel.id,name.trim().slice(0,140))
-                                            }}>Rename</button>
-                                            <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', marginTop: '4px' }}>
-                                                <span className="badge badge-success" style={{
-                                                    background: 'rgba(124,58,237,0.12)',
-                                                    color: 'var(--color-accent)',
-                                                    fontSize: '0.65rem',
-                                                }}>
-                                                    {panel.visualization?.chart_type}
-                                                </span>
-                                                <span className="panel-meta">
-                                                    {panel.data?.length || 0} rows
-                                                </span>
+                                            <div className="panel-meta">
+                                                <span>{panelType(panel)}</span>
+                                                {plottedRows(panel).toLocaleString()} {plottedRows(panel) === 1 ? 'row' : 'rows'}
                                             </div>
                                         </div>
                                     </div>
@@ -332,27 +347,20 @@ function Dashboard() {
                                         className="btn-icon"
                                         onClick={() => removePanel(panel.id)}
                                         title="Remove from dashboard"
+                                        aria-label="Remove from dashboard"
                                     >
                                         ✕
                                     </button>
                                 </div>
 
                                 {/* Panel Export Buttons */}
-                                <div className="panel-actions" style={{ display: 'flex', gap: '4px', marginBottom: 'var(--space-sm)' }}>
-                                    <button
-                                        className="btn btn-secondary"
-                                        onClick={() => handleExportExcel(panel)}
-                                        style={{ padding: '3px 10px', fontSize: '0.65rem', borderRadius: '6px' }}
-                                    >
-                                        Excel
-                                    </button>
-                                    <button
-                                        className="btn btn-secondary"
-                                        onClick={() => handleExportImage(panel.id)}
-                                        style={{ padding: '3px 10px', fontSize: '0.65rem', borderRadius: '6px' }}
-                                    >
-                                        Image
-                                    </button>
+                                <div className="panel-actions">
+                                    <button type="button" className="btn btn-secondary" onClick={() => {
+                                        const name = window.prompt('Panel title', panel.title || panel.query)
+                                        if (name?.trim()) renamePanel(panel.id, name.trim().slice(0, 140))
+                                    }}>Rename</button>
+                                    <button className="btn btn-secondary" onClick={() => handleExportExcel(panel)}>Excel</button>
+                                    <button className="btn btn-secondary" onClick={() => handleExportImage(panel.id)}>Image</button>
                                 </div>
 
                                 {/* Panel Chart — fills remaining space */}
@@ -371,22 +379,6 @@ function Dashboard() {
                             </div>
                         ))}
                     </ResponsiveGridLayout>
-                </div>
-            ) : panels.length === 0 ? (
-                <section className="dashboard-empty">
-                    <h2>Your pinned charts</h2>
-                    <p>Ask a question about a dataset, then choose “Add to Dashboard” to keep the chart here.</p>
-                    <Link to="/query">Ask a question <span aria-hidden="true">→</span></Link>
-                </section>
-            ) : (
-                <div className="card" style={{
-                    marginTop: 'var(--space-lg)',
-                    textAlign: 'center',
-                    padding: '2.5rem',
-                }}>
-                    <p style={{ color: 'var(--color-text-muted)' }}>
-                        No "{filterType}" charts found. Try a different filter.
-                    </p>
                 </div>
             )}
 

@@ -35,13 +35,14 @@ const Alerts = lazy(() => import('./pages/Alerts'))
 const WhatIf = lazy(() => import('./pages/WhatIf'))
 
 function App() {
+    const [chatSlot, setChatSlot] = React.useState(null)
     return (
         <AuthProvider>
             <BrandOpening/>
             <DashboardProvider>
                 <BrowserRouter>
                     <div className="app-container">
-                        <Navbar />
+                        <Navbar chatSlot={setChatSlot} />
                         <main className="main-content">
                           <ErrorBoundary>
                             <div className="page-animate">
@@ -99,7 +100,7 @@ function App() {
                             </div>
                           </ErrorBoundary>
                         </main>
-                        <ChatSidebar />
+                        <ChatSidebar slot={chatSlot} />
                     </div>
                 </BrowserRouter>
             </DashboardProvider>

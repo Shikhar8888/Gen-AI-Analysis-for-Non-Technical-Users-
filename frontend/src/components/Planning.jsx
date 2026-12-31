@@ -1,9 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useId, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { CartesianGrid, Line, LineChart, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { getMyDatasets, getSchema } from '../api/datasets'
 import { forecastQuery } from '../api/queries'
 import { runWhatIf } from '../api/scenario'
+import WorkspaceHeader from './WorkspaceHeader'
+import '../styles/projections.css'
 
 const operations = {increase_pct:'Increase by %', decrease_pct:'Decrease by %', multiply:'Multiply by', set_value:'Set each value to'}
 const number = v => v == null ? '—' : v.toLocaleString('en-US',{maximumSignificantDigits:8})
@@ -15,8 +17,23 @@ function detail(err) {
     return typeof reason === 'string' ? reason : reason?.[0]?.msg || 'Could not complete this request. Please try again.'
 }
 
+function PeriodTooltip({active, payload}) {
+    const row = payload?.[0]?.payload
+    if (!active || !row) return null
+    // The forecast lines join the last actual. Don't count the join as a prediction.
+    return <div className="period-popover">
+        <b>{row.x}</b>
+        {payload.map(({dataKey, name, value, stroke}) => {
+            if (row.actual != null && dataKey === 'estimate') return null
+            return <div key={dataKey} style={{'--trace':stroke}}>{name}<strong>{number(value)}</strong></div>
+        })}
+    </div>
+}
+
 function Projection({base, scenario, measure}) {
-    const history = base.historical
+    const band = useId()
+    const [recent, setRecent] = useState(false)
+    const history = recent ? base.historical.slice(-12) : base.historical
     const last = history.at(-1)
     const rows = history.map(p=>({...p, actual:p.y}))
     // Anchor each path to the last observed period, never to the first future date.
@@ -24,9 +41,19 @@ function Projection({base, scenario, measure}) {
     if (scenario) rows.at(-1).scenario = scenario.historical.at(-1).y
     base.forecast.forEach((p,i)=>rows.push({...p, estimate:p.y, scenario:scenario?.forecast[i].y}))
     const labels = new Map(rows.map(p=>[p.position,p.x]))
-    const ticks = [...new Set([rows[0],rows[Math.floor(rows.length/3)], rows[Math.floor(2*rows.length/3)],rows.at(-1)].map(p=>p.position))]
+    const ticks = rows.map(p=>p.position)
+    const sameDate = rows[0].x.includes('T') && rows[0].x.slice(0,10) === rows.at(-1).x.slice(0,10)
+    const tickLabel = position => {
+        const value = labels.get(position) || ''
+        if (sameDate) return value.slice(11,19)
+        if (value.includes('T')) return value.slice(0,16).replace('T',' ')
+        return value.length>10 && Number.isFinite(+value) ? short(+value) : value
+    }
     const first = base.forecast[0]
-    return <div className="projection">
+    const projected = scenario?'Baseline':'Projected'
+    const dot = {r:3.5, fill:'var(--report-base)', strokeWidth:2}
+    const activeDot = {r:5, stroke:'var(--report-base)', strokeWidth:2}
+    return <div className="projection" data-comparison={Boolean(scenario)}>
         <div className="lab-stats">
             <div>Last observed<strong>{number(last.y)}</strong><small>{last.x}</small></div>
             <div>{scenario?'Baseline':'Next estimate'}<strong>{number(first.y)}</strong><small>{first.x}</small></div>
@@ -35,19 +62,35 @@ function Projection({base, scenario, measure}) {
                     ? base.r_squared == null ? 'Constant series' : 'Historical fit · R² ' + base.r_squared.toFixed(3)
                     : '3-value moving average'}</small></div>}
         </div>
-        <div className="lab-legend"><b>{measure}</b><span>Actual</span><span>{scenario?'Baseline':'Projected'}</span>{scenario && <span>Scenario</span>}</div>
+        <div className="projection-heading">
+            <div><h3>{measure}</h3>
+                <small>{history.length} recorded · {base.forecast.length} projected {base.forecast.length===1?'period':'periods'}</small>
+            </div>
+            {base.historical.length>12 && <button type="button" aria-pressed={recent} onClick={()=>setRecent(!recent)}>
+                {recent?'Show all '+base.historical.length+' actuals':'Focus on last 12 actuals'}
+            </button>}
+        </div>
+        <div className="lab-legend"><span>Actual</span><span>{projected}</span>{scenario && <span>Scenario</span>}</div>
         <div className="lab-chart">
             <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={rows} margin={{top:14,right:30,left:0,bottom:6}}>
-                    <CartesianGrid stroke="var(--color-border)" strokeDasharray="3 5" vertical={false}/>
-                    <XAxis dataKey="position" type="number" ticks={ticks} tickFormatter={v=>labels.get(v)}
-                        domain={['dataMin','dataMax']} minTickGap={12} tickMargin={10} tickLine={false} stroke="var(--color-text-muted)"/>
-                    <YAxis width={60} tickFormatter={short} domain={['auto','auto']} axisLine={false} tickLine={false} stroke="var(--color-text-muted)"/>
-                    <Tooltip isAnimationActive={false} contentStyle={{background:'var(--color-bg-card)',borderRadius:12,borderColor:'var(--color-border)'}}
-                        labelFormatter={v=>labels.get(v)} formatter={number}/>
-                    <Line dataKey="actual" name="Actual" stroke="var(--observed)" strokeWidth={2.8} dot={history.length<32} isAnimationActive={false}/>
-                    <Line dataKey="estimate" name={scenario?'Baseline':'Projected'} stroke="var(--projected)" strokeWidth={3} strokeDasharray="6 4" isAnimationActive={false}/>
-                    {scenario && <Line dataKey="scenario" name="Scenario" stroke="var(--adjusted)" strokeWidth={3} isAnimationActive={false}/>}
+                <LineChart data={rows} margin={{top:12,right:9,left:0,bottom:6}} aria-label={measure+' forecast'}>
+                    <defs>
+                        <linearGradient id={band} x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stopColor="var(--projected)" stopOpacity=".12"/>
+                            <stop offset="100%" stopColor="var(--projected)" stopOpacity=".02"/>
+                        </linearGradient>
+                    </defs>
+                    <CartesianGrid stroke="var(--report-rule)" vertical={false}/>
+                    <XAxis dataKey="position" type="number" ticks={ticks} tickFormatter={tickLabel}
+                        domain={['dataMin','dataMax']} minTickGap={24} interval="preserveStartEnd" tickMargin={10} tickLine={false}
+                        axisLine={{stroke:'var(--report-rule)'}} stroke="var(--color-text-muted)"/>
+                    <YAxis width="auto" tickMargin={10} tickFormatter={short} domain={['auto','auto']} axisLine={false} tickLine={false} stroke="var(--color-text-muted)"/>
+                    <ReferenceArea x1={last.position} x2={rows.at(-1).position} fill={'url(#'+band+')'} fillOpacity={1} stroke="none"/>
+                    <ReferenceLine x={last.position} stroke="var(--projected)" strokeOpacity=".55" strokeDasharray="3 5"/>
+                    <Tooltip isAnimationActive={false} cursor={{stroke:'var(--color-text-muted)',strokeDasharray:'2 4'}} content={<PeriodTooltip/>}/>
+                    <Line dataKey="actual" name="Actual" stroke="var(--observed)" strokeWidth={3} dot={history.length<32 && dot} activeDot={activeDot} isAnimationActive={false}/>
+                    {scenario && <Line dataKey="scenario" name="Scenario" stroke="var(--adjusted)" strokeWidth={3} dot={dot} activeDot={activeDot} isAnimationActive={false}/>}
+                    <Line dataKey="estimate" name={projected} stroke="var(--projected)" strokeWidth={2.6} strokeDasharray="6 5" dot={dot} activeDot={activeDot} isAnimationActive={false}/>
                 </LineChart>
             </ResponsiveContainer>
         </div>
@@ -67,17 +110,23 @@ function Projection({base, scenario, measure}) {
 function Comparison({result}) {
     const [metric,setMetric] = useState('mean')
     return <>
-        <div className="lab-toggle">{['mean','total'].map(m=><button key={m} aria-pressed={m===metric} onClick={()=>setMetric(m)}>{m==='mean'?'Average':'Total'}</button>)}</div>
+        <div className="projection-heading">
+            <h3>Impact by column</h3>
+            <div className="lab-toggle">{['mean','total'].map(m=><button key={m} aria-pressed={m===metric} onClick={()=>setMetric(m)}>{m==='mean'?'Average':'Total'}</button>)}</div>
+        </div>
         {Object.entries(result.original.metrics).map(([name,values])=>{
             const before = values[metric], after = result.mutated.metrics[name][metric]
             const delta = after - before
-            const width = v => Math.abs(v)/(Math.max(Math.abs(before),Math.abs(after))||1)*100+'%'
-            return <section className="impact" key={name}>
+            // A shared zero line also shows direction when one or both values are negative.
+            const low = Math.min(0,before,after)
+            const range = Math.max(0,before,after) - low || 1
+            const bar = v => ({width:Math.abs(v)/range*100+'%', left:(Math.min(0,v)-low)/range*100+'%', transformOrigin:v<0?'right':'left'})
+            return <section className="impact" key={name} style={{'--zero':-low/range*100+'%'}}>
                 <h3>{name} <small>{number(values.count)} recorded values</small></h3>
                 {['Original','Scenario'].map((label,i)=><div key={label}>{label}
-                    <span><i style={{width:width(i?after:before)}} /></span><strong>{number(i?after:before)}</strong>
+                    <span aria-hidden="true"><i style={bar(i?after:before)} /></span><strong>{number(i?after:before)}</strong>
                 </div>)}
-                <p>Change <b>{delta>0?'+':''}{number(delta)}</b> {before!==0 ? '('+number(delta/Math.abs(before)*100)+'%)' : '· No percentage from zero'} · Bars show magnitude.</p>
+                <p>Change <b>{delta>0?'+':''}{number(delta)}</b> {before!==0 ? '('+number(delta/Math.abs(before)*100)+'%)' : '· No percentage from zero'}</p>
             </section>
         })}
         <details><summary>Review each adjustment</summary>
@@ -157,9 +206,10 @@ export default function Planning({scenario=false}) {
     const options = list=>list.map(name=><option key={name}>{name}</option>)
     const opposite = (scenario?'/forecast':'/what-if')+(id?'?dataset='+encodeURIComponent(id):'')
     return <section className="lab">
-        <header><div><div className="eyebrow">Aether AI / Planning</div><h1>{scenario?'What if?':'Forecast'}</h1></div>
-            <Link to={opposite}>{scenario?'Open Forecast':'Try What-If'} ↗</Link></header>
-        <p>{scenario?'Test changes in order on a copy. Missing values stay blank and other columns stay unchanged.':'Estimate future values from a date series, a numeric sequence or the order of your file.'}</p>
+        <WorkspaceHeader section="Planning" title={scenario?'What if?':'Forecast'}
+            subtitle={scenario?'Test changes in order on a copy. Missing values stay blank and other columns stay unchanged.':'Estimate future values from a date series, a numeric sequence or the order of your file.'}>
+            <Link to={opposite}>{scenario?'Open Forecast':'Try What-If'} ↗</Link>
+        </WorkspaceHeader>
         <form onSubmit={submit} onChange={()=>{setResult(null);setError('')}}>
             <fieldset disabled={busy}>
                 {files?.length===0 ? <Link to="/upload">Upload your first dataset →</Link> : <label>Dataset

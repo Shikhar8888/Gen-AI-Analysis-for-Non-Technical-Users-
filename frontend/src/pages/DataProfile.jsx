@@ -7,16 +7,11 @@
  * ============================================================
  */
 
+import WorkspaceHeader from '../components/WorkspaceHeader'
 import React, { useState, useEffect } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { getFullProfile, getMyDatasets } from '../api/datasets'
-import {
-    BarChart, Bar, PieChart, Pie, Cell,
-    XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend,
-} from 'recharts'
-
-const COLORS = ['#526d86','#637d71','#93684a','#74648d','#945665','#6c7988','#867953','#496f79']
-const tooltipStyle = { background: 'var(--color-bg-card)', border: '1px solid var(--color-border)', borderRadius: 8, color: 'var(--color-text-primary)' }
+import ProfileCharts from '../components/ProfileCharts'
 
 function DataProfile() {
     const [params, setParams] = useSearchParams()
@@ -51,10 +46,10 @@ function DataProfile() {
 
     return (
         <div>
-            <h1 className="page-title">Data Profile</h1>
-            <p className="page-subtitle">Explore your dataset's structure, quality, and statistics</p>
+            <WorkspaceHeader section="Preparation" title="Data" accent="profile"
+                subtitle="Explore column types, missing values and summary statistics."/>
 
-            <div className="dataset-profile-controls">
+            <div className="dataset-profile-controls sky-panel">
                 <label htmlFor="profile-dataset">Dataset</label>
                 <select className="input-field" id="profile-dataset" value={datasetId}
                     onChange={event => setParams(event.target.value ? { dataset: event.target.value } : {})}>
@@ -95,55 +90,7 @@ function DataProfile() {
                         </div>
                     </div>
 
-                    <div className="grid-2" style={{ marginTop: 'var(--space-xl)', gap: 'var(--space-lg)' }}>
-                        {/* ── Missing Values Bar Chart ────────── */}
-                        <div className="card">
-                            <h3 style={{ color: 'var(--color-accent)', marginBottom: 'var(--space-md)' }}>
-                                Missing Values by Column
-                            </h3>
-                            {profile.missing_values.some(m => m.missing_count > 0) ? (
-                                <ResponsiveContainer width="100%" height={300}>
-                                    <BarChart data={profile.missing_values.filter(m => m.missing_count > 0)}>
-                                        <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
-                                        <XAxis dataKey="column" tick={{ fill: 'var(--color-text-muted)', fontSize: 11 }} angle={-30} textAnchor="end" height={80} />
-                                        <YAxis tick={{ fill: 'var(--color-text-muted)', fontSize: 12 }} />
-                                        <Tooltip isAnimationActive={false} contentStyle={tooltipStyle} />
-                                        <Bar isAnimationActive={false} dataKey="missing_count" fill="var(--data-ink)" radius={[4, 4, 0, 0]} name="Missing Count" />
-                                    </BarChart>
-                                </ResponsiveContainer>
-                            ) : (
-                                <p style={{ color: 'var(--color-success)', textAlign: 'center', padding: '2rem' }}>
-                                    No missing values detected!
-                                </p>
-                            )}
-                        </div>
-
-                        {/* ── Data Type Distribution Pie ──────── */}
-                        <div className="card">
-                            <h3 style={{ color: 'var(--color-accent)', marginBottom: 'var(--space-md)' }}>
-                                Data Type Distribution
-                            </h3>
-                            <ResponsiveContainer width="100%" height={300}>
-                                <PieChart>
-                                    <Pie isAnimationActive={false}
-                                        data={Object.entries(profile.data_types.distribution).map(([name, value]) => ({ name, value }))}
-                                        dataKey="value"
-                                        nameKey="name"
-                                        cx="50%"
-                                        cy="50%"
-                                        outerRadius={100}
-                                        label={({ name, value }) => `${name}: ${value}`}
-                                    >
-                                        {Object.entries(profile.data_types.distribution).map((_, i) => (
-                                            <Cell key={i} fill={COLORS[i % COLORS.length]} />
-                                        ))}
-                                    </Pie>
-                                    <Tooltip isAnimationActive={false} contentStyle={tooltipStyle} />
-                                    <Legend />
-                                </PieChart>
-                            </ResponsiveContainer>
-                        </div>
-                    </div>
+                    <ProfileCharts profile={profile}/>
 
                     {/* ── Column Types Table ──────────────────── */}
                     <div className="card" style={{ marginTop: 'var(--space-lg)' }}>

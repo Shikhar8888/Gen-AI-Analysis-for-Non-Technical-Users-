@@ -10,6 +10,7 @@
  * ============================================================
  */
 
+import WorkspaceHeader from '../components/WorkspaceHeader'
 import React, { useEffect, useState, useMemo, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getQueryHistory } from '../api/queries'
@@ -76,21 +77,21 @@ function History() {
 
     return (
         <div>
-            <h1 className="page-title">Query History</h1>
-            <p className="page-subtitle">Your past data analysis queries</p>
+            <WorkspaceHeader section="Activity" title="Query" accent="history"
+                subtitle="Find a past question or revisit its results."/>
 
             {/* ── Filter Bar ──────────────────────────────────── */}
-            <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '1.5rem', alignItems: 'center' }}>
+            <div className="sky-panel history-filters" style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '1.5rem', alignItems: 'center' }}>
                 {/* Search */}
                 <div style={{ flex: 1, minWidth: 220, position: 'relative' }}>
                     <input
                         id="history-search"
                         type="text"
-                        className="form-input"
+                        className="input-field"
                         placeholder="Search queries..."
                         value={search}
                         onChange={handleSearch}
-                        style={{ paddingLeft: '2.25rem', width: '100%' }}
+                        aria-label="Search queries"
                     />
                 </div>
 
@@ -104,13 +105,14 @@ function History() {
                         <button
                             key={key}
                             id={`status-filter-${key}`}
+                            aria-pressed={statusFilter === key}
                             onClick={() => handleStatus(key)}
                             style={{
                                 padding: '0.4rem 1rem',
                                 borderRadius: 20,
                                 border: `1px solid ${statusFilter === key ? 'var(--color-accent)' : 'var(--color-border)'}`,
                                 background: statusFilter === key ? 'var(--color-accent)' : 'var(--color-bg-card)',
-                                color: statusFilter === key ? '#fff' : 'var(--color-text-secondary)',
+                                color: statusFilter === key ? 'var(--on-action)' : 'var(--color-text-secondary)',
                                 cursor: 'pointer',
                                 fontSize: '0.85rem',
                                 transition: 'all var(--transition-fast)',

@@ -1,0 +1,146 @@
+/* Share the plot inks with the labels, legend, and scenario comparison. */
+.app-container .lab {
+    --observed:var(--report-orchid);
+    --projected:var(--report-lime);
+    --adjusted:var(--report-coral);
+}
+.app-container .lab > form { background:var(--report-base) }
+.lab .projection-heading {
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:space-between;
+    align-items:center;
+    gap:12px;
+}
+.lab .projection-heading h3, .lab .impact h3 {
+    margin:0;
+    font:620 clamp(1.04rem,1.9vw,1.34rem)/1.25 var(--font-family);
+    letter-spacing:-.034em;
+    color:var(--color-text-primary);
+}
+.lab .projection-heading small { font-size:.83rem }
+.lab details + .projection {
+    margin-top:24px;
+    padding-top:24px;
+    border-top:1px solid var(--report-rule);
+}
+.app-container .lab .projection .lab-stats>div {
+    --detail:var(--observed);
+    --glow:var(--report-wash);
+    background:linear-gradient(130deg,var(--report-base) 10%,var(--glow)),var(--report-base);
+    border:1px solid var(--report-rule);
+    border-radius:16px;
+    font-weight:580;
+}
+.app-container .lab .projection .lab-stats>div:nth-child(2) {
+    --detail:var(--projected);
+    --glow:var(--aqua-wash);
+}
+.app-container .lab .projection .lab-stats>div:last-child {
+    --detail:var(--report-cyan);
+    --glow:var(--blue-wash);
+}
+.app-container .lab .projection[data-comparison=true] .lab-stats>div:last-child {
+    --detail:var(--adjusted);
+    --glow:#ff94661c;
+}
+.lab .lab-stats small { color:var(--color-text-secondary); font-variant-numeric:tabular-nums }
+.lab .lab-stats + .projection-heading { margin-top:26px }
+.lab .projection .lab-legend { margin:14px 0; gap:10px 20px }
+.lab .projection .lab-legend span::before {
+    width:20px;
+    border-radius:2px;
+    background:var(--observed);
+}
+.lab .projection .lab-legend span:nth-child(2)::before {
+    background:repeating-linear-gradient(90deg,var(--projected) 0 5px,transparent 5px 8px);
+}
+.lab .projection .lab-legend span:nth-child(3)::before { background:var(--adjusted) }
+.lab .lab-chart { font-variant-numeric:tabular-nums; overflow:visible }
+.lab .lab-chart .recharts-line-curve { stroke-linejoin:round; stroke-linecap:round }
+.lab .period-popover {
+    display:grid;
+    gap:6px;
+    width:max-content;
+    max-width:min(220px, 66vw);
+    padding:12px 15px;
+    background:var(--report-base);
+    border:1px solid var(--report-rule);
+    box-shadow:var(--panel-raised);
+    border-radius:14px;
+    color:var(--color-text-primary);
+    font-size:.82rem;
+}
+.lab .period-popover > div { display:flex; align-items:center; gap:7px }
+.lab .period-popover > div::before {
+    content:'';
+    width:8px;
+    height:8px;
+    border-radius:50%;
+    background:var(--trace);
+}
+.lab .period-popover strong { margin-left:auto; padding-left:10px; color:var(--trace) }
+.lab .projection > p {
+    font-size:.87rem;
+    background:var(--report-header);
+    padding:14px 18px;
+    border-radius:14px;
+}
+
+.lab .lab-toggle {
+    display:inline-flex;
+    padding:4px;
+    border-radius:14px;
+    background:var(--report-header);
+    box-shadow:inset 0 0 0 1px var(--report-rule);
+}
+.app-container .lab .lab-toggle button[aria-pressed] {
+    padding:8px 15px;
+    margin:0;
+    min-height:36px;
+    font-size:.86rem;
+    border-color:transparent;
+}
+.app-container .lab .lab-toggle button[aria-pressed=false] { background:transparent }
+.app-container .lab .lab-toggle button[aria-pressed=false]:hover { color:var(--report-orchid) }
+.lab .impact h3 { font-size:1rem; letter-spacing:-.01em }
+.lab .impact p { font-size:.85rem }
+.lab .impact b { color:var(--color-text-primary); font-variant-numeric:tabular-nums }
+.lab .impact > div span {
+    height:15px;
+    position:relative;
+    overflow:visible;
+}
+.lab .impact > div span::after {
+    content:'';
+    position:absolute;
+    inset:-3px auto -3px var(--zero);
+    width:1px;
+    background:var(--color-text-muted);
+}
+.lab .impact > div i, .lab .impact > div + div i {
+    position:absolute;
+    inset-block:0;
+    height:100%;
+    background:linear-gradient(100deg,#5945de,#9d8aff);
+}
+.lab .impact > div + div i { background:linear-gradient(100deg,#cc5940,#ffa575) }
+@media (max-width:600px) {
+    .lab .impact > div { grid-template-columns:auto 1fr; gap:6px }
+    .lab .impact > div span { grid-row:2; grid-column:1 / -1; height:12px }
+    .lab .projection .lab-legend { font-size:.78rem; gap:8px 12px }
+    .lab .projection .lab-legend span::before { width:15px }
+    .lab .projection > p { padding:12px }
+}
+@media (prefers-reduced-motion:no-preference) {
+    /* A single reveal keeps paths in sync, including the dashed baseline. */
+    .lab .lab-chart .recharts-line { animation:projection-trace .85s cubic-bezier(.24,.66,.38,1) backwards }
+    .lab .impact i {
+        animation:projection-grow .6s cubic-bezier(.24,.66,.38,1) backwards;
+        transition:width .35s ease-out, left .35s ease-out;
+    }
+    .lab .impact > div + div i { animation-delay:.1s }
+    .lab .impact span::after { transition:left .35s ease-out }
+}
+@keyframes projection-trace { from {clip-path:inset(0 100% 0 0)} to {clip-path:inset(0)} }
+@keyframes projection-grow { from {transform:scaleX(0)} }

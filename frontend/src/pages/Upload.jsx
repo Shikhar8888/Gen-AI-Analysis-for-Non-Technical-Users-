@@ -7,6 +7,7 @@
  * ============================================================
  */
 
+import WorkspaceHeader from '../components/WorkspaceHeader'
 import React, { useState, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import Explorer from '../components/Explorer'
@@ -79,10 +80,8 @@ function Upload() {
 
     return (
         <div>
-            <h1 className="page-title">Upload Dataset</h1>
-            <p className="page-subtitle">
-                Upload a CSV or Excel file for AI-powered analysis
-            </p>
+            <WorkspaceHeader section="Import" title="Upload a" accent="dataset"
+                subtitle="Start with a CSV, Excel file or a public Google Sheet."/>
 
             {/* Upload Zone */}
             <div
@@ -101,7 +100,10 @@ function Upload() {
 
             >
                 <div className="upload-icon">
-                    {file ? '✓' : '↑'}
+                    <svg viewBox="0 0 32 32" width="34" height="34" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M6 19v5a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-5"/>
+                        <path className="file-arrow" d={file ? 'm10 13 4 4 8-9' : 'M16 20V5m-6 6 6-6 6 6'}/>
+                    </svg>
                 </div>
                 <p style={{
                     fontSize: '1.1rem',

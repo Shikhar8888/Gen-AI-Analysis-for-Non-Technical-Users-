@@ -2,17 +2,12 @@
  * DataCleaning — Power BI Power Query–Style Data Cleaning Page
  */
 
+import WorkspaceHeader from '../components/WorkspaceHeader'
 import React, { useState, useCallback, useEffect, useMemo } from 'react'
 import { useSearchParams, Link } from 'react-router-dom'
 import { cleanDataset } from '../api/queries'
 import { getMyDatasets, getFullProfile, getSchema } from '../api/datasets'
-import {
-    BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
-    ResponsiveContainer, PieChart, Pie, Cell, Legend,
-} from 'recharts'
-
-const COLORS = ['#526d86','#637d71','#93684a','#74648d','#945665','#6c7988','#867953','#496f79']
-const tipStyle = { background: 'var(--color-bg-card)', border: '1px solid var(--color-border)', borderRadius: 8, color: 'var(--color-text-primary)' }
+import ProfileCharts from '../components/ProfileCharts'
 
 const QUICK_ACTIONS = [
     { label: 'Remove Duplicates',       instruction: 'remove duplicate rows' },
@@ -117,10 +112,8 @@ function DataCleaning() {
 
     return (
         <div>
-            <h1 className="page-title">Data Cleaning</h1>
-            <p className="page-subtitle">
-                Clean & transform your data — Power Query–style editor
-            </p>
+            <WorkspaceHeader section="Preparation" title="Data" accent="cleaning"
+                subtitle="Review data quality, fix missing values and remove duplicates."/>
 
             {/* Dataset Picker */}
             <div className="card" style={{ marginBottom: 'var(--space-lg)', padding: 'var(--space-md) var(--space-lg)' }}>
@@ -196,45 +189,7 @@ function DataCleaning() {
                     {/* ─── TAB: Data Quality ──────────────────── */}
                     {activeTab === 'quality' && (
                         <div>
-                            <div className="grid-2" style={{ gap: 'var(--space-lg)', marginBottom: 'var(--space-lg)' }}>
-                                {/* Missing Values Chart */}
-                                <div className="card">
-                                    <h3 style={{ color: 'var(--color-accent)', marginBottom: 'var(--space-md)', fontSize: '0.95rem' }}>
-                                        Missing Values by Column
-                                    </h3>
-                                    {profile.missing_values?.some(m => m.missing_count > 0) ? (
-                                        <ResponsiveContainer width="100%" height={280}>
-                                            <BarChart data={profile.missing_values.filter(m => m.missing_count > 0)}>
-                                                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
-                                                <XAxis dataKey="column" tick={{ fill: 'var(--color-text-muted)', fontSize: 11 }} angle={-25} textAnchor="end" height={70} />
-                                                <YAxis tick={{ fill: 'var(--color-text-muted)', fontSize: 12 }} />
-                                                <Tooltip isAnimationActive={false} contentStyle={tipStyle} />
-                                                <Bar isAnimationActive={false} dataKey="missing_count" fill="var(--data-ink)" radius={[4,4,0,0]} name="Missing" />
-                                            </BarChart>
-                                        </ResponsiveContainer>
-                                    ) : (
-                                        <p style={{ color: 'var(--color-success)', textAlign: 'center', padding: '2rem' }}>No missing values!</p>
-                                    )}
-                                </div>
-                                {/* Type Distribution */}
-                                <div className="card">
-                                    <h3 style={{ color: 'var(--color-accent)', marginBottom: 'var(--space-md)', fontSize: '0.95rem' }}>
-                                        Data Type Distribution
-                                    </h3>
-                                    <ResponsiveContainer width="100%" height={280}>
-                                        <PieChart>
-                                            <Pie isAnimationActive={false} data={Object.entries(profile.data_types?.distribution || {}).map(([name, value]) => ({ name, value }))}
-                                                dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={90}
-                                                label={({ name, value }) => `${name}: ${value}`}>
-                                                {Object.entries(profile.data_types?.distribution || {}).map((_, i) => (
-                                                    <Cell key={i} fill={COLORS[i % COLORS.length]} />
-                                                ))}
-                                            </Pie>
-                                            <Tooltip isAnimationActive={false} contentStyle={tipStyle} /><Legend />
-                                        </PieChart>
-                                    </ResponsiveContainer>
-                                </div>
-                            </div>
+                            <ProfileCharts profile={profile}/>
 
                             {/* Column Details Table */}
                             <div className="card">
