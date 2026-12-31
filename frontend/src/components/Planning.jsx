@@ -171,10 +171,10 @@ export default function Planning({scenario=false}) {
         setResult(null)
         getSchema(id).then(schema=>{
             if (!active) return
-            const list=schema.columns.filter(c=>c.null_count!==schema.total_rows && !c.row_number)
+            const list=schema.columns.filter(c=>c.null_count!==schema.total_rows)
             const time=list.find(c=>c.semantic_type==='datetime') || list.find(c=>c.semantic_type==='numeric' && /^(year|period|week|month|day|time)$/i.test(c.name))
             const nums=list.filter(c=>c.semantic_type==='numeric' && c.name!==time?.name)
-            const preferred=nums.find(c=>/sales|revenue|profit|amount|cost|value/i.test(c.name)) || nums[0] || list.find(c=>c.semantic_type==='numeric')
+            const preferred=nums.find(c=>/sales|revenue|profit|amount|cost|value/i.test(c.name)) || nums.find(c=>c.measure) || nums[0] || list.find(c=>c.semantic_type==='numeric')
             setFields(list)
             setSteps([adjustment(preferred?.name||'')])
             setX(time?.name===preferred?.name?'':time?.name||'')

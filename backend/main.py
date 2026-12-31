@@ -6,9 +6,12 @@ Generative AI Analysis Platform — FastAPI Entry Point
 
 from contextlib import asynccontextmanager
 import asyncio
+import ctypes
+import gc
 import logging
 import os
 import re
+import sys
 from pathlib import Path
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -89,6 +92,7 @@ app.add_middleware(
 # Each request below loads a whole dataset (~125 MB working memory for 300k rows). Running them
 # one at a time keeps a 512 MB instance alive when a page fires several at once; they queue instead.
 _dataset_job = asyncio.Semaphore(1)
+_libc = ctypes.CDLL("libc.so.6") if sys.platform == "linux" else None
 _DATASET_ROUTE = re.compile(
     r"(GET|POST) /api/(datasets/(upload|[^/]+/(schema|profile|full-profile))|studio/overview/.+|"
     r"queries/(ask|clean|forecast)|scenario/what-if|compare|multi-query/.+|chat|reports/(generate|schedule))"
@@ -100,7 +104,25 @@ async def one_dataset_job_at_a_time(request, call_next):
     if not _DATASET_ROUTE.fullmatch(f"{request.method} {request.url.path}"):
         return await call_next(request)
     async with _dataset_job:
-        return await call_next(request)
+        try:
+            return await call_next(request)
+        finally:
+            await asyncio.to_thread(_release_memory)
+
+
+def _release_memory():
+    gc.collect()
+    if _libc:  # glibc keeps freed heap pages; hand them back so the next large file starts lower
+        _libc.malloc_trim(0)
+
+
+def _memory_mb():
+    """Current and peak resident memory on Linux (Render), from /proc."""
+    try:
+        status = Path("/proc/self/status").read_text()
+    except OSError:
+        return None
+    return {key: int(re.search(rf"{key}:\s+(\d+)", status)[1]) // 1024 for key in ("VmRSS", "VmHWM")}
 
 # ── Mount Routers ─────────────────────────────────────────
 app.include_router(connections_router, prefix="/api/connect")
@@ -140,6 +162,7 @@ def root():
         "llm_mode":  "stub" if llm_engine.is_stub else "gemini",
         "llm_model": getattr(llm_engine, "model_name", None),
         "db_mode":   "sqlite" if _is_sqlite else "postgresql",
+        "memory_mb": _memory_mb(),
     }
 
 

@@ -246,6 +246,7 @@ def test_restore_reads_compressed_and_legacy_uncompressed_blobs():
 def test_row_counter_is_flagged_and_never_the_default_measure():
     from services.overview import overview, Options
     from services.schema_extractor import extract_schema
-    frame = pd.DataFrame({"rownames": range(1, 21), "month": [1, 2] * 10, "delay": [3.0] * 20, "carrier": ["A", "B"] * 10})
-    assert [c["row_number"] for c in extract_schema(frame)["columns"]] == [True, False, False, False]
+    frame = pd.DataFrame({"rownames": range(1, 21), "month": [1, 2] * 10, "delay": [3.0, 5.5] * 10, "carrier": ["A", "B"] * 10})
+    frame["year"] = 2013
+    assert [c["measure"] for c in extract_schema(frame)["columns"]] == [False, False, True, False, False]
     assert "delay" in overview(frame, Options())["stats"][0][0]

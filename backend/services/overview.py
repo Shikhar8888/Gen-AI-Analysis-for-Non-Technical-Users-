@@ -5,7 +5,7 @@ import pandas as pd
 from pydantic import BaseModel
 from typing import Literal
 from fastapi import HTTPException
-from services.schema_extractor import classify_column_type, is_row_number
+from services.schema_extractor import classify_column_type, is_measure
 
 TEMPLATES = [
     ("Sales", "Product", "Revenue", ["Desk", "Lamp", "Chair", "Shelf"]),
@@ -45,8 +45,7 @@ def overview(frame, opts):
     categories = [c for c in raw if c not in dates and 1 <= raw[c].nunique() <= 100 and not (c in numbers and raw[c].nunique()==len(raw) and len(raw)>10)]
     categories.sort(key=lambda c: (c in numbers, raw[c].nunique() == 1))
     preferred = [c for c in numbers if re.search(r"revenue|sales|amount|profit|spend|total|^cnt$", c, re.I)]
-    regular = [c for c in numbers if not re.search(r"id$|code|phone|zip|year|^(month|day|hour|minute|week|quarter)$", c, re.I)
-               and not is_row_number(raw[c])]
+    regular = [c for c in numbers if is_measure(c, raw[c], "numeric")]
     metric = opts.metric if opts.metric is not None else next(iter(preferred or regular), "")
     category = opts.category if opts.category is not None else next((c for c in categories if c != metric), "")
     date = opts.date if opts.date is not None else next(iter(dates), "")

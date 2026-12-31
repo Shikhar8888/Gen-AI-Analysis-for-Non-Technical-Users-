@@ -94,7 +94,7 @@ function Query() {
     const [previewData, setPreviewData] = useState(null)
     const [previewLoading, setPreviewLoading] = useState(false)
 
-    const measure = previewData?.columns?.find(col => col.semantic_type === 'numeric' && !col.row_number)?.name
+    const measure = previewData?.columns?.find(col => col.measure)?.name
     const category = previewData?.columns?.find(col => col.semantic_type === 'categorical')?.name
     const starterQuestion = measure && category ? `What is the average ${measure} by ${category}?`
         : measure ? `What is the median ${measure}?` : 'How many rows are there?'

@@ -8,6 +8,7 @@ string suitable for LLM context injection.
 ============================================================
 """
 
+import re
 import pandas as pd
 from typing import Dict, Any, List
 
@@ -35,9 +36,15 @@ def classify_column_type(series: pd.Series) -> str:
     return "categorical"
 
 
-def is_row_number(series: pd.Series) -> bool:
-    """A 1, 2, 3… counter saved with the data (rownames, Unnamed: 0): never a useful default measure."""
-    return bool(len(series) > 10 and pd.api.types.is_integer_dtype(series) and series.diff().iloc[1:].eq(1).all())
+_NOT_MEASURE = re.compile(r"id$|code|phone|zip|year|^(month|day|hour|minute|week|quarter)$", re.I)
+
+
+def is_measure(name, series: pd.Series, col_type: str) -> bool:
+    """A sensible default measure: varying numbers that are not ids, codes, calendar parts or a
+    1, 2, 3… row counter saved with the data (rownames, Unnamed: 0)."""
+    if col_type != "numeric" or _NOT_MEASURE.search(str(name)) or series.nunique() < 2:
+        return False
+    return not (len(series) > 10 and pd.api.types.is_integer_dtype(series) and series.diff().iloc[1:].eq(1).all())
 
 
 def extract_column_metadata(df: pd.DataFrame) -> List[Dict[str, Any]]:
@@ -56,7 +63,7 @@ def extract_column_metadata(df: pd.DataFrame) -> List[Dict[str, Any]]:
             "null_count": int(series.isnull().sum()),
             "unique_count": int(series.nunique()),
             "sample_values": series.dropna().head(5).tolist(),
-            "row_number": is_row_number(series),
+            "measure": is_measure(col, series, col_type),
         }
         metadata.append(info)
     return metadata
