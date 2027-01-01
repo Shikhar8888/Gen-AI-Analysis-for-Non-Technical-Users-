@@ -73,6 +73,7 @@
 }
 .store-nav :is(.nav-extra.active,.nav-extra:hover,.nav-login:hover,.store-tools summary:hover)::after { transform:scaleX(1) }
 .store-bar .tools-menu { border-radius:18px; box-shadow:0 16px 52px #1115362b }
+.store-tools:not([open]) .tools-menu { display:none }
 .store-bar .tools-menu h2 { color:var(--color-accent); font-weight:650 }
 .store-nav .tools-menu a:hover { color:var(--color-accent) }
 .app-container:has(.home-intro,.account-shell) .store-nav :is(.store-brand,.nav-extra,.nav-login,.store-tools summary,.nav-register):focus-visible,
@@ -149,9 +150,9 @@
     .store-nav :is(.nav-extra,.nav-login,.store-tools summary)::after,.store-tools summary svg { transition:transform .28s }
     .store-tools[open] summary svg { transform:rotate(180deg) }
     .store-tools[open] .tools-menu,.store-nav .notification-dropdown { animation:menu-unfold .32s cubic-bezier(.16,.72,.2,1) both }
-    .tools-menu section { animation:sky-type .36s .06s backwards }
-    .tools-menu section:nth-child(2) { animation-delay:.11s }
-    .tools-menu section:nth-child(3) { animation-delay:.16s }
+    .store-tools[open] .tools-menu section { animation:sky-type .36s .06s backwards }
+    .store-tools[open] .tools-menu section:nth-child(2) { animation-delay:.11s }
+    .store-tools[open] .tools-menu section:nth-child(3) { animation-delay:.16s }
     .store-brand .aether-symbol path { transition:translate .28s }
     .store-brand:hover .aether-symbol path:first-child { translate:0 -3px }
     .store-brand:hover .aether-symbol path:nth-child(2) { translate:0 2px }

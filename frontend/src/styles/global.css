@@ -924,9 +924,10 @@ a:hover {
 
 /* ── History Page ─────────────────────────────────────── */
 .history-item {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: start;
+    gap: 1rem;
     padding: var(--space-lg);
     transition: background var(--transition-fast);
     border-radius: var(--border-radius-sm);
@@ -966,6 +967,17 @@ a:hover {
     font-size: var(--font-size-xs);
     color: var(--color-text-muted);
     white-space: nowrap;
+    margin-top: .6rem;
+}
+
+@media (max-width: 760px) {
+    .history-item {
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: .5rem;
+    }
+    .history-item > :first-child { grid-column: 1 / -1; }
+    .history-date { white-space: normal; }
+    .history-item button.btn { min-height: 36px; }
 }
 
 /* ── Chart Container ──────────────────────────────────── */
