@@ -31,7 +31,7 @@ class AnalysisPlan(BaseModel):
     columns: list[str] = Field(default_factory=list)
     measures: list[Measure] = Field(default_factory=list)
     group_by: list[str] = Field(default_factory=list)
-    date_grain: Literal["none", "day", "month", "quarter", "year"] = "none"
+    date_grain: Literal["none", "hour", "day", "month", "quarter", "year"] = "none"
     filters: list[Condition] = Field(default_factory=list)
     sort_by: str = ""
     percent_of_total: bool = False
@@ -55,7 +55,9 @@ def request_plan(client, model, query, schema, context):
         "operation and put all of those source names in columns. Example: monthly totals for A and B use "
         "operation sum, columns [A, B], group_by [Date], date_grain month. Count with no measure counts rows "
         "and outputs count, including missing values. Other aggregates retain measure names. "
-        "date_grain buckets the first grouping column. Filters are ANDed before grouping. "
+        "date_grain buckets the first grouping column. Use none for exact timestamps, hour for hourly "
+        "intervals on each date, day for daily totals. Never truncate an exact timestamp to a day. "
+        "Filters are ANDed before grouping. "
         "For percentages of a whole, group and sum or count, and set percent_of_total=true. "
         "The denominator includes all filtered groups before ranking or limiting; never turn an average into a share. "
         "Distinguish count of rows, count of present values, and count of distinct values. "
@@ -137,7 +139,30 @@ def request_plan(client, model, query, schema, context):
         response = generate(model)
         plan = AnalysisPlan.model_validate_json(response.text)
     plan = resolve_pair_intent(plan, query)
+    plan = resolve_time_grain(plan, query, schema)
     return apply_explicit_rank_order(plan, query), response.model_version or model
+
+
+def resolve_time_grain(plan, question, schema):
+    """Preserve explicit timestamp precision even if the planner chose a coarser period."""
+    if not plan.group_by or plan.operation in {"unsupported", "rows", "correlation"}:
+        return plan
+    key = plan.group_by[0]
+    kind = next((c.get("type") for c in schema if isinstance(c, dict) and c.get("name") == key), None)
+    if kind not in {"date", "datetime", "timestamp", "temporal"} and not re.search(
+            r"(?:timestamp|datetime|date|time)$", key, re.I):
+        return plan
+    if re.search(r"\b(?:exact|original|unrounded|individual|distinct)\s+(?:timestamps?|date[ -]?times?)\b",
+                 question, re.I):
+        grain = "none"
+    elif re.search(r"\b(?:by|each|every|per)\s+(?:individual\s+)?hour\b(?!\s+of\s+(?:the\s+)?day)"
+                   r"|\bhourly\s+(?:totals?|sums?|averages?|counts?|intervals?|buckets?|trend)\b", question, re.I):
+        grain = "hour"
+    elif re.search(r"\b(?:by|each|every|per)\s+(?:calendar\s+)?day\b(?!\s+of)|\bdaily\s+totals?\b", question, re.I):
+        grain = "day"
+    else:
+        return plan
+    return plan.model_copy(update={"date_grain": grain})
 
 
 def resolve_pair_intent(plan, question):
@@ -276,7 +301,7 @@ def run_plan(df, plan, *, include_frame=False):
     if plan.date_grain != "none":
         if not groups:
             raise ValueError("A time grouping needs a date column.")
-        period = {"day": "D", "month": "M", "quarter": "Q", "year": "Y"}[plan.date_grain]
+        period = {"hour": "h", "day": "D", "month": "M", "quarter": "Q", "year": "Y"}[plan.date_grain]
         dates = pd.to_datetime(data[groups[0]].astype("string"), errors="raise", format="mixed", utc=True)
         data = data.assign(**{groups[0]: dates.dt.tz_localize(None).dt.to_period(period).astype("string")})
     if plan.operation == "rows":

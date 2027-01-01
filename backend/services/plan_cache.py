@@ -17,7 +17,7 @@ def cached_plan(generate, llm, model, question, metadata, context, owner, versio
     if not os.getenv("REDIS_URL"):
         return generate(llm, model, question, metadata, context)
     scope = [str(date.today()), owner, version, model, metadata, question, context]
-    key = "analysis:v1:" + hashlib.sha256(json.dumps(scope).encode()).hexdigest()
+    key = "analysis:v2:" + hashlib.sha256(json.dumps(scope).encode()).hexdigest()
     try:
         data = client().get(key)
         if data:

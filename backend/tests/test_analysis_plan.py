@@ -1,4 +1,5 @@
 import json
+from types import SimpleNamespace
 
 import httpx
 import pandas as pd
@@ -7,6 +8,32 @@ from google import genai
 
 from services.analysis_plan import AnalysisPlan, request_plan, run_plan
 from services.viz_selector import select_visualization
+
+
+@pytest.mark.parametrize("question,proposed,expected,totals", [
+    ("Sum Distance by exact Timestamp in chronological order, keeping every individual hour.",
+     "day", "none", [3, 4, 9, 12]),
+    ("Sum Distance for every hour in order.", "day", "hour", [7, 9, 12]),
+    ("Daily totals of Distance.", "hour", "day", [16, 12]),
+    ("Group by month, using the hourly observations.", "month", "month", [28]),
+])
+def test_timestamp_precision_from_provider_to_result(question, proposed, expected, totals):
+    # The provider sometimes explains an exact grouping but sends date_grain=day.
+    message = json.dumps(dict(operation="sum", columns=["Distance"], group_by=["Timestamp"],
+                              date_grain=proposed, explanation="Distance over time"))
+    client = SimpleNamespace(models=SimpleNamespace(generate_content=lambda **kwargs:
+                             SimpleNamespace(text=message, model_version="test")))
+    schema = [{"name": "Timestamp", "type": "datetime"}, {"name": "Distance", "type": "numeric"}]
+    plan, _ = request_plan(client, "test", question, schema, None)
+    data = pd.DataFrame({"Timestamp": ["2013-01-02 10:11", "2013-01-01 10:01", "2013-01-01 11:02",
+                                       "2013-01-01 10:45", "2013-01-01 10:01"],
+                         "Distance": [12, 1, 9, 4, 2]})
+    result = run_plan(data, plan, include_frame=True)
+    assert result["audit"]["grain"] == expected
+    assert [r["Distance"] for r in result["data"]] == totals
+    if expected == "hour":
+        assert [r["Timestamp"] for r in result["data"]] == [
+            "2013-01-01 10:00", "2013-01-01 11:00", "2013-01-02 10:00"]
 
 
 def test_structured_provider_plan_and_result():
