@@ -21,10 +21,12 @@ export function reportRows({ data = [], row_count, visualization } = {}) {
 
 function ReportBuilder({ open, onClose, query, result, insights, narration }) {
     const [generating, setGenerating] = useState(false)
+    const [error, setError] = useState('')
     const [reportType, setReportType] = useState('detailed')
 
     const generatePDF = useCallback(async () => {
         if (!result) return
+        setError('')
         setGenerating(true)
 
         try {
@@ -177,12 +179,14 @@ function ReportBuilder({ open, onClose, query, result, insights, narration }) {
 
             // Save
             pdf.save(`report-${Date.now()}.pdf`)
+            onClose()
         } catch (err) {
+            setError('Could not generate the PDF. Try again or export the data to Excel.')
             console.error('PDF generation failed:', err)
         } finally {
             setGenerating(false)
         }
-    }, [result, query, insights, narration, reportType])
+    }, [result, query, insights, narration, reportType, onClose])
 
     if (!open) return null
 
@@ -192,6 +196,7 @@ function ReportBuilder({ open, onClose, query, result, insights, narration }) {
                 <h3 style={{ color: 'var(--color-accent)', marginBottom: 'var(--space-md)' }}>
                     Generate PDF Report
                 </h3>
+                {error && <p role="alert" className="alert alert-error">{error}</p>}
 
                 <div className="input-group" style={{ marginBottom: 'var(--space-md)' }}>
                     <label>Report Type</label>

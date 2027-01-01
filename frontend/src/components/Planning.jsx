@@ -4,6 +4,7 @@ import { CartesianGrid, Line, LineChart, ReferenceArea, ReferenceLine, Responsiv
 import { getMyDatasets, getSchema } from '../api/datasets'
 import { forecastQuery } from '../api/queries'
 import { runWhatIf } from '../api/scenario'
+import { endTickMargin } from '../utils/helpers'
 import WorkspaceHeader from './WorkspaceHeader'
 import '../styles/projections.css'
 
@@ -52,6 +53,7 @@ function Projection({base, scenario, measure}) {
         return value.length>10 && Number.isFinite(+value) ? short(+value) : value
     }
     const first = base.forecast[0]
+    const endMargin = endTickMargin(tickLabel(rows.at(-1).position))
     const projected = scenario?'Baseline':'Projected'
     const dot = {r:3.5, fill:'var(--report-base)', strokeWidth:2}
     const activeDot = {r:5, stroke:'var(--report-base)', strokeWidth:2}
@@ -75,7 +77,7 @@ function Projection({base, scenario, measure}) {
         <div className="lab-legend"><span>Actual</span><span>{projected}</span>{scenario && <span>Scenario</span>}</div>
         <div className="lab-chart">
             <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={rows} margin={{top:12,right:16,left:0,bottom:6}} aria-label={measure+' forecast'}>
+                <LineChart data={rows} margin={{top:12,right:endMargin,left:0,bottom:6}} aria-label={measure+' forecast'}>
                     <defs>
                         <linearGradient id={band} x1="0" y1="0" x2="0" y2="1">
                             <stop offset="0%" stopColor="var(--projected)" stopOpacity=".12"/>

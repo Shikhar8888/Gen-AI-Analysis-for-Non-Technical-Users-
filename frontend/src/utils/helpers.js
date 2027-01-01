@@ -2,6 +2,12 @@
  * Frontend Utility Helpers
  */
 
+// Recharts centers the last date on its point. Allow for the right half
+// of the formatted label, including the wider tabular figures on mobile.
+export function endTickMargin(label) {
+    return Math.max(16, Math.min(72, String(label).length * 4 + 4))
+}
+
 /**
  * Format a date string to a readable format
  */

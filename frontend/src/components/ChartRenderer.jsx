@@ -11,6 +11,7 @@
 import React, { useId, useMemo, useState, useSyncExternalStore } from 'react'
 const CountryMap=React.lazy(()=>import('./CountryMap'))
 import DenseScatter from './DenseScatter'
+import { endTickMargin } from '../utils/helpers'
 import {
     BarChart, Bar, ComposedChart, Area, Line, PieChart, Pie, Cell, Label, LabelList,
     ScatterChart, Scatter, ZAxis,
@@ -328,11 +329,12 @@ function Plot({ data, visualization, anomalies, compact = false, accent, palette
 
     if (chart_type === 'line') {
         const shading = measures.length === 1
+        const endMargin = endTickMargin(label(chartData.at(-1)?.[x_axis]))
         return (
             <div className="chart-container">
                 <ChartTitle icon="line" label="Line Chart" reason={reason} />
                 <ResponsiveContainer width="100%" height={height}>
-                    <ComposedChart data={chartData} margin={{top:12,right:16,left:0,bottom:6}}>
+                    <ComposedChart data={chartData} margin={{top:12,right:endMargin,left:0,bottom:6}}>
                         {shading && <PlotFills prefix={fillId} colors={[accent]} area />}
                         <CartesianGrid {...grid} vertical={false} />
                         <XAxis {...ticks} dataKey={x_axis} tickFormatter={label} minTickGap={12} interval="preserveStartEnd" padding={{left:6,right:6}} />

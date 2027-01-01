@@ -18,6 +18,21 @@ import { formatDate } from '../utils/helpers'
 
 const PAGE_SIZE = 10
 
+// Older records contain plain text. Newer entries store a JSON string
+// on success and a validation or execution error object on failure.
+function summaryText(value) {
+    if (!value) return ''
+    let summary = value
+    if (typeof value === 'string') {
+        try { summary = JSON.parse(value) }
+        catch { return value }
+    }
+    if (typeof summary === 'string') return summary
+    if (typeof summary?.error === 'string') return summary.error
+    if (Array.isArray(summary?.errors)) return summary.errors.filter(e => typeof e === 'string').join(' ')
+    return ''
+}
+
 function History() {
     const [history, setHistory]   = useState([])
     const [loading, setLoading]   = useState(true)
@@ -187,10 +202,14 @@ function History() {
                                 transition: 'background var(--transition-fast)',
                             }}
                         >
-                            <div style={{ flex: 1 }}>
+                            <div style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
                                 <div className="history-query">{item.natural_query}</div>
+                                {item.result_summary && <div className="history-summary">{summaryText(item.result_summary)}</div>}
                                 {item.generated_code && (
-                                    <code className="history-code">{item.generated_code}</code>
+                                    <details className="calculation-details">
+                                        <summary>Calculation details</summary>
+                                        <code className="history-code">{item.generated_code}</code>
+                                    </details>
                                 )}
                                 <div style={{ marginTop: '0.35rem', display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
                                     <span className={`badge ${item.is_valid ? 'badge-success' : 'badge-error'}`}>

@@ -943,6 +943,13 @@ a:hover {
     color: var(--color-text-primary);
 }
 
+.history-summary {
+    color: var(--color-text-secondary);
+    font-size: .9rem;
+    line-height: 1.5;
+    margin: .3rem 0 .5rem;
+}
+
 .history-code {
     font-family: var(--font-mono);
     font-size: var(--font-size-xs);
