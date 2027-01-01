@@ -24,7 +24,7 @@ import InsightDisplay from '../components/InsightDisplay'
 import {Calculation, Schedule} from '../components/Calculation'
 import VoiceRecorder from '../components/VoiceRecorder'
 import SaveQueryModal from '../components/SaveQueryModal'
-import ReportBuilder from '../components/ReportBuilder'
+import ReportBuilder, { reportRows } from '../components/ReportBuilder'
 import { useDashboard } from '../hooks/useDashboard'
 import { getSavedQueries, deleteSavedQuery } from '../api/savedQueries'
 
@@ -218,12 +218,9 @@ function Query() {
     }, [result, addPanel, datasetId])
 
     // ── Export handlers for query results ────────────────
-    const plotRows = result?.visualization?.plot_data
-    const fullTimeline = plotRows && plotRows.length === result.result.row_count && plotRows.length > result.result.data.length
-    const exportRows = fullTimeline ? plotRows : result?.result?.data
-    const previewOnly = result?.result?.row_count > exportRows?.length
+    const { rows: exportRows, previewOnly } = reportRows({ ...result?.result, visualization: result?.visualization })
     const handleExportExcel = useCallback(async () => {
-        if (!exportRows) return
+        if (!result?.result) return
         const columns = result.result.columns || Object.keys(exportRows[0] || {})
         await exportExcel(exportRows, columns, previewOnly ? 'query-preview.xlsx' : 'query-result.xlsx')
     }, [result, exportRows, previewOnly])
@@ -232,7 +229,14 @@ function Query() {
         const html2canvas = (await import('html2canvas')).default
         const el = document.getElementById('query-result-section')
         if (!el) return
-        const canvas = await html2canvas(el, { backgroundColor: '#0f0f1a', scale: 2 })
+        const canvas = await html2canvas(el, {
+            backgroundColor: getComputedStyle(document.body).backgroundColor,
+            scale: 2,
+            onclone: (_doc, copy) => {
+                copy.classList.add('panel-snapshot')
+                copy.querySelectorAll('details:not([open]),.result-values').forEach(node => node.remove())
+            },
+        })
         const link = document.createElement('a')
         link.download = 'query-result.png'
         link.href = canvas.toDataURL('image/png')
@@ -392,7 +396,7 @@ function Query() {
                             <h3 style={{ color: 'var(--color-accent)', marginBottom: 'var(--space-sm)' }}>
                                 {result.analysis_provider === 'gemini' ? 'Gemini analysis' : 'Built-in analysis'}
                             </h3>
-                            <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                            <div className="no-print" style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
                                 <button
                                     className={`btn ${addedToDashboard ? 'btn-secondary' : 'btn-primary'}`}
                                     onClick={handleAddToDashboard}
@@ -626,8 +630,8 @@ function Query() {
         <ReportBuilder
             open={showReportModal}
             onClose={() => setShowReportModal(false)}
-            query={query}
-            result={result?.result ? { data: result.result.data, columns: result.result.columns } : null}
+            query={result?.query ?? query}
+            result={result?.result}
             insights={result?.insights}
             narration={result?.narration}
         />

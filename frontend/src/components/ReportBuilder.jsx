@@ -9,6 +9,16 @@
 
 import React, { useState, useCallback } from 'react'
 
+// Keep raw result rows for pivots and samples. Only a complete, longer
+// timeline can replace the capped table preview without losing rows.
+export function reportRows({ data = [], row_count, visualization } = {}) {
+    const count = row_count ?? visualization?.row_count ?? data.length
+    const timeline = visualization?.plot_data
+    const rows = visualization?.chart_type === 'line' && timeline?.length === count && count > data.length
+        ? timeline : data
+    return { rows, count, previewOnly: rows.length < count }
+}
+
 function ReportBuilder({ open, onClose, query, result, insights, narration }) {
     const [generating, setGenerating] = useState(false)
     const [reportType, setReportType] = useState('detailed')
@@ -58,7 +68,7 @@ function ReportBuilder({ open, onClose, query, result, insights, narration }) {
             pdf.setFontSize(9)
             pdf.setTextColor(149, 141, 161)
             pdf.text(`Generated: ${new Date().toLocaleString()}`, 30, 120)
-            pdf.text(`Data Rows: ${result.data?.length || 0}`, 30, 127)
+            pdf.text(`Data Rows: ${result.row_count ?? result.data?.length ?? 0}`, 30, 127)
             pdf.text(`Report Type: ${reportType === 'summary' ? 'Executive Summary' : 'Detailed Analysis'}`, 30, 134)
 
             // Footer
@@ -127,13 +137,13 @@ function ReportBuilder({ open, onClose, query, result, insights, narration }) {
                 pdf.setFont('helvetica', 'bold')
                 pdf.setFontSize(16)
                 pdf.setTextColor(210, 187, 255)
-                pdf.text('Data Preview (Top 30 Rows)', 20, y)
+                const rows = result.data.slice(0, 30)
+                pdf.text(`Data preview (${rows.length} of ${result.row_count ?? result.data.length} rows)`, 20, y)
                 y += 12
 
                 const columns = result.columns || Object.keys(result.data[0] || {})
                 const colCount = Math.min(columns.length, 6)
                 const colW = (pageW - 40) / colCount
-                const rows = result.data.slice(0, 30)
 
                 // Header
                 pdf.setFillColor(42, 41, 47)
@@ -213,7 +223,7 @@ function ReportBuilder({ open, onClose, query, result, insights, narration }) {
                     <ul style={{ margin: '0.5rem 0 0 1rem', color: 'var(--color-text-secondary)', fontSize: '0.8rem' }}>
                         <li>Branded cover page</li>
                         <li>AI narration & insights</li>
-                        {reportType === 'detailed' && <li>Data table (top 30 rows)</li>}
+                        {reportType === 'detailed' && <li>Data preview (up to 30 rows and 6 columns)</li>}
                     </ul>
                 </div>
 

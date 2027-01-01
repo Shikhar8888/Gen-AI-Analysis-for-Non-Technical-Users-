@@ -9,6 +9,7 @@ import { useAuth } from '../hooks/useAuth'
 import { useDashboard } from '../hooks/useDashboard'
 import { exportExcel, getMyDatasets } from '../api/datasets'
 import ChartRenderer from '../components/ChartRenderer'
+import { reportRows } from '../components/ReportBuilder'
 import InsightDisplay from '../components/InsightDisplay'
 import ConfirmModal from '../components/ConfirmModal'
 import '../styles/dashboardSky.css'
@@ -128,7 +129,6 @@ function EmptyPins() {
 
 const chartTones = ['#8376fa', '#14b5a2', '#fa916e', '#629df9', '#d382d0', '#dda23b', '#6674ca', '#65b3ca', '#ac7ded', '#77b37c', '#db7994']
 const panelType = panel => panel.visualization?.chart_type || 'other'
-const plottedRows = panel => panel.visualization?.plot_data?.length ?? panel.data?.length ?? 0
 
 function PinSummary({ panels, filter, onFilter }) {
     const grouped = new Map()
@@ -136,7 +136,7 @@ function PinSummary({ panels, filter, onFilter }) {
     for (const panel of panels) {
         const type = panelType(panel)
         grouped.set(type, (grouped.get(type) || 0) + 1)
-        rows += plottedRows(panel)
+        rows += reportRows(panel).count
     }
     let offset = 0
     const slices = [...grouped].sort((a, b) => b[1] - a[1]).map(([type, count], index) => {
@@ -246,8 +246,10 @@ function Dashboard() {
     // ── Export: Excel ────────────────────────────────────
     const handleExportExcel = useCallback(async (panel) => {
         if (!panel?.data) return
-        const columns = Object.keys(panel.data[0] || {})
-        await exportExcel(panel.data, columns, `${panel.query?.slice(0, 30) || 'data'}.xlsx`)
+        const { rows, previewOnly } = reportRows(panel)
+        const columns = Object.keys(rows[0] || {})
+        const name = panel.query?.slice(0, 30).replace(/[^a-zA-Z0-9 _-]/g, '').trim() || 'data'
+        await exportExcel(rows, columns, name + (previewOnly ? '-preview.xlsx' : '.xlsx'))
     }, [])
 
     // ── Export: Image ────────────────────────────────────
@@ -321,12 +323,12 @@ function Dashboard() {
                         useCSSTransforms={true}
                         compactType="vertical"
                     >
-                        {filteredPanels.map(panel => (
-                            <div
+                        {filteredPanels.map(panel => {
+                            const { rows, count, previewOnly } = reportRows(panel)
+                            return <div
                                 key={panel.id}
                                 id={`panel-${panel.id}`}
                                 className="card dashboard-panel rgl-panel"
-
                             >
                                 {/* Panel Header — acts as drag handle */}
                                 <div className="panel-header panel-drag-handle">
@@ -339,7 +341,7 @@ function Dashboard() {
                                             <h4 className="panel-title">{panel.titleOverride||panel.title||panel.query}</h4>
                                             <div className="panel-meta">
                                                 <span>{panelType(panel)}</span>
-                                                {plottedRows(panel).toLocaleString()} {plottedRows(panel) === 1 ? 'row' : 'rows'}
+                                                {count.toLocaleString()} {count === 1 ? 'row' : 'rows'}
                                             </div>
                                         </div>
                                     </div>
@@ -359,7 +361,9 @@ function Dashboard() {
                                         const name = window.prompt('Panel title', panel.title || panel.query)
                                         if (name?.trim()) renamePanel(panel.id, name.trim().slice(0, 140))
                                     }}>Rename</button>
-                                    <button className="btn btn-secondary" onClick={() => handleExportExcel(panel)}>Excel</button>
+                                    <button className="btn btn-secondary" onClick={() => handleExportExcel(panel)}>
+                                        Excel{previewOnly ? ' · first ' + rows.length + ' rows' : ''}
+                                    </button>
                                     <button className="btn btn-secondary" onClick={() => handleExportImage(panel.id)}>Image</button>
                                 </div>
 
@@ -377,7 +381,7 @@ function Dashboard() {
                                     </div>
                                 )}
                             </div>
-                        ))}
+                        })}
                     </ResponsiveGridLayout>
                 </div>
             )}

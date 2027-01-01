@@ -126,9 +126,13 @@
     .studio-plot :is(.recharts-line,.recharts-area) {
         animation:plot-trace .88s cubic-bezier(.22,.62,.3,1) backwards;
     }
-    .studio-plot :is(.recharts-pie,.recharts-scatter,canvas,.plot-heatmap,.plot-map) {
+    .studio-plot :is(.recharts-pie,.recharts-scatter,canvas,.plot-heatmap,.plot-map,.result-metrics),
+    .studio-plot[data-chart=box] .chart-container > svg {
         transform-origin:center;
         animation:plot-bloom .58s cubic-bezier(.19,.7,.34,1) backwards;
+    }
+    .studio-plot[data-chart=table] .data-table-container {
+        animation:workspace-arrive .36s ease-out backwards;
     }
     .studio-plot :is(.recharts-pie-sector path,.recharts-scatter-symbol path,.plot-map path) {
         transition:opacity .18s,stroke-width .18s;

@@ -32,7 +32,9 @@ function PeriodTooltip({active, payload}) {
 
 function Projection({base, scenario, measure}) {
     const band = useId()
-    const [recent, setRecent] = useState(false)
+    // Keep the projection visible when the full series would squeeze the
+    // forecast into a handful of pixels. The model still uses every period.
+    const [recent, setRecent] = useState(() => base.historical.length > 60)
     const history = recent ? base.historical.slice(-12) : base.historical
     const last = history.at(-1)
     const rows = history.map(p=>({...p, actual:p.y}))
@@ -67,13 +69,13 @@ function Projection({base, scenario, measure}) {
                 <small>{history.length} recorded · {base.forecast.length} projected {base.forecast.length===1?'period':'periods'}</small>
             </div>
             {base.historical.length>12 && <button type="button" aria-pressed={recent} onClick={()=>setRecent(!recent)}>
-                {recent?'Show all '+base.historical.length+' actuals':'Focus on last 12 actuals'}
+                {recent?'Show '+(base.observations > base.historical.length ? 'last ' : 'all ')+base.historical.length+' actuals':'Focus on last 12 actuals'}
             </button>}
         </div>
         <div className="lab-legend"><span>Actual</span><span>{projected}</span>{scenario && <span>Scenario</span>}</div>
         <div className="lab-chart">
             <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={rows} margin={{top:12,right:9,left:0,bottom:6}} aria-label={measure+' forecast'}>
+                <LineChart data={rows} margin={{top:12,right:16,left:0,bottom:6}} aria-label={measure+' forecast'}>
                     <defs>
                         <linearGradient id={band} x1="0" y1="0" x2="0" y2="1">
                             <stop offset="0%" stopColor="var(--projected)" stopOpacity=".12"/>

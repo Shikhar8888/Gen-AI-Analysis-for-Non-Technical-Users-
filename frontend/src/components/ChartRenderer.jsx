@@ -53,7 +53,7 @@ function PlotTip({ active, label, payload, colors, total }) {
         {items.map((entry, i) => <div key={i}>
             <span className="plot-key" style={{ backgroundColor:colors[entry.dataKey] || entry.payload?.fill || entry.color || 'var(--plot-tone)' }} />
             <span>{entry.name}</span>
-            <b>{readable(entry.value)}{total > 0 && ' · ' + (100 * entry.value / total).toFixed(1) + '%'}</b>
+            <b>{readable(total > 0 ? entry.payload?.amount ?? entry.value : entry.value)}{total > 0 && ' · ' + (100 * entry.value / total).toFixed(2) + '%'}</b>
         </div>)}
     </div>
 }
@@ -211,6 +211,10 @@ function Plot({ data, visualization, anomalies, compact = false, accent, palette
     const height = compact ? 210 : 330
     const label = value => {
         const text = String(value ?? '')
+        // Keep real hours visible on dense timelines without clipping a timestamp mid-minute.
+        if (chart_type === 'line' && /^\d{4}-\d\d-\d\d[T ]\d\d:\d\d/.test(text)) {
+            return text.slice(5,10) + ' ' + text.slice(11,16)
+        }
         const limit = compact ? 10 : 16
         return text.length > limit ? text.slice(0,limit-1) + '…' : text
     }
@@ -221,7 +225,7 @@ function Plot({ data, visualization, anomalies, compact = false, accent, palette
     if(chart_type==='map')return <React.Suspense fallback={<p>Drawing map…</p>}><CountryMap rows={chartData} x={x_axis} y={y_axis}/></React.Suspense>
     if(chart_type==='bullet'){
         const [actual,target]=measures
-        const max=Math.max(1,...chartData.flatMap(row=>[row[actual],row[target]]))
+        const max=Math.max(...chartData.flatMap(row=>[row[actual],row[target]])) || 1
         return <div className="chart-container"><ChartTitle label={actual+' vs '+target} reason={reason}/>
             {chartData.map((r,i)=><div key={i} className="target-row">
                 <div><span>{r[x_axis]}</span><b>{readable(r[actual])} / {readable(r[target])}</b></div>
@@ -349,12 +353,18 @@ function Plot({ data, visualization, anomalies, compact = false, accent, palette
     }
 
     if (chart_type === 'pie') {
+        // Percentage queries include both the original measure and its share.
+        // Use the original units in the center, legend and hover readout.
+        const original = y_axis?.match(/^(.+) \(% of total\)$/)?.[1]
+        const amountKey = original && chartData.every(row=>Number.isFinite(row[original])) ? original : y_axis
         const pieData = chartData.map((item, i) => ({
             name: String(item[x_axis]),
             value: Number(item[y_axis]) || 0,
+            amount: item[amountKey],
             fill: COLORS[i % COLORS.length],
         }))
         const total = pieData.reduce((sum, item) => sum + item.value, 0)
+        const amountTotal = pieData.reduce((sum, item) => sum + Number(item.amount), 0)
         return (
             <div className="chart-container">
                 <ChartTitle icon="donut" label="Donut chart" reason={reason} />
@@ -364,18 +374,18 @@ function Plot({ data, visualization, anomalies, compact = false, accent, palette
                             <Pie data={pieData} isAnimationActive={false} dataKey="value" nameKey="name" cx="50%" cy="50%"
                                 innerRadius="62%" outerRadius="91%" stroke="var(--report-base)" strokeWidth={2} startAngle={90} endAngle={-270}>
                                 {pieData.map((entry, i) => <Cell key={i} fill={entry.fill} />)}
-                                <Label position="center" value={compactNumber.format(total)} fill="var(--color-text-primary)"
+                                <Label position="center" value={compactNumber.format(amountTotal)} fill="var(--color-text-primary)"
                                     style={{fontSize:compact ? 17 : 20,fontWeight:650}} />
                             </Pie>
                             <Tooltip isAnimationActive={false} content={<PlotTip colors={{}} total={total} />} />
                         </PieChart>
                     </ResponsiveContainer>
                     <div className="plot-share">
-                        <strong>{displayLabel || y_axis}</strong>
+                        <strong>{displayLabel || amountKey}</strong>
                         {pieData.map((item,i)=><div key={i}>
                             <i className="plot-key" style={{backgroundColor:item.fill}} />
-                            <span>{item.name}<small>{readable(item.value)}</small></span>
-                            <b>{total ? (100 * item.value / total).toFixed(1) + '%' : '—'}</b>
+                            <span>{item.name}<small>{readable(item.amount)}</small></span>
+                            <b>{total ? (100 * item.value / total).toFixed(2) + '%' : '—'}</b>
                         </div>)}
                     </div>
                 </div>
